@@ -85,7 +85,7 @@ The mockup is a single HTML file with no dependencies: open [`docs/mockup/index.
 
 - **It fits next to a game.** The agent takes at most 4 GB of the GPU's memory. It stays loaded while you work, so it answers at once, and leaves memory in Gamer mode. Its voice runs on the CPU.
 - **Small model, made reliable.** It starts on Qwen3.5 4B. For each request it sees only the five to eight tools that fit, a skill with several steps is a single call, and an exact phrase never reaches the model.
-- **It has a voice.** It listens and speaks through VoiceStudio, also locally.
+- **It has a voice.** It listens with faster-whisper and speaks with Supertonic, also locally.
 - **You can see it speak.** While it talks, an island drops from the bar with Kavat's face. Its whiskers are the sound of its voice, and the words appear as captions, lit one by one. The same island shows what it heard you say and which tool it is calling, and the keyboard and case lights pulse along.
 - **It looks after your containers, git and ports.** Ask what is running in Docker, have a stack brought up, or free port 4000; lazydocker and lazygit are there when you want the whole screen.
 - **It has no shell.** It talks to `kavatd`, a daemon of typed tools with four permission levels. Reading is free. Changing a theme is free and logged. Installing something asks first and takes a snapshot. Touching disks, users or the network asks for your password.

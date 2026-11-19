@@ -1045,7 +1045,13 @@ mpvpaper is in the AUR and not in the official repos, so it comes in through `[k
 
 The agent is a small model served by Ollama that does not touch the system directly: it calls a daemon with typed tools, and each tool has a permission level. It comes after the base, but the base is already designed with it in mind.
 
-**Built on OpenJarvis.** Asked for on 19 November 2026: Kavat's base is OpenJarvis (<https://github.com/open-jarvis/OpenJarvis>, Apache 2.0), the open-source stack for an agent that runs on your own machine. It is the part that thinks: the talk with the model, the loop over tools, conversations, memory, traces, skills, speech and schedules. `kavatd` stays what acts, and is the only source of tools OpenJarvis is given. How it is used, what of it is left out and the voice are decisions D52 to D55, in the [pending decisions](PENDING.md); the order of the work is in `agent/PLAN.md`. Phase 4 began that day, with phase 3 still open for its last pass by hand.
+**Built on OpenJarvis.** Asked for on 19 November 2026: Kavat's base is OpenJarvis (<https://github.com/open-jarvis/OpenJarvis>, Apache 2.0), the open-source stack for an agent that runs on your own machine. It is the part that thinks: the talk with the model, the loop over tools, conversations, memory, traces, skills, speech and schedules. `kavatd` stays what acts, and is the only source of tools OpenJarvis is given. How it is used was approved on 19 November 2026 (D52 to D57); the order of the work is in `agent/PLAN.md`.
+
+- **It is the brain, as it comes** (D52): OpenJarvis runs at one commit, as a service of your session, and is extended the way it is meant to be, with a plugin of the system's in its own registries, not as a fork. It is given one source of tools, `kavatd`, through MCP. It has a Python of its own, since it asks for 3.11 to 3.13, and each new version is read before it is taken.
+- **What of it is not there** (D54): its tools that run commands or code or write where they are told, `shell_exec`, `repl`, `code_interpreter`, the Docker ones, `db_query`, `file_write`, `apply_patch` and `skill_manage`, are taken out of the package, so no setting brings them back. Its cloud engines are not there, and it does not fall back to any other engine: with no local model, Kavat says so. Its analytics and its check for new versions are taken out. Its learning loop and its evaluations stay off; the traces are kept.
+- **The voice is its speech layer** (D53), so that there is one stack: faster-whisper listens, and Supertonic-3 with the voice F2 speaks, added as one more of its backends. Kokoro and PyTorch are not installed, and VoiceStudio is left out. Push to talk is the system's own.
+- **Turning the machine off asks first** (D56): shutting down and restarting wait for your Allow, as installing a package does, since there is no undoing them; locking and suspending run at once.
+- **The model is chosen by the test, on the build PC** (D55): Ollama is installed there, apart from what ends up in the system, to run `agent/bench/`. Phase 4 began that day, with phase 3 still open for its last pass by hand.
 
 **What is built** of it, on 19 November 2026; the order of the rest is `agent/PLAN.md`:
 
@@ -1062,7 +1068,7 @@ The agent is a small model served by Ollama that does not touch the system direc
 | --- | --- | --- |
 | Read | System state, windows, packages, logs, file search | None |
 | Reversible | Change the theme, move windows, volume, brightness, open apps, create notes | None; it stays in the log |
-| With snapshot | Install or remove packages with `kav`, change system configuration | One confirmation; snapshot first |
+| With snapshot | Install or remove packages with `kav`, change system configuration, shut down and restart | One confirmation; snapshot first where there is something to go back to |
 | Privileged | Disks, users, network, services, deleting files | Confirmation with password through polkit |
 
 Parts:
@@ -1070,7 +1076,7 @@ Parts:
 - **`kavatd`**: daemon that exposes the tools (over D-Bus or MCP). `kav`, `kavat-theme` and `hyprctl` are the first ones. The model never gets a free shell.
 - **Model**: a Modelfile on top of Qwen3.5 4B, served by Ollama on the GPU. It is the starting point, not a closed choice: it is confirmed or changed with a test of our own against real system tasks, and fine-tuning is left for a second round. You speak to it in English. It does not have to program or do heavy tasks: Claude in the editor is there for that. Its job is to operate the system. The model is configurable: it can be swapped for another from the panel.
 - **4 GB limit**: the agent takes at most 4 GB of GPU memory, so that it can coexist with a game without having to close it. The language model runs on the GPU, which is where speed is noticed. The voice runs on the CPU: its lightweight engines are CPU engines, and there they already recognize several times faster than real time. It uses between 1 and 2.5 GB of RAM, which do not count toward the limit, and its models are only loaded when the voice is active. The model stays loaded while you are in Coder, so that it answers instantly, and leaves memory in Gamer; the setting can be changed in the panel.
-- **Voice with VoiceStudio**: the agent listens and speaks through VoiceStudio, which runs locally and offers dictation, transcription, synthesis and voice cloning through a local API and through MCP. kavatd uses it as a service: what you say is transcribed, goes to the model and the answer is synthesized with a voice of Kavat's own. It is packaged as kavat-voice; its license is AGPL-3.0, no problem for personal use. Its engines run on the CPU and use no GPU memory; even so, the lightest ones that give good quality are chosen.
+- **Voice through OpenJarvis' speech layer** (D53): what you say is transcribed by faster-whisper, goes to the model, and the answer is spoken by Supertonic-3 with a voice of Kavat's own, F2, added to that layer as one of its backends. Both run on this machine, on the CPU, and use no GPU memory. VoiceStudio, which the design had first, is left out, and with it voice cloning.
 - **Interface**: panel in Kavat Shell with `Super+Space`, and `kavat ask "..."` in the terminal.
 - **System context**: the agent knows the Willwitcher-OS documentation, your shortcuts and your configuration, so it answers about your machine, not about Linux in general.
 - **Log**: each call to a tool is kept in a readable log with what it asked for, what it did and how to undo it.
@@ -1081,9 +1087,8 @@ Parts:
 | Part | Choice | Where it runs | Memory |
 | --- | --- | --- | --- |
 | Language model | Qwen3.5 4B (`qwen3.5:4b-q4_K_M`) | GPU | 3.3 GB download; loaded, close to 4 GB of VRAM, not measured |
-| Speech recognition | Parakeet TDT v3, inside VoiceStudio | CPU | 1 to 1.5 GB of RAM, estimated |
-| Speech synthesis | Supertonic-3, inside VoiceStudio | CPU | 0.4 to 0.5 GB of RAM, estimated |
-| VoiceStudio itself |  | CPU | 0.5 GB of RAM |
+| Speech recognition | faster-whisper, in OpenJarvis' speech layer | CPU | 1 to 1.5 GB of RAM, estimated |
+| Speech synthesis | Supertonic-3, voice F2, as a backend of that layer | CPU | 0.4 to 0.5 GB of RAM, estimated |
 
 - **Why Qwen3.5 4B**: it is the small model with the best independent tests: 87% on the Home Assistant benchmark, which is the project most similar to this one, and 97.5% on another test of 40 cases.
 - **It just fits**: its loaded memory is not measured. Of its 3.3 GB, 0.7 are a vision projector that the agent does not use, and it is not known whether Ollama loads it. If it does not fit in 4 GB, the context is shortened or an alternative is used.

@@ -2,8 +2,8 @@
 
 Kavat is built on OpenJarvis, the open-source stack for an agent on your own machine
 (<https://github.com/open-jarvis/OpenJarvis>, Apache 2.0), read at commit `c3ed63f` on
-19 November 2026. How it is used is decisions D52 to D55 in `docs/PENDING.md`; this is the
-order of the work.
+19 November 2026. How it is used is decisions D52 to D57, approved that day and written in
+`docs/DESIGN.md`; this is the order of the work.
 
 ## The shape
 
