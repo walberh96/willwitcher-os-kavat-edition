@@ -1,0 +1,19 @@
+#!/bin/bash
+# agent-confirm: ask the person whether a call of the agent's that changes the system may run.
+#
+# usage: /usr/lib/kavat/agent-confirm <tool> <why> <command> [argument ...]
+#
+# kavatd-mcp runs this when the daemon holds a call for a confirmation. The question is a
+# notification of the desktop with two buttons, and names the exact command. Leaving with 0
+# is a yes; a no, closing it, or a minute with no answer is a no. The agent's model never
+# sees this question and cannot answer it.
+set -u
+tool=${1:-}; why=${2:-}; shift 2 2> /dev/null || exit 2
+[[ -n $tool && $# -gt 0 ]] || exit 2
+command=$(printf '%q ' "$@")
+answer=$(timeout 60 notify-send --app-name 'Kavat' --icon dialog-question --urgency critical --wait \
+  --action allow='Allow' --action deny='Deny' \
+  "Kavat asks to run $tool" "Because $why.
+
+${command% }" 2> /dev/null)
+[[ $answer == allow ]]

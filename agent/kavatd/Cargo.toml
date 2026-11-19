@@ -19,6 +19,10 @@ path = "core/main.rs"
 name = "kavat-ask"
 path = "core/ask.rs"
 
+[[bin]]
+name = "kavatd-mcp"
+path = "core/mcp_main.rs"
+
 # No async runtime: a thread for each connection is enough for one person's clients.
 [dependencies]
 serde = { version = "1.0.229", features = ["derive"] }

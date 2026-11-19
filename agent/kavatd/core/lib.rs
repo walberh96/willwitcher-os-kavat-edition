@@ -10,6 +10,7 @@
 
 pub mod daemon;
 pub mod log;
+pub mod mcp;
 pub mod model;
 pub mod registry;
 pub mod run;

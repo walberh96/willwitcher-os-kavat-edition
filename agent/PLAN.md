@@ -1,0 +1,67 @@
+# Phase 4: the agent
+
+Kavat is built on OpenJarvis, the open-source stack for an agent on your own machine
+(<https://github.com/open-jarvis/OpenJarvis>, Apache 2.0), read at commit `c3ed63f` on
+19 November 2026. How it is used is decisions D52 to D55 in `docs/PENDING.md`; this is the
+order of the work.
+
+## The shape
+
+```
+ you ── Super+Space, `kavat ask`, the voice
+          │  HTTP on this machine, events as they happen
+          ▼
+ kavat-agent   OpenJarvis, as it comes, one commit: the talk with the model, the loop
+          │    over tools, conversations, memory, traces, skills, speech, schedules
+          │    + the plugin `kavat`: few tools at a time, exact phrases first, asking again
+          │
+          ├── Ollama: the model, on the graphics card, within 4 GB
+          │
+          ▼  MCP, the only source of tools it is given
+ kavatd-mcp ── asks you on the desktop when a call changes the system
+          ▼
+ kavatd        the typed tools, the four levels, the log, the undo. No shell.
+          ▼
+ the system    kav, kavat-theme, kavat-mode, hyprctl, wpctl…
+```
+
+The brain can be wrong, or be talked into something by a page it read: it can still only
+call a typed tool, and the daemon and you decide whether it runs. That line was the
+design's and does not move.
+
+## What OpenJarvis gives and what is ours
+
+| Part | From OpenJarvis | Ours |
+| --- | --- | --- |
+| The model | Its engine over Ollama: native tool calls, streaming, context size | The model's choice, by `agent/bench/`; the 4 GB limit; unloading in Gamer |
+| The loop | Its `orchestrator` agent and loop guard | A plugin: the five to eight tools that fit, the skills' phrases first, a second try on a malformed call |
+| Tools | Its MCP client | `kavatd`, `kavatd-mcp`, every tool's file; none of its own tools |
+| Asking you | — | `agent-confirm`, on the desktop, out of the model's sight |
+| Skills | Its formats (`SKILL.md`, steps in TOML) and catalogue | The system's skills, whose steps are `kavatd` tools; pressing one does not use the model |
+| Memory | Full-text search in SQLite, embeddings through Ollama, facts with a trust mark | What it may read: the system's documents, your notes outside Incognito |
+| The log | Its traces in SQLite, a step to a line | `kavatd`'s own log of calls stays the one with the undo |
+| Voice | Its speech layer, faster-whisper | Supertonic as a backend, push to talk, the island |
+| Schedules, alerts | Its scheduler and operators | What they tell goes to the desktop's notifications; quiet in Gamer |
+| Interfaces | Its HTTP API with events | The panel in Kavat Shell, `kavat ask`, the two pages of the settings |
+
+## The order
+
+1. **The door.** `kavatd-mcp`: the daemon's tools as an MCP server, with the question to the
+   person. *Built, with its tests.*
+2. **The brain, packaged.** `packages/kavat-agent/`: OpenJarvis at its commit, in a folder of
+   its own with the Python it asks for, built in the clean chroot; what D54 leaves out, out;
+   its settings written for one source of tools; a service of the session, shut in.
+3. **The model.** Ollama in the system; the bench on the build PC (D55) to choose it; the
+   Modelfile with the context size and how long it stays loaded.
+4. **The plugin `kavat`**: the tools that fit a request, the phrases, the second try, what
+   the system says of itself as context.
+5. **`kavat ask`** speaks to the brain; `tests/agent.py` in the virtual machine, with a
+   small model on the CPU or a stand-in for the engine.
+6. **The tools grow** from eighteen towards the bench's eighty-five: displays, network,
+   notes, files, containers, git, ports, remote access.
+7. **The panel**, `Super+Space`, in Kavat Shell; the Agent & voice page of the settings.
+8. **Skills**: the built-in catalogue, the Skills page, your own.
+9. **The voice**: push to talk, Supertonic, the island with the whiskers.
+10. **Memory, the activity log on the page, alerts.**
+
+Each step ends with its tests passing, its lines in `docs/MANUAL-TESTS.md` and a commit.

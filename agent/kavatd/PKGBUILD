@@ -1,13 +1,13 @@
 pkgname=kavatd
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Willwitcher-OS Kavat Edition: the daemon that runs the agent's typed tools, each at its permission level"
 arch=('x86_64')
 url='https://github.com/walberh96/willwitcher-os-kavat-edition'
 license=('LicenseRef-AllRightsReserved')
 # what the first tools run: kav, kavat-theme, hyprctl, kavat-mode, kavat-wallpaper, wpctl
 # and kavat-notes
-depends=('gcc-libs' 'kav' 'kavat-theme' 'hyprland' 'kavat-modes' 'kavat-wallpaper' 'wireplumber' 'kavat-notes')
+depends=('gcc-libs' 'libnotify' 'kav' 'kavat-theme' 'hyprland' 'kavat-modes' 'kavat-wallpaper' 'wireplumber' 'kavat-notes')
 makedepends=('cargo')
 # no separate package of debugging symbols
 options=('!debug')
@@ -27,6 +27,9 @@ check() {
 
 package() {
   install -Dm755 -t "$pkgdir/usr/bin" "$srcdir/target/release/kavatd" "$srcdir/target/release/kavat-ask"
+  # the tools as an MCP server, which the agent's brain starts, and what asks the person
+  install -Dm755 "$srcdir/target/release/kavatd-mcp" "$pkgdir/usr/lib/kavat/kavatd-mcp"
+  install -Dm755 "$startdir/agent-confirm" "$pkgdir/usr/lib/kavat/agent-confirm"
   # the system's tools: only root changes what the agent can run
   install -Dm644 -t "$pkgdir/usr/share/kavat/agent/tools" "$startdir"/tools/*.toml
   # the session's service; it is not turned on here: the agent's phase decides when

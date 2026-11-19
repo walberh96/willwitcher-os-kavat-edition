@@ -1,6 +1,6 @@
 # Willwitcher-OS Kavat Edition — Design document
 
-Updated on 18 November 2026 · [Interactive mockup](mockup/index.html) · [Screenshots](screenshots/) · [README](../README.md)
+Updated on 19 November 2026 · [Interactive mockup](mockup/index.html) · [Screenshots](screenshots/) · [README](../README.md)
 
 ## Vision
 
@@ -1044,6 +1044,8 @@ mpvpaper is in the AUR and not in the official repos, so it comes in through `[k
 ## Local agent
 
 The agent is a small model served by Ollama that does not touch the system directly: it calls a daemon with typed tools, and each tool has a permission level. It comes after the base, but the base is already designed with it in mind.
+
+**Built on OpenJarvis.** Asked for on 19 November 2026: Kavat's base is OpenJarvis (<https://github.com/open-jarvis/OpenJarvis>, Apache 2.0), the open-source stack for an agent that runs on your own machine. It is the part that thinks: the talk with the model, the loop over tools, conversations, memory, traces, skills, speech and schedules. `kavatd` stays what acts, and is the only source of tools OpenJarvis is given. How it is used, what of it is left out and the voice are decisions D52 to D55, in the [pending decisions](PENDING.md); the order of the work is in `agent/PLAN.md`. Phase 4 began that day, with phase 3 still open for its last pass by hand.
 
 | Level | What it can do | Confirmation |
 | --- | --- | --- |
