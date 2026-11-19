@@ -51,10 +51,24 @@ pub fn is_root() -> bool {
     std::fs::metadata("/proc/self").is_ok_and(|me| std::os::unix::fs::MetadataExt::uid(&me) == 0)
 }
 
-/// A command that needs root: as it is for root, through sudo for anyone else.
+/// What polkit runs as root for kav when there is no terminal to ask in.
+pub const AS_ROOT: &str = "/usr/lib/kav/as-root";
+
+/// A command that needs root: as it is for root. For anyone else, through sudo in a
+/// terminal, which asks there; and with no terminal, as when Kavat's tools or the settings
+/// call kav, through polkit, whose question the desktop draws. One answer serves the whole
+/// of a run of kav's.
 pub fn as_root(program: &str) -> Command {
     if is_root() {
         return Command::new(program);
+    }
+    // with no terminal sudo cannot ask; it still serves where it needs no password
+    static SUDO_ASKS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let no_terminal = !someone_there();
+    if no_terminal && *SUDO_ASKS.get_or_init(|| read(Command::new("sudo").args(["-n", "true"])).is_none()) {
+        let mut command = Command::new("pkexec");
+        command.args([AS_ROOT, program]);
+        return command;
     }
     let mut command = Command::new("sudo");
     // sudo's own prompt does not say what the password is for

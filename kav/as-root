@@ -1,0 +1,6 @@
+#!/bin/sh
+# What polkit runs as root for kav when kav has no terminal to ask for the password in:
+# the command kav gives it, as it is. Polkit asks first, with the words of the action
+# org.kavat.kav.root, and an answer serves for a few minutes, so a run of kav's asks once.
+# In a terminal kav uses sudo, and this is not used.
+exec "$@"

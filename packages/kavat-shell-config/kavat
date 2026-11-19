@@ -4,6 +4,7 @@
 #
 # usage: kavat <what> [...]
 #
+#   ask         Kavat, in your own words: kavat ask "make it dark" (kavat-ask)
 #   theme       the look: kavat theme set mode light            (kavat-theme)
 #   mode        Coder, Gamer, Incognito: kavat mode gamer        (kavat-mode)
 #   wallpaper   the background: kavat wallpaper set <file>       (kavat-wallpaper)
@@ -27,7 +28,7 @@
 #   fetch       what machine this is                             (kavat-fetch)
 #   top         what is running                                  (kavat-top)
 declare -A programs=(
-  [theme]=kavat-theme [mode]=kavat-mode [wallpaper]=kavat-wallpaper [displays]=kavat-displays [project]=kavat-project
+  [ask]=kavat-ask [theme]=kavat-theme [mode]=kavat-mode [wallpaper]=kavat-wallpaper [displays]=kavat-displays [project]=kavat-project
   [notes]=kavat-notes [find]=kavat-find [browser]=kavat-browser [packages]=kav [backup]=kavat-backup
   [history]=kavat-history [set]=kavat-conf [fetch]=kavat-fetch [top]=kavat-top
   [game]=kavat-game [dns]=kavat-dns [sandbox]=kavat-sandbox [webapp]=kavat-webapp [remote]=kavat-remote [keys]=kavat-keys

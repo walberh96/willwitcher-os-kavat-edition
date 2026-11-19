@@ -1,14 +1,15 @@
 pkgname=kav
 pkgver=0.1.0
-pkgrel=10
+pkgrel=11
 pkgdesc="Willwitcher-OS Kavat Edition: one command over pacman, with the AUR behind a reviewed list"
 arch=('x86_64')
 url='https://github.com/walberh96/willwitcher-os-kavat-edition'
 license=('LicenseRef-AllRightsReserved')
 # git and curl reach the AUR; snapper and kavat-snapshots are what kav undo goes back with;
 # libnotify tells the desktop that updates wait, and bash runs the migrations; gpgv, of
-# gnupg, checks the signature of the reviewed list, and btrfs measures a snapshot
-depends=('gcc-libs' 'pacman' 'sudo' 'git' 'curl' 'snapper' 'kavat-snapshots' 'systemd' 'libnotify' 'bash' 'gnupg' 'btrfs-progs')
+# gnupg, checks the signature of the reviewed list, and btrfs measures a snapshot; polkit
+# asks for the password when kav is called with no terminal
+depends=('gcc-libs' 'pacman' 'sudo' 'polkit' 'git' 'curl' 'snapper' 'kavat-snapshots' 'systemd' 'libnotify' 'bash' 'gnupg' 'btrfs-progs')
 # kav installs devtools itself the first time a package of the AUR is built
 optdepends=('devtools: builds the packages of the AUR in a clean system'
             'pacman-contrib: paccache cleans the cache of packages; without it kav does it itself'
@@ -45,6 +46,9 @@ package() {
   install -Dm644 -t "$pkgdir/usr/lib/systemd/system" "$startdir/kav-check.service" "$startdir/kav-check.timer"
   install -d "$pkgdir/usr/lib/systemd/system/timers.target.wants"
   ln -s ../kav-check.timer "$pkgdir/usr/lib/systemd/system/timers.target.wants/kav-check.timer"
+  # root with no terminal: polkit runs this, and asks with kav's own words
+  install -Dm755 "$startdir/as-root" "$pkgdir/usr/lib/kav/as-root"
+  install -Dm644 "$startdir/org.kavat.kav.policy" "$pkgdir/usr/share/polkit-1/actions/org.kavat.kav.policy"
   # where the system's migrations are looked for, and the person's in user/
   install -d "$pkgdir/usr/share/kavat/migrations/user"
 }

@@ -58,7 +58,8 @@ design's and does not move.
    the system says of itself as context. *The tools that fit and the second try are built
    (`packages/kavat-agent/agent.py`); the fit is by words, and by a search model later.*
 5. **`kavat ask`** speaks to the brain; `tests/agent.py` in the virtual machine, with a
-   small model on the CPU or a stand-in for the engine.
+   small model on the CPU or a stand-in for the engine. *`kavat ask` is written and tried
+   against a stand-in; the test is not.*
 6. **The tools grow** from eighteen towards the bench's eighty-five: displays, network,
    notes, files, containers, git, ports, remote access.
 7. **The panel**, `Super+Space`, in Kavat Shell; the Agent & voice page of the settings.
@@ -85,9 +86,11 @@ given:
 
 Found on the way, and next:
 
-- **`kav` asks for the password in a terminal**, and a tool has none: the confirmed install
-  ran and stopped at sudo. What needs root has to ask through polkit, whose question the
-  shell draws: `kav` first, then the daemon's privileged level, which is still a stub.
+- **`kav` asked for the password in a terminal**, and a tool has none: the confirmed install
+  ran and stopped at sudo. With no terminal `kav` now asks through polkit, whose question
+  the shell draws, once for a run, and pacman does not ask again. Written, with kav's own
+  tests passing; to be tried in the virtual machine once the build of the browser lets the
+  packages be built. The daemon's privileged level is still a stub: no tool is at it yet.
 - `volume.mute` failed in the virtual machine, which has no real sound output; to be seen
   on the PC.
 - The model's test could not be run: the build PC's own package lists are behind, and

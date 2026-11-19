@@ -1,11 +1,14 @@
 //! kavat-ask: the terminal's way to the daemon. What `kavat ask` will run.
 //!
-//! In this skeleton it only carries requests to kavatd and shows the answers. It decides
-//! nothing: the tools, their checks and their levels are the daemon's.
+//! `tools`, `call` and `log` carry requests to kavatd and show the answers. What is said
+//! in your own words goes to Kavat's brain, the service kavat-agent, which listens on this
+//! machine only: it chooses the tools, and they still run through kavatd, which checks
+//! them and asks you on the desktop. This decides nothing.
 
 use kavatd::serve;
 use serde_json::{Map, Value, json};
-use std::io::{BufRead, IsTerminal, Write};
+use std::io::{BufRead, IsTerminal, Read, Write};
+use std::net::TcpStream;
 use std::os::unix::net::UnixStream;
 
 const USAGE: &str = "\
@@ -13,7 +16,7 @@ usage: kavat-ask tools [words]            the tools, or the ones that fit some w
        kavat-ask call <tool> [name=value…]  run a tool; one that changes the system shows
                                           its command first and waits for a yes
        kavat-ask log [number]             the last calls, 20 unless a number says otherwise
-       kavat-ask \"<what you want>\"        in your own words: for the model, which is not built yet";
+       kavat-ask \"<what you want>\"        in your own words: Kavat answers, and does it";
 
 const CLIENT: &str = "kavat-ask";
 
@@ -144,11 +147,78 @@ fn log(stream: &mut UnixStream, count: Option<&String>) -> Result<(), String> {
     Ok(())
 }
 
+/// Where the brain listens and the model it is asked for: what its settings say, the
+/// person's own first, or what the system comes with.
+fn brain_settings() -> (String, String) {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let config = std::env::var("XDG_CONFIG_HOME").ok().filter(|folder| !folder.is_empty()).unwrap_or(format!("{home}/.config"));
+    let settings = [format!("{config}/kavat/agent.toml"), "/usr/share/kavat/agent/agent.toml".to_string()]
+        .iter()
+        .find_map(|file| std::fs::read_to_string(file).ok()?.parse::<toml::Table>().ok())
+        .unwrap_or_default();
+    let host = settings.get("server").and_then(|server| server.get("host")).and_then(|host| host.as_str()).unwrap_or("127.0.0.1");
+    let port = settings.get("server").and_then(|server| server.get("port")).and_then(|port| port.as_integer()).unwrap_or(8765);
+    let model = settings.get("intelligence").and_then(|model| model.get("default_model")).and_then(|model| model.as_str()).unwrap_or("default");
+    (std::env::var("KAVAT_AGENT").unwrap_or(format!("{host}:{port}")), model.to_string())
+}
+
+/// The body of an HTTP answer, whole: what follows the headers, with its pieces joined
+/// when it came in pieces.
+fn body_of(answer: &[u8]) -> Result<(u16, String), String> {
+    let split = answer.windows(4).position(|four| four == b"\r\n\r\n").ok_or("the answer was cut short")?;
+    let head = String::from_utf8_lossy(&answer[..split]).to_lowercase();
+    let status = head.split_whitespace().nth(1).and_then(|status| status.parse().ok()).ok_or("the answer was not HTTP")?;
+    let mut rest = &answer[split + 4..];
+    if !head.contains("transfer-encoding: chunked") {
+        return Ok((status, String::from_utf8_lossy(rest).into_owned()));
+    }
+    let mut body = Vec::new();
+    loop {
+        let line = rest.windows(2).position(|two| two == b"\r\n").ok_or("the answer was cut short")?;
+        let size = usize::from_str_radix(String::from_utf8_lossy(&rest[..line]).split(';').next().unwrap_or("").trim(), 16).map_err(|_| "the answer was not well formed")?;
+        rest = &rest[line + 2..];
+        if size == 0 {
+            return Ok((status, String::from_utf8_lossy(&body).into_owned()));
+        }
+        if rest.len() < size + 2 {
+            return Err("the answer was cut short".into());
+        }
+        body.extend_from_slice(&rest[..size]);
+        rest = &rest[size + 2..];
+    }
+}
+
+/// What the person wants, in their own words, to Kavat's brain; what it answers, shown.
+fn say(request: &str) -> Result<i32, String> {
+    let (address, model) = brain_settings();
+    let not_there = |error: std::io::Error| format!("Kavat is not listening on {address} ({error}): systemctl --user start kavat-agent");
+    let mut stream = TcpStream::connect(&address).map_err(not_there)?;
+    let body = json!({ "model": model, "messages": [{ "role": "user", "content": request }], "stream": false }).to_string();
+    let asked = format!("POST /v1/chat/completions HTTP/1.1\r\nHost: {address}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+    stream.write_all(asked.as_bytes()).map_err(|error| format!("Kavat stopped listening: {error}"))?;
+    // a model that is being loaded, and a question on the desktop, both take their time
+    let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(300)));
+    let mut answer = Vec::new();
+    stream.read_to_end(&mut answer).map_err(|error| format!("Kavat did not answer: {error}"))?;
+    let (status, body) = body_of(&answer)?;
+    let said: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+    if status != 200 {
+        let why = said["detail"].as_str().or(said["error"]["message"].as_str()).map_or(body.trim().to_string(), str::to_string);
+        return Err(format!("Kavat could not answer ({status}): {why}"));
+    }
+    println!("{}", text(&said["choices"][0]["message"]["content"]).trim());
+    Ok(0)
+}
+
 fn run(arguments: &[String]) -> Result<i32, String> {
     let words: Vec<&str> = arguments.iter().map(String::as_str).collect();
     if matches!(words.as_slice(), [] | ["--help" | "-h" | "help"]) {
         println!("{USAGE}");
         return Ok(0);
+    }
+    // anything that is not one of its own words is what the person wants, in theirs
+    if !matches!(words[0], "tools" | "call" | "log") {
+        return say(&arguments.join(" "));
     }
     let path = serve::socket_path()?;
     let mut stream = UnixStream::connect(&path).map_err(|error| format!("kavatd is not listening on {}: {error}", path.display()))?;
@@ -156,11 +226,7 @@ fn run(arguments: &[String]) -> Result<i32, String> {
         ["tools", ..] => tools(&mut stream, &arguments[1..]).map(|()| 0),
         ["call", ..] => call(&mut stream, &arguments[1..]),
         ["log"] | ["log", _] => log(&mut stream, arguments.get(1)).map(|()| 0),
-        // anything else is what the person wants, in their own words
-        _ => {
-            let answer = accepted(serve::ask(&mut stream, &json!({ "op": "ask", "text": arguments.join(" "), "client": CLIENT }))?)?;
-            Ok(ended(&answer))
-        }
+        _ => Err(USAGE.into()),
     }
 }
 
@@ -172,5 +238,20 @@ fn main() {
             eprintln!("kavat-ask: {problem}");
             std::process::exit(1);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_answer_is_read_whole_or_in_pieces() {
+        let whole = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}";
+        assert_eq!(body_of(whole).unwrap(), (200, "{}".to_string()));
+        let pieces = b"HTTP/1.1 503 No\r\nTransfer-Encoding: chunked\r\n\r\n3\r\n{\"a\r\n4;x=1\r\n\":1}\r\n0\r\n\r\n";
+        assert_eq!(body_of(pieces).unwrap(), (503, "{\"a\":1}".to_string()));
+        assert!(body_of(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n9\r\n{}").is_err());
+        assert!(body_of(b"nothing").is_err());
     }
 }

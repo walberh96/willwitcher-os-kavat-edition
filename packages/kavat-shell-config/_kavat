@@ -3,6 +3,7 @@
 
 local -a words_of_kavat
 words_of_kavat=(
+  'ask:Kavat, in your own words'
   'theme:the look of the system'
   'mode:Coder, Gamer, Incognito'
   'wallpaper:the background'

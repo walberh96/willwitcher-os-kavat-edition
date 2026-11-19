@@ -2,7 +2,8 @@
 
 The daemon between Kavat, the local agent, and the system. The agent never gets a shell:
 it gets tools, each with a name, typed parameters, a permission level and one exact
-command line. This is the skeleton phase 4 builds on. There is no model behind it yet.
+command line. This is what phase 4 builds on. The model is not here: it is behind Kavat's brain,
+`packages/kavat-agent/`, which reaches these tools through `kavatd-mcp`.
 
 ## What is there
 
@@ -16,7 +17,7 @@ command line. This is the skeleton phase 4 builds on. There is no model behind i
 | The socket | `core/serve.rs` | `$XDG_RUNTIME_DIR/kavatd.sock`, mode 600, a request and an answer to a line |
 | The stubs | `core/model.rs` | Where the search model, the skills' phrases and the language model go |
 | `kavatd` | `core/main.rs` | The daemon; `kavatd --check` reads the tools and lists them |
-| `kavat-ask` | `core/ask.rs` | The terminal's side: `tools`, `call`, `log`, and free language for the model |
+| `kavat-ask` | `core/ask.rs` | The terminal's side: `tools`, `call`, `log`, and free language, which goes to the brain |
 
 The first tools: `packages.search`, `packages.info`, `packages.list`, `packages.install`,
 `packages.remove`, `theme.get`, `theme.set`, `windows.list`, `workspaces.switch`,
@@ -85,7 +86,7 @@ cargo run -q --bin kavat-ask -- tools
 cargo run -q --bin kavat-ask -- call try.say text='hello; rm -rf $HOME'
 cargo run -q --bin kavat-ask -- call try.change name=something    # asks before it runs
 cargo run -q --bin kavat-ask -- log
-cargo run -q --bin kavat-ask -- "make it dark"                    # the model is not built yet
+cargo run -q --bin kavat-ask -- "make it dark"                    # to the brain, kavat-agent, when it runs
 ```
 
 `cargo run --bin kavatd -- --check --tools tools` reads the system's tools and lists
@@ -119,9 +120,9 @@ temporary folder and nothing of the system.
 
 ## What is known not to work yet
 
-- `packages.install` and `packages.remove` reach `kav`, which asks for the password with
-  `sudo` on a terminal and lets pacman ask its question there. The daemon has no terminal:
-  until `kav` has a way to be asked from outside one, these two end with kav's error.
+- `packages.install` and `packages.remove` reach `kav`, which with no terminal asks for
+  the password through polkit, with the desktop drawing the question, and does not have
+  pacman ask again. That is written and not yet tried in the virtual machine.
 - `packages.list` has no `updates`, which the test's catalogue has: it is another command,
   `kav update --list`, and a tool is one command.
 - `theme.set` takes `light` and `dark`; `auto`, in the test's catalogue, is another

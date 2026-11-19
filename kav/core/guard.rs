@@ -102,6 +102,13 @@ pub fn pacman(arguments: &[&str]) -> Result<(), String> {
 }
 
 fn change(arguments: &[&str]) -> Result<(), String> {
+    // with nobody at a terminal, pacman's own question has no one to answer it: whoever
+    // called kav has been asked already, and the password is still asked for
+    let mut all = arguments.to_vec();
+    if !crate::system::someone_there() {
+        all.insert(1.min(all.len()), "--noconfirm");
+    }
+    let arguments = &all[..];
     // pacman's words are looked for as it writes them in English
     let (ended, heard) = run_heard(as_root("pacman").env("LC_MESSAGES", "C").args(arguments));
     let files = in_the_way(&heard);

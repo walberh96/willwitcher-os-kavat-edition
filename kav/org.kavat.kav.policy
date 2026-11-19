@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- kav changes the system's packages as root. In a terminal it asks for the password
+     through sudo; called with no terminal, by Kavat's tools or by the settings, it asks
+     through this, and the desktop draws the question. The password is always asked for,
+     and it is kept for a few minutes so that one change of packages asks once. -->
+<policyconfig>
+  <action id="org.kavat.kav.root">
+    <description>Change the system's packages with kav</description>
+    <message>Your password, to change the system's packages</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kav/as-root</annotate>
+  </action>
+</policyconfig>
