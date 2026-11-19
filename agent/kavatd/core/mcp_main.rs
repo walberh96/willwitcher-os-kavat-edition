@@ -4,7 +4,8 @@
 //! on its socket. When the daemon holds a call for a confirmation, the person is asked by
 //! the program in `KAVATD_ASK_PERSON`, or by `/usr/lib/kavat/agent-confirm`: it is given
 //! the tool, why it waits and the exact command, and its leaving with 0 is a yes. With no
-//! such program, or one that fails, the answer is no.
+//! such program, or one that fails, the answer is no. That program shows the question
+//! where the person is: the panel, the terminal of `kavat ask`, or a notification.
 
 use kavatd::{mcp, serve};
 use serde_json::Value;

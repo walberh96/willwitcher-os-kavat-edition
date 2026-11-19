@@ -3,17 +3,54 @@
 #
 # usage: /usr/lib/kavat/agent-confirm <tool> <why> <command> [argument ...]
 #
-# kavatd-mcp runs this when the daemon holds a call for a confirmation. The question is a
-# notification of the desktop with two buttons, and names the exact command. Leaving with 0
-# is a yes; a no, closing it, or a minute with no answer is a no. The agent's model never
-# sees this question and cannot answer it.
+# kavatd-mcp runs this when the daemon holds a call for a confirmation. The question names
+# the exact command and is left in the session's own folder, kavat-question, where whoever
+# the person is speaking to Kavat through shows it: the panel, or `kavat ask` in a terminal.
+# They say so with `kavat-ask answer seen`, and bring the answer with `kavat-ask answer allow`
+# or `deny`. When nobody shows it within a second, or whoever did went away, it is a
+# notification of the desktop with two buttons. Leaving with 0 is a yes; a no, closing it,
+# or a minute with no answer is a no. The agent's model never sees this question and
+# cannot answer it: it has no tool that writes a file or runs a command.
 set -u
 tool=${1:-}; why=${2:-}; shift 2 2> /dev/null || exit 2
 [[ -n $tool && $# -gt 0 ]] || exit 2
 command=$(printf '%q ' "$@")
-answer=$(timeout 60 notify-send --app-name 'Kavat' --icon dialog-question --urgency critical --wait \
-  --action allow='Allow' --action deny='Deny' \
-  "Kavat asks to run $tool" "Because $why.
+command=${command% }
 
-${command% }" 2> /dev/null)
-[[ $answer == allow ]]
+folder=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/kavat-question
+rm -rf "$folder"
+mkdir -m 700 "$folder" || exit 1
+shown=
+finish() {
+  if [[ -n $shown ]]; then
+    # the notification goes with the question, whoever answered it
+    id=$(head -n 1 "$folder/said" 2> /dev/null)
+    [[ $id =~ ^[0-9]+$ ]] && gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+      --method org.freedesktop.Notifications.CloseNotification "$id" > /dev/null 2>&1
+    kill "$shown" 2> /dev/null
+  fi
+  rm -rf "$folder"
+}
+trap finish EXIT
+printf '%s\n%s\n%s\n' "$tool" "${why//$'\n'/ }" "${command//$'\n'/ }" > "$folder/.question" && mv "$folder/.question" "$folder/question" || exit 1
+
+for (( tick = 0; tick < 300; tick++ )); do
+  if [[ -e $folder/answer ]]; then
+    [[ $(< "$folder/answer") == allow ]]
+    exit
+  fi
+  if [[ -z $shown && ! -e $folder/seen ]] && (( tick >= 5 )); then
+    notify-send --app-name 'Kavat' --icon dialog-question --urgency critical --wait --print-id \
+      --action allow='Allow' --action deny='Deny' \
+      "Kavat asks to run $tool" "Because $why.
+
+$command" > "$folder/said" 2> /dev/null &
+    shown=$!
+  fi
+  if [[ -n $shown ]] && ! kill -0 "$shown" 2> /dev/null; then
+    [[ $(tail -n 1 "$folder/said" 2> /dev/null) == allow ]]
+    exit
+  fi
+  sleep 0.2
+done
+exit 1

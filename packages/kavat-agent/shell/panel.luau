@@ -3,7 +3,9 @@
 --
 -- The panel decides nothing and runs nothing by itself: a request goes to `kavat-ask`,
 -- which hands it to Kavat's brain, and what comes back is drawn. A call that changes the
--- system is asked about by the desktop, not here, where the model's words are.
+-- system is asked about first: the question is the system's, left by `agent-confirm` and
+-- handed here by `kavat-ask` as a line of its own, and it is drawn apart from the model's
+-- words, with the exact command. With the panel closed it is the desktop's notification.
 
 -- the conversation, the oldest first: { who = "you" | "kavat" | "call" | "problem", ... }
 local said = {}
@@ -13,6 +15,9 @@ local state, model = "", ""
 -- the line is a new control after each request, which is how it is emptied
 local asked = 0
 local draft = ""
+-- the question that waits for a yes or a no: { tool, why, command }
+local question = nil
+local open = false
 
 -- how a level is written beside a call, and its colour
 local LEVELS = {
@@ -81,9 +86,19 @@ local function ask(text)
     if answered then
       return
     end
+    local answer = noctalia.json.decode(line or "")
+    if type(answer) == "table" and answer.asks ~= nil then
+      -- a question came up, or went: shown here while the panel is open
+      question = type(answer.asks) == "table" and answer.asks or nil
+      if question and open then
+        noctalia.runAsync({ "kavat-ask", "answer", "seen" }, function() end)
+      end
+      render()
+      return
+    end
     answered = true
     busy = false
-    local answer = noctalia.json.decode(line or "")
+    question = nil
     if type(answer) ~= "table" then
       said[#said + 1] = { who = "problem", text = "Kavat did not answer." }
     else
@@ -99,6 +114,27 @@ local function ask(text)
     end
     render()
   end)
+end
+
+local function reply(word)
+  question = nil
+  render()
+  noctalia.runAsync({ "kavat-ask", "answer", word }, function() end)
+end
+
+-- the question, drawn as the system's own: the tool, why it waits and the exact command
+local function question_card()
+  return ui.column({ key = "question", gap = 10, padding = 14, radius = 12, border = "primary", borderWidth = 1, fill = "surface_container" }, {
+    ui.label({ text = "Kavat asks to run " .. tostring(question.tool), fontWeight = "bold" }),
+    ui.label({ text = "Because " .. tostring(question.why) .. ".", fontSize = 12, color = "on_surface_variant", maxWidth = 620 }),
+    ui.row({ fill = "surface", radius = 8, paddingH = 10, paddingV = 8 }, {
+      ui.label({ text = tostring(question.command), fontFamily = "JetBrains Mono", fontSize = 12, maxWidth = 600 }),
+    }),
+    ui.row({ gap = 8, justify = "end" }, {
+      ui.button({ text = "Deny", controlSize = "sm", onClick = function() reply("deny") end }),
+      ui.button({ text = "Allow", variant = "primary", controlSize = "sm", onClick = function() reply("allow") end }),
+    }),
+  })
 end
 
 local function bubble(entry, index)
@@ -156,7 +192,9 @@ function render()
   for index, entry in ipairs(said) do
     talk[#talk + 1] = bubble(entry, index)
   end
-  if busy and #said > 0 then
+  if question then
+    talk[#talk + 1] = question_card()
+  elseif busy and #said > 0 then
     talk[#talk + 1] = ui.row({ key = "thinking", paddingH = 4 }, { ui.label({ text = "…", color = "on_surface_variant", fontSize = 18 }) })
   end
 
@@ -178,8 +216,18 @@ end
 function onOpen()
   -- the line is ready to type in each time the panel opens
   asked = asked + 1
+  open = true
+  if question then
+    noctalia.runAsync({ "kavat-ask", "answer", "seen" }, function() end)
+  end
   render()
   read_state()
 end
 
-function onClose() end
+function onClose()
+  open = false
+  -- a question nobody is looking at goes to the desktop's notifications
+  if question then
+    noctalia.runAsync({ "kavat-ask", "answer", "later" }, function() end)
+  end
+end

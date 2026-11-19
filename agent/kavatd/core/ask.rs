@@ -19,7 +19,9 @@ usage: kavat-ask tools [words]            the tools, or the ones that fit some w
        kavat-ask log --json [number]      the same, for a program
        kavat-ask \"<what you want>\"        in your own words: Kavat answers, and does it
        kavat-ask --json \"<what you want>\" the same, for a program: the answer and the calls it made
-       kavat-ask status                   whether Kavat is listening, and the model it has";
+       kavat-ask status                   whether Kavat is listening, and the model it has
+       kavat-ask answer allow|deny        answer the question Kavat is waiting on; `seen` says
+                                          it is being shown here, `later` that it no longer is";
 
 const CLIENT: &str = "kavat-ask";
 
@@ -202,6 +204,54 @@ fn logged(count: usize) -> Vec<Value> {
     entries().unwrap_or_default()
 }
 
+/// Where a question that waits for the person is left, by /usr/lib/kavat/agent-confirm.
+fn question_folder() -> std::path::PathBuf {
+    let run = std::env::var("XDG_RUNTIME_DIR").ok().filter(|folder| !folder.is_empty()).unwrap_or("/run/user/0".into());
+    std::path::Path::new(&run).join("kavat-question")
+}
+
+/// The question that waits now: the tool, why it waits, and the exact command.
+fn question() -> Option<Value> {
+    let written = std::fs::read_to_string(question_folder().join("question")).ok()?;
+    let mut lines = written.lines();
+    Some(json!({ "tool": lines.next()?, "why": lines.next()?, "command": lines.next()? }))
+}
+
+/// `kavat-ask answer <word>`: what the person said to the question, or that it is shown.
+fn answer(word: &str) -> Result<i32, String> {
+    let folder = question_folder();
+    if question().is_none() {
+        return Err("Kavat is not waiting for an answer".into());
+    }
+    let written = match word {
+        "seen" => std::fs::write(folder.join("seen"), ""),
+        "later" => std::fs::remove_file(folder.join("seen")).or(Ok(())),
+        // written whole or not at all: the one who waits reads it as soon as it is there
+        "allow" | "deny" => std::fs::write(folder.join(".answer"), word).and_then(|()| std::fs::rename(folder.join(".answer"), folder.join("answer"))),
+        _ => return Err("answer takes allow, deny, seen or later".into()),
+    };
+    written.map(|()| 0).map_err(|error| format!("the answer could not be left: {error}"))
+}
+
+/// While a request is with the brain, each question that comes up is handed to `show`,
+/// and `gone` is called when it is no longer there.
+fn watch_questions(show: impl Fn(&Value) + Send + 'static, gone: impl Fn() + Send + 'static) {
+    std::thread::spawn(move || {
+        let mut showing: Option<Value> = None;
+        loop {
+            let now = question();
+            if now != showing {
+                match &now {
+                    Some(question) => show(question),
+                    None => gone(),
+                }
+                showing = now;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(150));
+        }
+    });
+}
+
 /// `kavat-ask status`: whether the brain listens, and the model it is set to use.
 fn status() -> i32 {
     let (address, model) = brain_settings();
@@ -214,6 +264,8 @@ fn status() -> i32 {
 /// each with its tool, its arguments, its level and how it ended.
 fn say_for_a_program(request: &str) -> i32 {
     let before = logged(1).pop();
+    // a question that comes up meanwhile is a line of its own, for the program to show
+    watch_questions(|question| println!("{}", json!({ "asks": question })), || println!("{}", json!({ "asks": false })));
     let (answer, problem) = match asked(request) {
         Ok(answer) => (answer, Value::Null),
         Err(problem) => (String::new(), problem.into()),
@@ -233,6 +285,18 @@ fn say_for_a_program(request: &str) -> i32 {
 
 /// What the person wants, in their own words, to Kavat's brain; what it answers, shown.
 fn say(request: &str) -> Result<i32, String> {
+    // at a terminal the question is asked here, as `kavat-ask call` asks it
+    if std::io::stdin().is_terminal() && std::io::stderr().is_terminal() {
+        let here = |question: &Value| {
+            let _ = answer("seen");
+            eprint!("{} would run:\n\n    {}\n\nIt waits for you because {}.\nRun it? [y/N] ", text(&question["tool"]), text(&question["command"]), text(&question["why"]));
+            let _ = std::io::stderr().flush();
+            let mut said = String::new();
+            let _ = std::io::stdin().lock().read_line(&mut said);
+            let _ = answer(if matches!(said.trim(), "y" | "Y" | "yes") { "allow" } else { "deny" });
+        };
+        watch_questions(here, || ());
+    }
     println!("{}", asked(request)?);
     Ok(0)
 }
@@ -267,6 +331,9 @@ fn run(arguments: &[String]) -> Result<i32, String> {
     // anything that is not one of its own words is what the person wants, in theirs
     if words == ["status"] {
         return Ok(status());
+    }
+    if let ["answer", word] = words.as_slice() {
+        return answer(word);
     }
     if words[0] == "--json" {
         return Ok(say_for_a_program(&arguments[1..].join(" ")));

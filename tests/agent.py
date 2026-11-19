@@ -38,6 +38,8 @@ SESSION = (f'runuser -u {USER} -- env HOME={HOME} USER={USER} XDG_RUNTIME_DIR=/r
            f'WAYLAND_DISPLAY=wayland-1 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u {USER})/bus sh -c ')
 HEARD = f'{HOME}/.config/kavat/test-heard'
 ANSWER = f'{HOME}/.config/kavat/test-answer'
+# where Allow is on the question's card, in the test's conversation
+ALLOW = (1246, 576)
 
 # What stands in for Ollama. It answers as a model would, by the words of the request:
 # a right call, a call written as text, a call that changes the system, or plain words.
@@ -210,6 +212,36 @@ def main():
         status, output = user('kavat ask "Install the package htop" < /dev/null 2>&1; kavat-ask log 1', 180)
         checks.report('packages.install' in output and 'confirmed' in output,
                       'with a yes the daemon runs it, marked as confirmed', output)
+
+        print('the question in the panel', flush=True)
+        write(ANSWER, 'ask')
+        _, confirmed = user('kavat-ask log 50 | grep -c confirmed')
+        machine.screen.press('super', 'space')
+        machine.wait_until(f'{SESSION} "hyprctl --instance 0 layers | grep kavat-shell-panel"', 15)
+        time.sleep(1.5)
+        machine.screen.type('Install the package htop')
+        machine.screen.press('enter')
+        status, output = machine.wait_until(f'{SESSION} \'cat $XDG_RUNTIME_DIR/kavat-question/question && test -e $XDG_RUNTIME_DIR/kavat-question/seen\'', 60)
+        time.sleep(3)
+        machine.screen.picture(f'{pictures}/agent-panel-question.png')
+        _, shown = user('pgrep -c -x notify-send')
+        checks.report(status == 0 and 'kav install htop' in output and shown == '0',
+                      'asked in the panel, the question is drawn there with the exact command, and no notification comes', f'{output}\n{shown}')
+        machine.screen.press('super', 'space')
+        status, output = machine.wait_until('pgrep -a -x notify-send | grep "Kavat asks to run"', 20)
+        checks.report(status == 0, 'with the panel closed it becomes the desktop\'s notification', output)
+        machine.screen.press('super', 'space')
+        machine.wait_until(f'{SESSION} "hyprctl --instance 0 layers | grep kavat-shell-panel"', 15)
+        time.sleep(2)
+        # Allow, on the card: under what the panel section above left in the conversation
+        machine.screen.click(*ALLOW)
+        status, output = machine.wait_until(f'{SESSION} "kavat-ask log 50 | grep -c confirmed" | grep -vx {confirmed}', 120)
+        _, shown = user('pgrep -c -x notify-send; ls $XDG_RUNTIME_DIR/kavat-question 2>&1')
+        checks.report(status == 0 and shown.startswith('0') and 'No such file' in shown,
+                      'Allow, pressed on the card, runs it as confirmed, and the notification goes with the question', f'{output}\n{shown}')
+        time.sleep(2)
+        machine.screen.picture(f'{pictures}/agent-panel-allowed.png')
+        machine.screen.press('super', 'space')
 
         print('the tools that read', flush=True)
         reads = ['mode.get', 'theme.get', 'volume.get', 'wallpaper.get', 'windows.list', 'notes.due', 'system.status',
