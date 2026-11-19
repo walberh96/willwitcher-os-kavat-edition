@@ -10,7 +10,8 @@ answers what a model would, wrong the way a small model is wrong too, so what is
 everything around the model. `kavat ask` has to reach the brain, the brain has to be shown
 only the few tools that fit a request, a tool's call has to run through kavatd and be in
 its log, and what it read has to come back as the answer. A call the model wrote as text
-has to run all the same. A request no tool fits has to be answered as it is. A call that
+has to run all the same. A request no tool fits has to be answered as it is. Super+Space
+has to open Kavat's panel, and what is typed there has to reach the brain. A call that
 changes the system has to stop at a question on the desktop, which the model does not
 answer: a no, and no answer, run nothing; a yes runs it, marked as confirmed. And kav,
 called with no terminal, has to ask for the password through the desktop and do its work
@@ -165,6 +166,26 @@ def main():
         checks.report(output.startswith('There is no tool for that.') and 'theme.set' in output,
                       'a request no tool fits is answered so, and nothing runs', output)
         checks.report(len(heard()) > before, 'each request went to the model')
+
+        print('the panel', flush=True)
+        before = len(heard())
+        machine.screen.press('super', 'space')
+        status, output = machine.wait_until(f'{SESSION} "hyprctl --instance 0 layers | grep kavat-shell-panel"', 15)
+        checks.report(status == 0, 'Super+Space opens Kavat\'s panel', output)
+        time.sleep(1.5)
+        machine.screen.type("What system mode is on? It's late")
+        machine.screen.press('enter')
+        deadline = time.time() + 60
+        while len(heard()) < before + 2 and time.time() < deadline:
+            time.sleep(1)
+        time.sleep(2)
+        machine.screen.picture(f'{pictures}/agent-panel.png')
+        asked = heard()[before:]
+        checks.report(len(asked) >= 2 and "it's late" in asked[0]['words'] and asked[-1]['role'] == 'tool',
+                      'what is typed there goes to the brain as it was typed, and a tool answers', str(asked)[:400])
+        machine.screen.press('super', 'space')
+        status, output = machine.wait_until(f'{SESSION} "! hyprctl --instance 0 layers | grep -q kavat-shell-panel"', 15)
+        checks.report(status == 0, 'and the same keys close it', output)
 
         print('who is asked', flush=True)
         status, output = user('kavat ask "Install the package htop" < /dev/null 2>&1; kavat-ask log 2; pacman -Q htop 2>&1', 120)

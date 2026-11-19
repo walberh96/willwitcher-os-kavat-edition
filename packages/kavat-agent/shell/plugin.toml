@@ -1,0 +1,18 @@
+# Part of kavat-agent: Kavat's panel, in Kavat Shell.
+id          = "kavat/agent"
+name        = "Kavat"
+version     = "0.1.0"
+plugin_api  = 44
+author      = "kavat"
+license     = "LicenseRef-AllRightsReserved"
+icon        = "message-circle"
+description = "Kavat, the agent of this machine: ask it in your own words."
+
+[[panel]]
+id             = "panel"
+entry          = "panel.luau"
+width          = 736
+height         = 820
+placement      = "floating"
+position       = "center"
+keyboard_focus = "exclusive"

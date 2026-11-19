@@ -299,6 +299,7 @@ hl.window_rule({
 
 -- The system's settings, on the page of the look; and kav, on its full screen
 bind(mod .. " + T", hl.dsp.exec_cmd("kavat-shell msg panel-toggle kavat/settings:panel"))
+bind(mod .. " + Space", hl.dsp.exec_cmd("kavat-shell msg panel-toggle kavat/agent:panel"))
 bind(mod .. " + U", hl.dsp.exec_cmd("kitty --class kavat-kav -o remember_window_size=no kav"))
 -- The cheat sheet: every shortcut of this file, on the Keybindings page of the settings
 bind(mod .. " + slash", hl.dsp.exec_cmd("kavat-shell msg panel-open kavat/settings:panel keys"))

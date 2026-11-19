@@ -1,0 +1,185 @@
+-- Kavat's panel: what you ask, the tools it called, each with its level, and what it
+-- answered. Super+Space opens it with the line ready to type in.
+--
+-- The panel decides nothing and runs nothing by itself: a request goes to `kavat-ask`,
+-- which hands it to Kavat's brain, and what comes back is drawn. A call that changes the
+-- system is asked about by the desktop, not here, where the model's words are.
+
+-- the conversation, the oldest first: { who = "you" | "kavat" | "call" | "problem", ... }
+local said = {}
+local busy = false
+-- "up" or "down", and the model's name
+local state, model = "", ""
+-- the line is a new control after each request, which is how it is emptied
+local asked = 0
+local draft = ""
+
+-- how a level is written beside a call, and its colour
+local LEVELS = {
+  read = { "read", "tertiary" },
+  reversible = { "reversible", "secondary" },
+  ["with-snapshot"] = { "snapshot", "primary" },
+  privileged = { "password", "error" },
+}
+
+local function trim(text)
+  return (text:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+-- a call as it reads: mode.set(mode="gamer")
+local function written(call)
+  local parts = {}
+  if type(call.args) == "table" then
+    local names = {}
+    for name in pairs(call.args) do
+      names[#names + 1] = name
+    end
+    table.sort(names)
+    for _, name in ipairs(names) do
+      local value = call.args[name]
+      parts[#parts + 1] = name .. "=" .. (type(value) == "string" and ('"' .. value .. '"') or tostring(value))
+    end
+  end
+  return (call.tool or "?") .. "(" .. table.concat(parts, ", ") .. ")"
+end
+
+local render
+
+local function read_state()
+  noctalia.runAsync({ "kavat-ask", "status" }, function(result)
+    local now, name = (result.stdout or ""):match("^(%a+) (.-)%s*$")
+    state, model = now or "down", name or ""
+    render()
+  end)
+end
+
+local function start()
+  busy = true
+  render()
+  noctalia.runAsync("systemctl --user start kavatd kavat-agent; for n in $(seq 60); do kavat-ask status > /dev/null && break; sleep 1; done", function()
+    busy = false
+    read_state()
+  end)
+end
+
+local function ask(text)
+  text = trim(text)
+  if text == "" or busy then
+    return
+  end
+  said[#said + 1] = { who = "you", text = text }
+  busy = true
+  asked = asked + 1
+  draft = ""
+  render()
+  -- A request can take as long as the model, or as you with a question on the desktop: it
+  -- is run as a stream, which has no time limit, and answers with one line. The text goes
+  -- to the shell between single quotes, whatever it has inside.
+  local quoted = "'" .. text:gsub("'", "'\\''") .. "'"
+  local answered = false
+  noctalia.runStream("kavat-ask --json " .. quoted .. " || echo", function(line)
+    if answered then
+      return
+    end
+    answered = true
+    busy = false
+    local answer = noctalia.json.decode(line or "")
+    if type(answer) ~= "table" then
+      said[#said + 1] = { who = "problem", text = "Kavat did not answer." }
+    else
+      for _, call in ipairs(type(answer.calls) == "table" and answer.calls or {}) do
+        said[#said + 1] = { who = "call", call = call }
+      end
+      if type(answer.error) == "string" and answer.error ~= "" then
+        said[#said + 1] = { who = "problem", text = answer.error }
+        read_state()
+      elseif trim(answer.answer or "") ~= "" then
+        said[#said + 1] = { who = "kavat", text = trim(answer.answer) }
+      end
+    end
+    render()
+  end)
+end
+
+local function bubble(entry, index)
+  if entry.who == "you" then
+    return ui.row({ key = "said-" .. index, justify = "end" }, {
+      ui.row({ fill = "primary", radius = 12, paddingH = 14, paddingV = 9 }, {
+        ui.label({ text = entry.text, color = "on_primary", maxWidth = 500 }),
+      }),
+    })
+  elseif entry.who == "call" then
+    local level = LEVELS[entry.call.level] or { tostring(entry.call.level or ""), "outline" }
+    local ended = ""
+    if entry.call.result == "ran" and entry.call.exit ~= 0 then
+      ended = "failed"
+    elseif entry.call.result ~= "ran" and entry.call.result ~= nil then
+      ended = tostring(entry.call.result)
+    end
+    return ui.row({ key = "said-" .. index, align = "center", gap = 8, paddingH = 4 }, {
+      ui.label({ text = written(entry.call), fontFamily = "JetBrains Mono", fontSize = 12, color = "on_surface_variant", maxWidth = 520 }),
+      ui.row({ radius = 8, paddingH = 7, paddingV = 1, border = level[2], borderWidth = 1 }, {
+        ui.label({ text = level[1], fontSize = 10, color = level[2] }),
+      }),
+      ui.label({ text = ended, fontSize = 11, color = "error" }),
+    })
+  end
+  return ui.row({ key = "said-" .. index, justify = "start" }, {
+    ui.row({ fill = "surface_container", radius = 12, paddingH = 14, paddingV = 9 }, {
+      ui.label({ text = entry.text, color = entry.who == "problem" and "error" or "on_surface", maxWidth = 560 }),
+    }),
+  })
+end
+
+function render()
+  local up = state == "up"
+  local head = ui.row({ align = "center", gap = 10, paddingH = 20, paddingV = 14 }, {
+    ui.label({ text = "Kavat", fontSize = 17, fontWeight = "bold", flexGrow = 1 }),
+    ui.label({ text = state == "" and "" or (up and "● " or "○ ") .. (up and "local" or "not running") .. (model ~= "" and (" · " .. model) or ""),
+      fontSize = 12, color = up and "tertiary" or "on_surface_variant" }),
+  })
+
+  local talk = {}
+  if #said == 0 then
+    talk[#talk + 1] = ui.column({ key = "empty", gap = 6, padding = 8 }, {
+      ui.label({ text = up and "Ask in your own words, in English." or "Kavat's brain is not running.", color = "on_surface_variant" }),
+      ui.label({ text = up and "It can only call the system's typed tools. What changes the system is asked of you first, on the desktop."
+        or "It runs on this machine, with a model served by Ollama, and nothing you say leaves it.",
+        color = "on_surface_variant", fontSize = 12, maxWidth = 620 }),
+    })
+    if state == "down" then
+      talk[#talk + 1] = ui.row({ key = "start", padding = 8 }, {
+        ui.button({ text = "Start Kavat", variant = "primary", controlSize = "sm", enabled = not busy, onClick = start }),
+      })
+    end
+  end
+  for index, entry in ipairs(said) do
+    talk[#talk + 1] = bubble(entry, index)
+  end
+  if busy and #said > 0 then
+    talk[#talk + 1] = ui.row({ key = "thinking", paddingH = 4 }, { ui.label({ text = "…", color = "on_surface_variant", fontSize = 18 }) })
+  end
+
+  local line = ui.row({ align = "center", gap = 10, paddingH = 20, paddingV = 12 }, {
+    ui.input({ key = "ask-" .. asked, placeholder = "Ask Kavat anything…", flexGrow = 1, frameVisible = false, focus = true, value = draft,
+      onChange = function(text) draft = text end, onSubmit = ask }),
+    ui.label({ text = "Super  Space", fontFamily = "JetBrains Mono", fontSize = 11, color = "on_surface_variant" }),
+  })
+
+  panel.render(ui.column({ gap = 0, flexGrow = 1 }, {
+    head,
+    ui.box({ height = 1, fill = "outline_variant" }),
+    ui.scroll({ key = "talk", flexGrow = 1, gap = 12, padding = 20, stickToBottom = true }, talk),
+    ui.box({ height = 1, fill = "outline_variant" }),
+    line,
+  }))
+end
+
+function onOpen()
+  -- the line is ready to type in each time the panel opens
+  asked = asked + 1
+  render()
+  read_state()
+end
+
+function onClose() end

@@ -24,7 +24,7 @@ polkit_agent = true
 # Noctalia's two lists of plugins on the network are named here, off, so that they can be
 # turned on in the shell's settings: a list that is on is fetched on every start.
 [plugins]
-enabled     = ["kavat/settings", "kavat/modes", "kavat/palette", "kavat/notes", "kavat/remote"]
+enabled     = ["kavat/settings", "kavat/modes", "kavat/palette", "kavat/notes", "kavat/remote", "kavat/agent"]
 auto_update = "none"
 
 [[plugins.source]]

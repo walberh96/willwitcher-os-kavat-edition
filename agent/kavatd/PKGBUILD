@@ -1,6 +1,6 @@
 pkgname=kavatd
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Willwitcher-OS Kavat Edition: the daemon that runs the agent's typed tools, each at its permission level"
 arch=('x86_64')
 url='https://github.com/walberh96/willwitcher-os-kavat-edition'

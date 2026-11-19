@@ -16,7 +16,9 @@ usage: kavat-ask tools [words]            the tools, or the ones that fit some w
        kavat-ask call <tool> [name=value…]  run a tool; one that changes the system shows
                                           its command first and waits for a yes
        kavat-ask log [number]             the last calls, 20 unless a number says otherwise
-       kavat-ask \"<what you want>\"        in your own words: Kavat answers, and does it";
+       kavat-ask \"<what you want>\"        in your own words: Kavat answers, and does it
+       kavat-ask --json \"<what you want>\" the same, for a program: the answer and the calls it made
+       kavat-ask status                   whether Kavat is listening, and the model it has";
 
 const CLIENT: &str = "kavat-ask";
 
@@ -188,8 +190,52 @@ fn body_of(answer: &[u8]) -> Result<(u16, String), String> {
     }
 }
 
+/// The calls in the daemon's log, the newest last; none when the daemon is not there.
+fn logged(count: usize) -> Vec<Value> {
+    let entries = || {
+        let mut stream = UnixStream::connect(serve::socket_path().ok()?).ok()?;
+        serve::ask(&mut stream, &json!({ "op": "log", "n": count })).ok()?["entries"].as_array().cloned()
+    };
+    entries().unwrap_or_default()
+}
+
+/// `kavat-ask status`: whether the brain listens, and the model it is set to use.
+fn status() -> i32 {
+    let (address, model) = brain_settings();
+    let up = TcpStream::connect(&address).is_ok();
+    println!("{} {model}", if up { "up" } else { "down" });
+    if up { 0 } else { 1 }
+}
+
+/// For a program: the answer, or what went wrong, and the calls the daemon ran meanwhile,
+/// each with its tool, its arguments, its level and how it ended.
+fn say_for_a_program(request: &str) -> i32 {
+    let before = logged(1).pop();
+    let (answer, problem) = match asked(request) {
+        Ok(answer) => (answer, Value::Null),
+        Err(problem) => (String::new(), problem.into()),
+    };
+    let mut after = logged(20);
+    // what was there before the request is not this request's
+    if let Some(at) = before.and_then(|last| after.iter().rposition(|entry| *entry == last)) {
+        after.drain(..=at);
+    }
+    let calls: Vec<Value> = after
+        .iter()
+        .map(|entry| json!({ "tool": entry["tool"], "args": entry["args"], "level": entry["level"], "result": entry["result"], "exit": entry["exit"], "confirmed": entry["confirmed"] }))
+        .collect();
+    println!("{}", json!({ "answer": answer, "error": problem, "calls": calls }));
+    0
+}
+
 /// What the person wants, in their own words, to Kavat's brain; what it answers, shown.
 fn say(request: &str) -> Result<i32, String> {
+    println!("{}", asked(request)?);
+    Ok(0)
+}
+
+/// What the brain answers to a request.
+fn asked(request: &str) -> Result<String, String> {
     let (address, model) = brain_settings();
     let not_there = |error: std::io::Error| format!("Kavat is not listening on {address} ({error}): systemctl --user start kavat-agent");
     let mut stream = TcpStream::connect(&address).map_err(not_there)?;
@@ -206,8 +252,7 @@ fn say(request: &str) -> Result<i32, String> {
         let why = said["detail"].as_str().or(said["error"]["message"].as_str()).map_or(body.trim().to_string(), str::to_string);
         return Err(format!("Kavat could not answer ({status}): {why}"));
     }
-    println!("{}", text(&said["choices"][0]["message"]["content"]).trim());
-    Ok(0)
+    Ok(text(&said["choices"][0]["message"]["content"]).trim().to_string())
 }
 
 fn run(arguments: &[String]) -> Result<i32, String> {
@@ -217,6 +262,12 @@ fn run(arguments: &[String]) -> Result<i32, String> {
         return Ok(0);
     }
     // anything that is not one of its own words is what the person wants, in theirs
+    if words == ["status"] {
+        return Ok(status());
+    }
+    if words[0] == "--json" {
+        return Ok(say_for_a_program(&arguments[1..].join(" ")));
+    }
     if !matches!(words[0], "tools" | "call" | "log") {
         return say(&arguments.join(" "));
     }

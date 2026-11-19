@@ -64,6 +64,9 @@ design's and does not move.
    notes, files, containers, git, ports, remote access. *Forty-six now: the ones that are
    one command of a program the system has. What is left needs a small program each.*
 7. **The panel**, `Super+Space`, in Kavat Shell; the Agent & voice page of the settings.
+   *The panel is built: the conversation, each call with its level, and the line to type
+   in. Not yet: the skills over it, the question drawn inside it instead of as a
+   notification, the answer coming word by word, and the page of the settings.*
 8. **Skills**: the built-in catalogue, the Skills page, your own.
 9. **The voice**: push to talk, Supertonic, the island with the whiskers.
 10. **Memory, the activity log on the page, alerts.**
