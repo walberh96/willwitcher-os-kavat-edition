@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Check Kavat, the agent: the brain, its one source of tools, and who is asked.
+
+usage: tests/agent.py [--encrypted]
+  --encrypted   on the encrypted disk that tests/install.py --encrypt leaves
+
+Works on the disk that tests/install.py leaves in out/test/, through a copy-on-write layer,
+so that disk does not change. No model runs here: a small program stands in for Ollama and
+answers what a model would, wrong the way a small model is wrong too, so what is checked is
+everything around the model. `kavat ask` has to reach the brain, the brain has to be shown
+only the few tools that fit a request, a tool's call has to run through kavatd and be in
+its log, and what it read has to come back as the answer. A call the model wrote as text
+has to run all the same. A request no tool fits has to be answered as it is. A call that
+changes the system has to stop at a question on the desktop, which the model does not
+answer: a no, and no answer, run nothing; a yes runs it, marked as confirmed. And kav,
+called with no terminal, has to ask for the password through the desktop and do its work
+as root once it is given.
+
+Until the system brings the agent's packages itself, they are put in from out/repo.
+
+Needs qemu-desktop and edk2-ovmf, and tests/install.py run first. It runs as a normal user
+and takes about four minutes. Pictures of the screen are left in out/test/.
+"""
+import glob
+import json
+import os
+import sys
+import time
+
+from machine import BOOT_TIMEOUT, ROOT, Checks, Machine, check_desktop, log_in, over_installed, print_journal
+
+USER, PASSWORD = 'tester', 'kavat-123'  # as tests/install.py made them
+HOME = f'/home/{USER}'
+# commands as the user, inside the user's session
+SESSION = (f'runuser -u {USER} -- env HOME={HOME} USER={USER} XDG_RUNTIME_DIR=/run/user/$(id -u {USER}) '
+           f'WAYLAND_DISPLAY=wayland-1 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u {USER})/bus sh -c ')
+HEARD = f'{HOME}/.config/kavat/test-heard'
+ANSWER = f'{HOME}/.config/kavat/test-answer'
+
+# What stands in for Ollama. It answers as a model would, by the words of the request:
+# a right call, a call written as text, a call that changes the system, or plain words.
+# What it was shown each time is kept, a line to a request.
+MODEL = r'''
+import http.server, json, sys
+heard = sys.argv[1]
+class Model(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *arguments):
+        pass
+    def answer(self, said):
+        said = json.dumps(said).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(said)))
+        self.end_headers()
+        self.wfile.write(said)
+    def do_GET(self):
+        self.answer({"models": [{"name": "qwen3.5:4b-q4_K_M", "model": "qwen3.5:4b-q4_K_M"}]})
+    def do_POST(self):
+        asked = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        tools = [tool["function"]["name"] for tool in asked.get("tools", [])]
+        last = asked["messages"][-1]
+        words = str(last.get("content", "")).lower()
+        with open(heard, "a") as file:
+            file.write(json.dumps({"tools": tools, "role": last["role"], "words": words[:200]}) + "\n")
+        named = lambda end: next((name for name in tools if name.endswith(end)), end)
+        call = lambda name, arguments: {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": named(name), "arguments": arguments}}]}
+        if last["role"] == "tool":
+            message = {"role": "assistant", "content": "It says: " + str(last.get("content", ""))[:300]}
+        elif "mode is on" in words:
+            message = call("mode_get", {})
+        elif "light" in words:
+            # as a small model does: the call, written as its answer
+            message = {"role": "assistant", "content": json.dumps({"name": named("theme_set"), "arguments": {"mode": "light"}})}
+        elif "install" in words:
+            message = call("packages_install", {"name": "htop"})
+        else:
+            message = {"role": "assistant", "content": "There is no tool for that."}
+        self.answer({"model": asked.get("model", ""), "message": message, "done": True, "prompt_eval_count": 10, "eval_count": 5})
+http.server.ThreadingHTTPServer(("127.0.0.1", 11434), Model).serve_forever()
+'''
+
+# Who answers the question of the desktop, for the test: what the file says, or, with
+# `ask` in it, the system's own question.
+PERSON = f'''#!/bin/sh
+case "$(cat {ANSWER})" in
+  yes) exit 0 ;;
+  no) exit 1 ;;
+  *) exec /usr/lib/kavat/agent-confirm "$@" ;;
+esac
+'''
+
+
+def main():
+    if sys.argv[1:] not in ([], ['--encrypted']):
+        sys.exit(__doc__)
+    pictures, machine_settings = over_installed('agent', encrypted=len(sys.argv) > 1)
+    checks = Checks()
+    machine = Machine(**machine_settings)
+
+    def user(command, timeout=30):
+        return machine.run(SESSION + "'" + command.replace("'", "'\\''") + "'", timeout)
+
+    def heard():
+        """What the model was shown, a request to an entry."""
+        _, lines = machine.run(f'cat {HEARD} 2> /dev/null')
+        return [json.loads(line) for line in lines.splitlines() if line.startswith('{')]
+
+    def write(path, text, mode='644'):
+        machine.run(f"cat > {path} << 'END_OF_FILE'\n{text}\nEND_OF_FILE\nchmod {mode} {path}; chown {USER}: {path}")
+
+    try:
+        if not checks.report(machine.wait_for_agent(BOOT_TIMEOUT), 'the installed system boots'):
+            sys.exit(1)
+        log_in(machine, PASSWORD)
+        check_desktop(machine, checks, USER)
+
+        if machine.run('pacman -Q kavatd kavat-agent')[0] != 0:
+            print('putting the agent in', flush=True)
+            for name in ('kavatd', 'kavat-agent'):
+                found = sorted(glob.glob(f'{ROOT}/out/repo/{name}-[0-9]*.pkg.tar.zst'), key=os.path.getmtime)
+                if not found:
+                    sys.exit(f'out/repo has no {name}: tools/build-repo.sh')
+                machine.put(found[-1], '/var/tmp')
+            status, output = machine.run('pacman -U --noconfirm /var/tmp/kavatd-*.pkg.tar.zst /var/tmp/kavat-agent-*.pkg.tar.zst 2>&1', 300)
+            checks.report(status == 0, "the agent's packages go in", output[-600:])
+
+        print('the brain', flush=True)
+        machine.run(f'install -d -o {USER} -g {USER} {HOME}/.config/kavat {HOME}/.config/systemd/user/kavat-agent.service.d')
+        write(f'{HOME}/.config/kavat/test-model.py', MODEL)
+        write(f'{HOME}/.config/kavat/test-person', PERSON, '755')
+        write(ANSWER, 'no')
+        write(f'{HOME}/.config/systemd/user/kavat-agent.service.d/test.conf',
+              f'[Service]\nEnvironment=KAVATD_ASK_PERSON={HOME}/.config/kavat/test-person')
+        user(f'systemd-run --user --quiet --unit kavat-test-model python3 {HOME}/.config/kavat/test-model.py {HEARD}; '
+             'systemctl --user daemon-reload; systemctl --user start kavatd kavat-agent')
+        status, output = machine.wait_until('curl -s -m 3 http://127.0.0.1:8765/health', 120)
+        checks.report(status == 0, 'its service starts, with the model answering', output)
+        status, output = machine.run("ss -Hltn 'sport = :8765' | awk '{print $4}'")
+        checks.report(output.split() == ['127.0.0.1:8765'], 'and listens on this machine only', output)
+        status, output = user('systemctl --user show kavat-agent -p NoNewPrivileges -p ProtectSystem --value | tr "\\n" " "')
+        checks.report(output.split() == ['yes', 'strict'], 'shut in: it cannot become more than it is, nor write outside its own', output)
+
+        print('asking', flush=True)
+        status, output = user('kavat ask "What system mode is on?" < /dev/null 2>&1; kavat-mode', 120)
+        mode = output.splitlines()[-1].split()[0] if output else ''
+        checks.report(status == 0 and mode and 'It says:' in output and mode in output.splitlines()[0].lower(),
+                      'kavat ask reaches the brain, which calls the tool and answers with what it read', output)
+        shown = heard()[0]['tools'] if heard() else []
+        status, output = user('kavat-ask tools | grep -c "^[a-z]"; kavat-ask log 1')
+        every = int(output.split()[0]) if output.split() and output.split()[0].isdigit() else 0
+        checks.report(0 < len(shown) <= 8 < every and any(name.endswith('mode_get') for name in shown),
+                      f'the model is shown the few tools that fit, {len(shown)} of {every}', f'{shown}\n{output}')
+        checks.report('mode.get' in output and 'done' in output, "the call is in the daemon's log", output)
+
+        before = len(heard())
+        status, output = user('kavat-theme get mode; kavat ask "Make it light" < /dev/null 2>&1; kavat-theme get mode', 120)
+        checks.report(output.split()[0] == 'dark' and output.split()[-1] == 'light',
+                      'a call the model wrote as text is still a call: the theme changes', output)
+        status, output = user('kavat-ask log 1')
+        checks.report('theme.set' in output and 'to undo it' in output, 'with its way back in the log', output)
+        user('kavat-theme set mode dark')
+
+        status, output = user('kavat ask "What is the weather on Mars?" < /dev/null 2>&1; kavat-ask log 1', 120)
+        checks.report(output.startswith('There is no tool for that.') and 'theme.set' in output,
+                      'a request no tool fits is answered so, and nothing runs', output)
+        checks.report(len(heard()) > before, 'each request went to the model')
+
+        print('who is asked', flush=True)
+        status, output = user('kavat ask "Install the package htop" < /dev/null 2>&1; kavat-ask log 2; pacman -Q htop 2>&1', 120)
+        checks.report('the person said no' in output and 'was not found' in output and 'confirmed' not in output,
+                      'a call that changes the system waits for a yes: with a no nothing runs, and the model is told so', output)
+
+        write(ANSWER, 'ask')
+        user('(kavat ask "Install the package htop" < /dev/null > /tmp/kavat-asked 2>&1 &)')
+        status, output = machine.wait_until('pgrep -a -x notify-send | grep "Kavat asks to run"', 60)
+        time.sleep(1)
+        machine.screen.picture(f'{pictures}/agent-question.png')
+        checks.report(status == 0 and 'kav install htop' in output.replace("'", '').replace('\\', ''),
+                      'the question is the desktop\'s own, and names the exact command', output)
+        status, output = user('grep -c "kav install" ' + HEARD)
+        checks.report(output == '0', 'the model is never shown the question', output)
+        # closed without an answer: that is a no
+        user('pkill -x notify-send')
+        status, output = machine.wait_until('test -s /tmp/kavat-asked && cat /tmp/kavat-asked && ! pacman -Q htop 2>&1', 30)
+        checks.report(status == 0 and 'the person said no' in output, 'closed with no answer, nothing runs', output)
+
+        write(ANSWER, 'yes')
+        status, output = user('kavat ask "Install the package htop" < /dev/null 2>&1; kavat-ask log 1', 180)
+        checks.report('packages.install' in output and 'confirmed' in output,
+                      'with a yes the daemon runs it, marked as confirmed', output)
+
+        print('root with no terminal', flush=True)
+        status, before = user('kav set | grep "^jobs"')
+        user('(kav set jobs 3 < /dev/null > /tmp/kav-set 2>&1 &)')
+        status, output = machine.wait_until('pgrep -a -x pkexec | grep /usr/lib/kav/as-root', 30)
+        checks.report(status == 0, 'kav with no terminal asks for the password through the desktop', output)
+        time.sleep(2)
+        machine.screen.picture(f'{pictures}/agent-password.png')
+        machine.screen.type(PASSWORD)
+        machine.screen.press('enter')
+        status, output = machine.wait_until('grep -q "now" /tmp/kav-set && cat /tmp/kav-set', 30)
+        _, after = user('kav set | grep "^jobs"')
+        checks.report(status == 0 and after != before and ' 3' in after, 'and with it, does as root what was asked', f'{output}\n{before}\n{after}')
+
+        status, output = user('hyprctl --instance 0 configerrors')
+        checks.report(status == 0 and not output, "Hyprland's configuration loads without errors", output)
+        if checks.failed:
+            print_journal(machine)
+            print(machine.run(f'{SESSION} "journalctl --user -u kavat-agent -u kavatd -n 40 --no-pager"')[1])
+    finally:
+        machine.stop()
+    print(f'pictures of the screen: {os.path.relpath(pictures)}/agent-*.png')
+    sys.exit(1 if checks.failed else 0)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,5 +1,5 @@
 # Kavat, the agent: the settings of its brain, which is OpenJarvis.
-# The system's copy is /usr/share/kavat/agent/agent.toml; this one is yours and wins.
+# This is the system's; a copy of it in ~/.config/kavat/agent.toml is yours and wins.
 
 [engine]
 default = "ollama"

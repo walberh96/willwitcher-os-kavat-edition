@@ -12,7 +12,10 @@ RestartSec=3
 # become nothing more than it is.
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=%h/.local/share/kavat/agent %h/.config/kavat %t
+# ~/.local/state/kavat/agent, made before it starts, is the one folder it writes in
+StateDirectory=kavat/agent
+StateDirectoryMode=0700
+ReadWritePaths=%t
 PrivateTmp=yes
 ProtectKernelTunables=yes
 ProtectControlGroups=yes
