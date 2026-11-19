@@ -36,7 +36,7 @@ local PAGES = {
   { id = "notes", name = "Notes", about = "nb" },
   { id = "browser", name = "Browser" },
   { id = "projects", name = "Projects" },
-  { group = "Kavat", id = "agent", name = "Agent & voice", waits = "the local agent" },
+  { group = "Kavat", id = "agent", name = "Agent & voice", about = "Kavat" },
   { id = "skills", name = "Skills", waits = "the agent's skills" },
   { group = "System", id = "packages", name = "Packages", about = "kav" },
   { id = "backup", name = "Backup & sync" },
@@ -3144,6 +3144,126 @@ local function keys()
     left = columns[1], right = columns[2] }
 end
 
+-- Agent & voice: Kavat's brain, its model, and what it did. The voice, the permissions
+-- of each level and the memory it may take are not here yet.
+local agent = { state = "", model = "", starts = nil, log = {} }
+local agent_model = nil
+
+local function read_agent()
+  read_conf("agent")
+  noctalia.runAsync("kavat-ask status; systemctl --user is-enabled --quiet kavat-agent.service 2> /dev/null && echo enabled || echo no; kavat-ask log --json 8 2> /dev/null",
+    function(result)
+      local lines = {}
+      for line in (result.stdout or ""):gmatch("[^\n]+") do
+        lines[#lines + 1] = line
+      end
+      agent.state, agent.model = (lines[1] or ""):match("^(%a+) (.-)%s*$")
+      agent.state = agent.state or "down"
+      agent.starts = lines[2] == "enabled"
+      local log = noctalia.json.decode(lines[3] or "")
+      agent.log = type(log) == "table" and log or {}
+      render()
+    end)
+end
+
+local function agent_does(command, what)
+  busy = true
+  said = ""
+  render()
+  noctalia.runAsync(command, function(result)
+    busy = false
+    if result.exitCode ~= 0 and trim(result.stderr or "") ~= "" then
+      said = trim(result.stderr)
+    elseif what then
+      keep(what)
+    end
+    read_agent()
+  end)
+end
+
+-- The hour and the minute of a moment the daemon wrote down, which it does in UTC, as
+-- the clock of this machine has them
+local function hour_here(stamp)
+  local year, month, day, hour, minute = stamp:match("^(%d+)-(%d+)-(%d+)[T ](%d+):(%d+)")
+  if not year then
+    return ""
+  end
+  -- os.time reads a date its own way, as UTC or as this machine's: what it makes of this
+  -- moment written in UTC says which, and by how much it is off
+  local now = os.time()
+  local off = now - os.time(os.date("!*t", now))
+  local there = os.time({ year = tonumber(year), month = tonumber(month), day = tonumber(day), hour = tonumber(hour), min = tonumber(minute), sec = 0 })
+  return os.date("%H:%M", there + off)
+end
+
+local function pages_agent()
+  local up = agent.state == "up"
+  local levels = { read = { "read", "tertiary" }, reversible = { "reversible", "secondary" },
+    ["with-snapshot"] = { "snapshot", "primary" }, privileged = { "password", "error" } }
+  local left = {
+    section("Kavat"),
+    row("Its brain", ui.row({ align = "center", gap = 10, flexGrow = 1 }, {
+      ui.label({ text = agent.state == "" and "…" or (up and "● running" or "○ stopped"), color = up and "tertiary" or "on_surface_variant", flexGrow = 1 }),
+      ui.button({ text = up and "Stop" or "Start", variant = up and "outline" or "primary", controlSize = "sm", enabled = not busy and agent.state ~= "",
+        onClick = function()
+          agent_does(up and "systemctl --user stop kavat-agent"
+            or "systemctl --user start kavatd kavat-agent; for n in $(seq 60); do kavat-ask status > /dev/null && break; sleep 1; done")
+        end }),
+    })),
+    row("Start with the session", ui.row({ justify = "end", flexGrow = 1 }, {
+      ui.toggle({ checked = agent.starts == true, enabled = not busy and agent.starts ~= nil, onChange = function(checked)
+        local on = checked == "true"
+        agent_does("systemctl --user " .. (on and "enable" or "disable") .. " kavatd.service kavat-agent.service", "Agent: start with the session " .. (on and "on" or "off"))
+      end }),
+    })),
+    note("Kavat runs on this machine: OpenJarvis as its brain, a model served by Ollama, and the system's typed tools as its hands. Nothing you say leaves it. Super+Space opens its panel, and `kavat ask` speaks to it from a terminal."),
+    section("Model"),
+    row("Model", ui.row({ gap = 8, flexGrow = 1 }, {
+      ui.input({ key = "agent-model-" .. ((conf.agent or {})["intelligence.default_model"] or ""), controlSize = "sm", flexGrow = 1,
+        value = (conf.agent or {})["intelligence.default_model"] or "", placeholder = "as Ollama names it",
+        onChange = function(text) agent_model = text end,
+        onSubmit = function(text) if trim(text) ~= "" then set_conf("agent", "intelligence.default_model", trim(text)) end end }),
+      ui.button({ text = "Use it", variant = "outline", controlSize = "sm", enabled = not busy, onClick = function()
+        if agent_model and trim(agent_model) ~= "" then set_conf("agent", "intelligence.default_model", trim(agent_model)) end
+      end }),
+    })),
+    row("Steps for a request", conf_select("agent", "agent.max_turns", { { "3", "3" }, { "6", "6" }, { "9", "9" }, { "12", "12" } })),
+    note("The model is one Ollama has: `ollama list` shows them, and `ollama pull <name>` brings one. The steps are how many times it may call a tool and read the answer before it has to answer you."),
+  }
+  local right = { section("Recent activity") }
+  if #agent.log == 0 then
+    right[#right + 1] = note(agent.state == "" and "…" or "Nothing yet. Each call of a tool is kept here, with how to undo it when it can be undone.")
+  end
+  for index = #agent.log, 1, -1 do
+    local entry = agent.log[index]
+    local level = levels[entry.level] or { tostring(entry.level or ""), "outline" }
+    local line = {
+      ui.label({ text = hour_here(tostring(entry.time or "")), fontFamily = "JetBrains Mono", fontSize = 12, color = "on_surface_variant" }),
+      ui.label({ text = tostring(entry.tool or ""), fontFamily = "JetBrains Mono", fontSize = 12, flexGrow = 1 }),
+      ui.row({ radius = 8, paddingH = 7, paddingV = 1, border = level[2], borderWidth = 1 }, { ui.label({ text = level[1], fontSize = 10, color = level[2] }) }),
+    }
+    local undo = type(entry.undo) == "table" and entry.undo or nil
+    if undo and type(undo.tool) == "string" and entry.result == "ran" then
+      line[#line + 1] = ui.button({ key = "undo-" .. index, text = "Undo", variant = "outline", controlSize = "sm", enabled = not busy, onClick = function()
+        local call = { "kavat-ask", "call", undo.tool }
+        for name, value in pairs(type(undo.args) == "table" and undo.args or {}) do
+          call[#call + 1] = name .. "=" .. tostring(value)
+        end
+        agent_does(call, "Agent: undo " .. tostring(entry.tool))
+      end })
+    end
+    right[#right + 1] = ui.row({ key = "call-" .. index, align = "center", gap = 10, minHeight = 30, paddingH = 10, radius = 6, fill = "surface_container" }, line)
+  end
+  right[#right + 1] = ui.row({ gap = 8 }, {
+    ui.button({ text = "Open full log", variant = "outline", controlSize = "sm", onClick = function()
+      noctalia.runInTerminal("kavat-ask log 200 | less -R")
+      panel.close()
+    end }),
+  })
+  right[#right + 1] = note("Not on this page yet: the voice, what each level of permission asks, and the memory Kavat may take of the graphics card.")
+  return { title = "Agent & voice", sub = "Kavat · runs on this machine", left = left, right = right, file = "~/.config/kavat/agent.toml" }
+end
+
 local BUILT = { appearance = appearance, wallpaper = wallpaper, windows = windows, keys = keys,
   -- pages of the system's that end with the shell's settings about the same thing
   accessibility = with_shell(accessibility, { "appearance" }, { Accessibility = true }),
@@ -3153,7 +3273,7 @@ local BUILT = { appearance = appearance, wallpaper = wallpaper, windows = window
   -- pages made of the shell's settings
   launcher = launcher_page, notifications = notifications_page, panels = panels_page, dock = dock_page, screenshots = screenshots_page,
   kavatshell = kavat_shell_page, terminal = terminal, shell = shell, editor = editor, files = files, notes = notes,
-  bar = bar, modes = pages_modes, backup = pages_backup, gpu = pages_gpu, browser = pages_browser, projects = pages_projects, privacy = with_shell(pages_privacy, { "security" }, { Privacy = true }), remote = pages_remote, packages = pages_packages, boot = boot, login = login, language = language, pointer = pointer }
+  agent = pages_agent, bar = bar, modes = pages_modes, backup = pages_backup, gpu = pages_gpu, browser = pages_browser, projects = pages_projects, privacy = with_shell(pages_privacy, { "security" }, { Privacy = true }), remote = pages_remote, packages = pages_packages, boot = boot, login = login, language = language, pointer = pointer }
 
 local function waiting(entry)
   return { title = entry.name, sub = entry.about or "", left = {
@@ -3318,6 +3438,8 @@ function open_page(id)
     read_privacy()
   elseif id == "modes" then
     read_modes()
+  elseif id == "agent" then
+    read_agent()
   elseif id == "remote" then
     read_remote()
   elseif id == "network" then

@@ -16,6 +16,7 @@ usage: kavat-ask tools [words]            the tools, or the ones that fit some w
        kavat-ask call <tool> [name=value…]  run a tool; one that changes the system shows
                                           its command first and waits for a yes
        kavat-ask log [number]             the last calls, 20 unless a number says otherwise
+       kavat-ask log --json [number]      the same, for a program
        kavat-ask \"<what you want>\"        in your own words: Kavat answers, and does it
        kavat-ask --json \"<what you want>\" the same, for a program: the answer and the calls it made
        kavat-ask status                   whether Kavat is listening, and the model it has";
@@ -154,14 +155,16 @@ fn log(stream: &mut UnixStream, count: Option<&String>) -> Result<(), String> {
 fn brain_settings() -> (String, String) {
     let home = std::env::var("HOME").unwrap_or_default();
     let config = std::env::var("XDG_CONFIG_HOME").ok().filter(|folder| !folder.is_empty()).unwrap_or(format!("{home}/.config"));
-    let settings = [format!("{config}/kavat/agent.toml"), "/usr/share/kavat/agent/agent.toml".to_string()]
+    // each setting from the person's file when it is there, and from the system's when not
+    let files: Vec<toml::Table> = [format!("{config}/kavat/agent.toml"), "/usr/share/kavat/agent/agent.toml".to_string()]
         .iter()
-        .find_map(|file| std::fs::read_to_string(file).ok()?.parse::<toml::Table>().ok())
-        .unwrap_or_default();
-    let host = settings.get("server").and_then(|server| server.get("host")).and_then(|host| host.as_str()).unwrap_or("127.0.0.1");
-    let port = settings.get("server").and_then(|server| server.get("port")).and_then(|port| port.as_integer()).unwrap_or(8765);
-    let model = settings.get("intelligence").and_then(|model| model.get("default_model")).and_then(|model| model.as_str()).unwrap_or("default");
-    (std::env::var("KAVAT_AGENT").unwrap_or(format!("{host}:{port}")), model.to_string())
+        .filter_map(|file| std::fs::read_to_string(file).ok()?.parse::<toml::Table>().ok())
+        .collect();
+    let setting = |section: &str, name: &str| files.iter().find_map(|file| file.get(section)?.get(name).cloned());
+    let host = setting("server", "host").and_then(|host| host.as_str().map(str::to_string)).unwrap_or("127.0.0.1".into());
+    let port = setting("server", "port").and_then(|port| port.as_integer()).unwrap_or(8765);
+    let model = setting("intelligence", "default_model").and_then(|model| model.as_str().map(str::to_string)).unwrap_or("default".into());
+    (std::env::var("KAVAT_AGENT").unwrap_or(format!("{host}:{port}")), model)
 }
 
 /// The body of an HTTP answer, whole: what follows the headers, with its pieces joined
@@ -276,6 +279,11 @@ fn run(arguments: &[String]) -> Result<i32, String> {
     match words.as_slice() {
         ["tools", ..] => tools(&mut stream, &arguments[1..]).map(|()| 0),
         ["call", ..] => call(&mut stream, &arguments[1..]),
+        ["log", "--json"] | ["log", "--json", _] => {
+            let count = arguments.get(2).and_then(|count| count.parse().ok()).unwrap_or(20);
+            println!("{}", Value::Array(logged(count)));
+            Ok(0)
+        }
         ["log"] | ["log", _] => log(&mut stream, arguments.get(1)).map(|()| 0),
         _ => Err(USAGE.into()),
     }

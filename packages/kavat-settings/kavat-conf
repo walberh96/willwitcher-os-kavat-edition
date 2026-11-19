@@ -6,7 +6,8 @@ usage: kavat-conf show <page>                 the settings of a page and their v
        kavat-conf file <page>                 the file a page's settings are kept in
 
 The pages: terminal (Kitty), shell (zsh), editor (Neovim), files (Yazi), language (the keyboard),
-pointer (the mouse and the touchpad), sound (the microphone) and lock (the lock screen).
+pointer (the mouse and the touchpad), sound (the microphone), lock (the lock screen) and
+agent (Kavat).
 
 Each setting lives in one place, the file of its app: this only changes that setting's
 line there, and leaves the rest of the file, comments and all, as it was. A setting that
@@ -109,6 +110,16 @@ PAGES = {
             'noise_suppression': (['on', 'off'], 'off'),
         },
     },
+    'agent': {
+        # only what is changed is written here: the rest is the system's file, under it
+        'file': f'{CONFIG}/kavat/agent.toml', 'style': 'toml', 'under': os.environ.get('KAVAT_AGENT_SYSTEM', '/usr/share/kavat/agent/agent.toml'),
+        'reload': ['systemctl', '--user', 'try-restart', 'kavat-agent.service'],
+        'settings': {
+            # the model, as Ollama names it
+            'intelligence.default_model': (re.compile(r'[A-Za-z0-9][\w.:/-]{0,79}'), ''),
+            'agent.max_turns': (range(1, 13), '6'),
+        },
+    },
     'lock': {
         'file': f'{CONFIG}/hypr/hypridle.conf', 'style': 'idle',
         'reload': ['sh', '-c', 'pkill -x hypridle; setsid -f hypridle > /dev/null 2>&1'],
@@ -167,7 +178,8 @@ def values(page):
                 found[words[0]] = words[1].strip()
     elif page['style'] == 'toml':
         section = ''
-        for line in text.splitlines():
+        # a file that lies under this one says what a setting is until this one does
+        for line in (read(page['under']) if 'under' in page else '').splitlines() + [''] + text.splitlines():
             header = re.match(r'\s*\[([\w.]+)\]', line)
             pair = re.match(r'\s*(\w+)\s*=\s*(.*?)\s*(#.*)?$', line)
             if header:
@@ -276,7 +288,10 @@ def main():
             sys.exit(f'kavat-conf: {arguments[1]} has these settings: ' + ', '.join(page['settings']))
         name, value = arguments[2], arguments[3]
         allowed = page['settings'][name][0]
-        if not (value in allowed or (isinstance(allowed, range) and value.isdigit() and int(value) in allowed)):
+        if isinstance(allowed, re.Pattern):
+            if not allowed.fullmatch(value):
+                sys.exit(f'kavat-conf: {name} takes a name: letters, digits and . : / - _')
+        elif not (value in allowed or (isinstance(allowed, range) and value.isdigit() and int(value) in allowed)):
             takes = f'a number from {allowed[0]} to {allowed[-1]}' if isinstance(allowed, range) else ', '.join(allowed)
             sys.exit(f'kavat-conf: {name} takes {takes}')
         write(page, name, value)

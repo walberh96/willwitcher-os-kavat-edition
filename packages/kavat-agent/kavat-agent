@@ -4,11 +4,13 @@
 # usage: kavat-agent serve          the service: what the panel and `kavat ask` speak to
 #        kavat-agent <anything>     OpenJarvis' own command, `jarvis`, with those settings
 #
-# Its settings are ~/.config/kavat/agent.toml when you have one, and the system's when you
-# do not; what it keeps, conversations, traces and memory, is in ~/.local/state/kavat/agent.
+# Its settings are the system's, /usr/share/kavat/agent/agent.toml, with what you changed
+# over them, ~/.config/kavat/agent.toml: the two are written as one each time this starts.
+# What it keeps, conversations, traces and memory, is in ~/.local/state/kavat/agent.
 set -eu
-config="${XDG_CONFIG_HOME:-$HOME/.config}/kavat/agent.toml"
-[[ -e $config ]] || config=/usr/share/kavat/agent/agent.toml
+config="${XDG_RUNTIME_DIR:-/tmp}/kavat-agent.toml"
+/usr/lib/kavat-agent/venv/bin/python /usr/lib/kavat-agent/settings.py /usr/share/kavat/agent/agent.toml \
+  "${XDG_CONFIG_HOME:-$HOME/.config}/kavat/agent.toml" "$config"
 export OPENJARVIS_HOME="${XDG_STATE_HOME:-$HOME/.local/state}/kavat/agent"
 export OPENJARVIS_CONFIG="$config"
 # nothing is asked of PyPI or of Hugging Face behind your back

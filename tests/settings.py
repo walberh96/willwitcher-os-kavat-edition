@@ -132,7 +132,7 @@ def main():
         checks.report(output.split() == ['True', '1', 'widget.clock.format', '1', '1'],
                       "the shell gives its settings as a list, a widget's too, and the door to its settings window opens the system's panel", output)
         # every page that is built has to draw: one that fails leaves a line in the shell's log
-        pages = ('wallpaper accessibility windows pointer displays sound network terminal editor files notes shell browser bar modes packages boot login language '
+        pages = ('wallpaper accessibility windows pointer displays sound network terminal editor files notes shell browser bar modes agent packages boot login language '
                  'launcher notifications panels dock screenshots kavatshell privacy')
         status, output = user(f'for page in {pages}; do kavat-shell msg panel-open kavat/settings:panel $page > /dev/null; sleep 1.2; done; '
                               'grep -c -i "kavat/settings.*error\\|luau.*error\\|panel.luau:" ~/.cache/kavat-shell/kavat-shell.log', 120)

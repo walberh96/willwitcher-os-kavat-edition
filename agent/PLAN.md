@@ -65,8 +65,10 @@ design's and does not move.
    one command of a program the system has. What is left needs a small program each.*
 7. **The panel**, `Super+Space`, in Kavat Shell; the Agent & voice page of the settings.
    *The panel is built: the conversation, each call with its level, and the line to type
-   in. Not yet: the skills over it, the question drawn inside it instead of as a
-   notification, the answer coming word by word, and the page of the settings.*
+   in; and the page of the settings, with the brain's switch, the model and what it
+   did, each call with its Undo. Not yet: the skills over the panel, the question drawn
+   inside it instead of as a notification, the answer coming word by word, and on the
+   page the voice, the permissions and the memory.*
 8. **Skills**: the built-in catalogue, the Skills page, your own.
 9. **The voice**: push to talk, Supertonic, the island with the whiskers.
 10. **Memory, the activity log on the page, alerts.**
