@@ -1,0 +1,26 @@
+# Part of kavat-agent: Kavat's brain, for the session. It is not turned on by this package.
+[Unit]
+Description=Kavat, the agent: its brain
+After=kavatd.service
+Wants=kavatd.service
+
+[Service]
+ExecStart=/usr/bin/kavat-agent serve
+Restart=on-failure
+RestartSec=3
+# It thinks, and kavatd acts: this can write only where it keeps its own things, and can
+# become nothing more than it is.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=%h/.local/share/kavat/agent %h/.config/kavat %t
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# this machine only: the model's server and its own clients
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=default.target

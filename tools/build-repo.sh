@@ -6,7 +6,8 @@
 #   with folders   build only those, e.g. tools/build-repo.sh kavat-hyprland installer
 #
 # A package is a folder with a PKGBUILD: one of those in packages/, or a piece of the system
-# that carries its own, like installer/. Each one is built after those it depends on.
+# that carries its own, like installer/ or agent/kavatd/. Each one is built after those it
+# depends on.
 #
 # Every package is built in a clean Arch chroot, against Arch's repositories as they were on
 # the day in iso/arch-snapshot. Nothing comes from the machine that runs this: not its
@@ -18,7 +19,7 @@ chroot="$root/work/chroot"
 
 dirs=()
 if (( $# == 0 )); then
-  for file in "$root"/packages/*/PKGBUILD "$root"/*/PKGBUILD; do
+  for file in "$root"/packages/*/PKGBUILD "$root"/*/PKGBUILD "$root"/agent/*/PKGBUILD; do
     dir="$(dirname "$file")"
     # Kavat Chromium takes hours: with no folders it is built only when its version is not
     # built yet; named, it is built again

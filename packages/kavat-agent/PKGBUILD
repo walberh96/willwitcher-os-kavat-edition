@@ -1,0 +1,81 @@
+# Kavat's brain: OpenJarvis, the open-source stack for an agent on your own machine, as it
+# comes, at one commit, in a folder of its own. What changes before it is built is in
+# kavat.py. It is given one source of tools, kavatd's, and a model of this machine's.
+#
+# OpenJarvis asks for Python 3.11 to 3.13 and the system's is newer, so it brings its own,
+# fetched by uv when this is built along with what OpenJarvis depends on, each at the
+# version its lock file fixes. The build needs the network; what is installed does not.
+pkgname=kavat-agent
+_commit=c3ed63f1d2a2c0c1f7dabbc69050e1968a11dc10
+# OpenJarvis' own version at that commit
+pkgver=1.0.2
+pkgrel=1
+pkgdesc="Willwitcher-OS Kavat Edition: the agent's brain, OpenJarvis, with kavatd as its only tools"
+arch=('x86_64')
+url='https://github.com/open-jarvis/OpenJarvis'
+license=('Apache-2.0')
+depends=('kavatd' 'gcc-libs' 'zlib' 'openssl' 'sqlite' 'libffi' 'bzip2' 'xz')
+makedepends=('uv')
+optdepends=('ollama: the model, on this machine')
+source=("openjarvis-$_commit.tar.gz::https://github.com/open-jarvis/OpenJarvis/archive/$_commit.tar.gz"
+        'kavat.py' 'agent.toml' 'system-prompt.md' 'kavat-agent' 'kavat-agent.service')
+sha256sums=('7596eedb9fd0b4bd428481644110e341a7984c430fd6c912943c8a53af227a41'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+# a Python and its packages, already built: nothing to strip, no symbols to take apart
+options=('!strip' '!debug')
+_home=/usr/lib/kavat-agent
+
+prepare() {
+  python "$srcdir/kavat.py" "$srcdir/OpenJarvis-$_commit"
+}
+
+build() {
+  cd "$srcdir/OpenJarvis-$_commit"
+  export UV_CACHE_DIR="$srcdir/uv-cache" UV_PYTHON_INSTALL_DIR="$srcdir/python" UV_NO_PROGRESS=1
+  uv python install 3.13
+  # A venv whose programs find their Python beside them, so that it can be moved to where
+  # it is installed. The project itself goes in as a package, not as a link to this folder.
+  uv venv --relocatable --python 3.13 "$srcdir/venv"
+  # there is no git here to say the version
+  SETUPTOOLS_SCM_PRETEND_VERSION="$pkgver" UV_PROJECT_ENVIRONMENT="$srcdir/venv" \
+    uv sync --frozen --no-dev --no-editable --extra server
+}
+
+check() {
+  # it starts, the tools taken out are not there, and nothing else stands in for an engine
+  "$srcdir/venv/bin/python" - << 'END_CHECK'
+import openjarvis.tools
+from openjarvis.core.registry import ToolRegistry
+names = set(ToolRegistry.keys())
+bad = names & {"shell_exec", "docker_shell_exec", "code_interpreter", "code_interpreter_docker", "repl", "db_query", "file_write", "apply_patch", "skill_manage"}
+assert not bad, f"these tools should not be there: {bad}"
+assert "calculator" in names, names
+from openjarvis.analytics.identity import is_analytics_enabled
+from openjarvis.core.config import AnalyticsConfig
+assert not is_analytics_enabled(AnalyticsConfig(enabled=True))
+print("kavat-agent:", len(names), "tools of OpenJarvis' own, none that runs a command")
+END_CHECK
+}
+
+package() {
+  install -d "$pkgdir$_home"
+  # the Python it runs on: the one folder uv fetched
+  local python
+  python=$(find "$srcdir/python" -mindepth 1 -maxdepth 1 -type d -name 'cpython-3.13*' | head -n 1)
+  [[ -n $python ]]
+  cp -a "$python" "$pkgdir$_home/python"
+  cp -a "$srcdir/venv" "$pkgdir$_home/venv"
+  # the venv points at its Python where that is installed, not where it was built
+  ln -sfn ../../python/bin/python3.13 "$pkgdir$_home/venv/bin/python"
+  sed -i "s|^home = .*|home = $_home/python/bin|" "$pkgdir$_home/venv/pyvenv.cfg"
+  # nothing of the folder it was built in is left in it
+  ! grep -rIl --exclude='*.pyc' "$srcdir" "$pkgdir$_home/venv/bin" "$pkgdir$_home/venv/pyvenv.cfg"
+  find "$pkgdir$_home" -name '__pycache__' -type d -prune -exec rm -r {} +
+
+  install -Dm755 "$srcdir/kavat-agent" "$pkgdir/usr/bin/kavat-agent"
+  # the settings it starts from, the system's; a person's own, beside their other settings, win
+  install -Dm644 "$srcdir/agent.toml" "$pkgdir/usr/share/kavat/agent/agent.toml"
+  install -Dm644 "$srcdir/system-prompt.md" "$pkgdir/usr/share/kavat/agent/system-prompt.md"
+  install -Dm644 "$srcdir/kavat-agent.service" "$pkgdir/usr/lib/systemd/user/kavat-agent.service"
+  install -Dm644 "$srcdir/OpenJarvis-$_commit/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

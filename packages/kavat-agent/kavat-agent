@@ -1,0 +1,27 @@
+#!/bin/bash
+# kavat-agent: Kavat's brain, which is OpenJarvis with the system's settings.
+#
+# usage: kavat-agent serve          the service: what the panel and `kavat ask` speak to
+#        kavat-agent <anything>     OpenJarvis' own command, `jarvis`, with those settings
+#
+# Its settings are ~/.config/kavat/agent.toml, made from the system's the first time, and
+# what it keeps, conversations, traces and memory, is in ~/.local/share/kavat/agent.
+set -eu
+config="${XDG_CONFIG_HOME:-$HOME/.config}/kavat/agent.toml"
+export OPENJARVIS_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/kavat/agent"
+export OPENJARVIS_CONFIG="$config"
+# nothing is asked of PyPI or of Hugging Face behind your back
+export OPENJARVIS_NO_UPDATE_CHECK=1 DO_NOT_TRACK=1 HF_HUB_OFFLINE=1
+# the context the model is given: enough for a request and the few tools that fit it, and
+# little enough to stay within the 4 GB the agent may take of the graphics card
+export JARVIS_NUM_CTX="${JARVIS_NUM_CTX:-8192}"
+if [[ ! -e $config ]]; then
+  mkdir -p "$(dirname "$config")"
+  cp /usr/share/kavat/agent/agent.toml "$config"
+fi
+mkdir -p -m 700 "$OPENJARVIS_HOME"
+if [[ ${1:-} == serve ]]; then
+  shift
+  exec /usr/lib/kavat-agent/venv/bin/jarvis --quiet serve "$@"
+fi
+exec /usr/lib/kavat-agent/venv/bin/jarvis "$@"

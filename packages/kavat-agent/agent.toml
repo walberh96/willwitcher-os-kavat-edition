@@ -1,0 +1,48 @@
+# Kavat, the agent: the settings of its brain, which is OpenJarvis.
+# The system's copy is /usr/share/kavat/agent/agent.toml; this one is yours and wins.
+
+[engine]
+default = "ollama"
+
+[engine.ollama]
+host = "http://127.0.0.1:11434"
+
+[intelligence]
+# the model, as Ollama names it; the Agent & voice page of the settings changes it
+default_model = "qwen3.5:4b-q4_K_M"
+temperature = 0.2
+max_tokens = 1024
+
+[agent]
+# the agent that loops over tools with the model's own tool calls
+default_agent = "orchestrator"
+max_turns = 6
+# none of OpenJarvis' own tools: the tools are kavatd's, below
+tools = ""
+system_prompt_path = "/usr/share/kavat/agent/system-prompt.md"
+context_from_memory = false
+
+[tools]
+enabled = ""
+
+# The one source of tools: kavatd, the system's daemon. Each of its tools is typed, has a
+# permission level, is checked and logged there, and one that changes the system asks you
+# on the desktop before it runs.
+[tools.mcp]
+enabled = true
+servers = '[{"name": "kavatd", "command": "/usr/lib/kavat/kavatd-mcp", "args": []}]'
+
+[server]
+host = "127.0.0.1"
+port = 8765
+agent = "orchestrator"
+
+[analytics]
+enabled = false
+choice_recorded = true
+
+[learning]
+enabled = false
+
+[skills]
+enabled = false

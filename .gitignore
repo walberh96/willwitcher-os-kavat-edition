@@ -30,3 +30,5 @@ packages/sunshine/*.tar.gz
 packages/sunshine/*.tar.xz
 packages/kavat-chromium/*.tar.xz
 packages/kavat-chromium/*.tar.gz
+packages/kavat-agent/*.tar.gz
+packages/kavat-chromium/crubit/
