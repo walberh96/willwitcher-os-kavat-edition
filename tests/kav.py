@@ -400,7 +400,8 @@ def main():
                           'a snapshot is deleted only on a yes, and the system itself is not one', output)
 
         status, output = machine.run('kav undo --yes', 120)
-        checks.report(status == 0 and f'pacman -Rns -- {PACKAGE}' in output and 'restart to be back there' in output,
+        # with nobody at a terminal kav answers pacman's own question, and pacman writes that down
+        checks.report(status == 0 and f'pacman -Rns -- {PACKAGE}' in output.replace('--noconfirm ', '') and 'restart to be back there' in output,
                       'kav undo names the change and goes back to before it', output)
         if checks.failed:
             print_journal(machine)
