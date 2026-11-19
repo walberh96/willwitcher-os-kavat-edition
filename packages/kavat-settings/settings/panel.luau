@@ -37,7 +37,7 @@ local PAGES = {
   { id = "browser", name = "Browser" },
   { id = "projects", name = "Projects" },
   { group = "Kavat", id = "agent", name = "Agent & voice", about = "Kavat" },
-  { id = "skills", name = "Skills", waits = "the agent's skills" },
+  { id = "skills", name = "Skills", about = "what Kavat can do with one click or one phrase" },
   { group = "System", id = "packages", name = "Packages", about = "kav" },
   { id = "backup", name = "Backup & sync" },
   { id = "privacy", name = "Privacy & network" },
@@ -3264,6 +3264,164 @@ local function pages_agent()
   return { title = "Agent & voice", sub = "Kavat · runs on this machine", left = left, right = right, file = "~/.config/kavat/agent.toml" }
 end
 
+-- Skills -------------------------------------------------------------------------------
+
+-- what `kavat-ask skills --json` gives, the one that is looked at, and a new one's draft
+local skills = { all = nil, chosen = nil, making = false, name = "", phrase = "", steps = "", wrote = "" }
+
+local function read_skills()
+  noctalia.runAsync({ "kavat-ask", "skills", "--json" }, function(result)
+    local all = noctalia.json.decode(result.stdout or "")
+    skills.all = type(all) == "table" and all or {}
+    render()
+  end)
+end
+
+local function skills_do(command, what, after)
+  busy = true
+  said = ""
+  render()
+  noctalia.runAsync(command, function(result)
+    busy = false
+    if result.exitCode ~= 0 then
+      said = trim((result.stderr or ""):gsub("^kavat%-ask: ", ""))
+    else
+      if what then
+        keep(what)
+      end
+      if after then
+        after(result)
+      end
+    end
+    read_skills()
+  end)
+end
+
+local function pages_skills()
+  local levels = { read = { "read", "tertiary" }, reversible = { "reversible", "secondary" }, ["with-snapshot"] = { "asks first", "primary" } }
+  local all = skills.all or {}
+  local own, chosen = 0, nil
+  for _, skill in ipairs(all) do
+    own = own + (skill.own and 1 or 0)
+    if skill.id == skills.chosen then
+      chosen = skill
+    end
+  end
+  chosen = chosen or (not skills.making and all[1]) or nil
+
+  local left = { section(skills.all and ((#all - own) .. " built in · " .. own .. " yours") or "Skills") }
+  if skills.all and #all == 0 then
+    left[#left + 1] = note("Kavat's daemon is not running: `systemctl --user start kavatd`.")
+  end
+  for _, skill in ipairs(all) do
+    local level = levels[skill.level] or { tostring(skill.level or ""), "outline" }
+    local how = (type(skill.key) == "string" and skill.key ~= "" and skill.key) or (type(skill.phrases) == "table" and skill.phrases[1] and ("“" .. skill.phrases[1] .. "”")) or "—"
+    local line = {
+      ui.button({ key = "pin-" .. skill.id, text = skill.pinned and "★" or "☆", variant = "ghost", controlSize = "sm", enabled = not busy, onClick = function()
+        skills_do({ "kavat-ask", "skills", "pin", skill.id, skill.pinned and "off" or "on" }, "Skills: " .. skill.name .. (skill.pinned and " off the panel" or " on the panel"))
+      end }),
+      ui.label({ text = skill.name, flexGrow = 1, fontWeight = chosen and chosen.id == skill.id and "bold" or "normal" }),
+    }
+    if skill.own then
+      line[#line + 1] = ui.row({ radius = 8, paddingH = 7, paddingV = 1, border = "primary", borderWidth = 1 }, { ui.label({ text = "yours", fontSize = 10, color = "primary" }) })
+    end
+    line[#line + 1] = ui.label({ text = how, fontSize = 12, color = "on_surface_variant" })
+    line[#line + 1] = ui.row({ radius = 8, paddingH = 7, paddingV = 1, border = level[2], borderWidth = 1 }, { ui.label({ text = level[1], fontSize = 10, color = level[2] }) })
+    left[#left + 1] = ui.row({ key = "skill-" .. skill.id, align = "center", gap = 10, minHeight = 32, paddingH = 6, radius = 6,
+      fill = chosen and chosen.id == skill.id and "surface_container" or nil,
+      onClick = function()
+        skills.chosen, skills.making, skills.wrote = skill.id, false, ""
+        render()
+      end }, line)
+  end
+  left[#left + 1] = ui.row({ gap = 8 }, {
+    ui.button({ text = "+ New skill", variant = "outline", controlSize = "sm", enabled = not busy, onClick = function()
+      skills.making, skills.chosen, skills.wrote = true, nil, ""
+      render()
+    end }),
+  })
+  left[#left + 1] = note("★ puts a skill's button on Kavat's panel, Super+Space. Pressing one, or typing its phrase word for word, runs it without the model.")
+
+  local right = {}
+  if skills.making then
+    local function make()
+      skills_do({ "kavat-ask", "skills", "new", skills.name, skills.phrase, skills.steps }, "Skills: " .. trim(skills.name) .. " made", function(result)
+        skills.chosen, skills.making = trim(result.stdout or ""), false
+        skills.name, skills.phrase, skills.steps = "", "", ""
+      end)
+    end
+    right = {
+      section("New skill"),
+      row("Name", ui.input({ key = "skill-name", controlSize = "sm", flexGrow = 1, value = skills.name, placeholder = "Start stream", onChange = function(text) skills.name = text end })),
+      row("Phrase", ui.input({ key = "skill-phrase", controlSize = "sm", flexGrow = 1, value = skills.phrase, placeholder = "start stream", onChange = function(text) skills.phrase = text end })),
+      row("Steps", ui.input({ key = "skill-steps", controlSize = "sm", flexGrow = 1, value = skills.steps, placeholder = "mode.set gamer; volume.mute true",
+        onChange = function(text) skills.steps = text end, onSubmit = make })),
+      note("A step is one of Kavat's tools and its arguments, as `kavat-ask tools` lists them; steps are separated by ; and run one after another, stopping at the first that fails. A skill cannot do what its tools cannot."),
+      ui.row({ gap = 8 }, {
+        ui.button({ text = "Make it", variant = "primary", controlSize = "sm", enabled = not busy, onClick = make }),
+        ui.button({ text = "Cancel", variant = "outline", controlSize = "sm", onClick = function()
+          skills.making = false
+          render()
+        end }),
+      }),
+    }
+  elseif chosen then
+    right[#right + 1] = section(chosen.name .. " · steps")
+    for index, step in ipairs(type(chosen.steps) == "table" and chosen.steps or {}) do
+      local command = {}
+      for _, word in ipairs(type(step.command) == "table" and step.command or {}) do
+        command[#command + 1] = tostring(word)
+      end
+      right[#right + 1] = ui.row({ key = "step-" .. index, align = "center", gap = 10, minHeight = 30, paddingH = 10, radius = 6, fill = "surface_container" }, {
+        ui.label({ text = tostring(index), color = "on_surface_variant", fontSize = 12 }),
+        ui.label({ text = tostring(step.tool), fontFamily = "JetBrains Mono", fontSize = 12 }),
+        ui.label({ text = table.concat(command, " "), fontFamily = "JetBrains Mono", fontSize = 11, color = "on_surface_variant", flexGrow = 1, maxWidth = 300 }),
+      })
+    end
+    local buttons = {
+      ui.button({ text = "Try it", variant = "primary", controlSize = "sm", enabled = not busy, onClick = function()
+        skills.wrote = ""
+        -- through the panel's own way, so a skill that asks first shows its question
+        skills_do("kavat-ask --json --skill '" .. chosen.id .. "'", nil, function(result)
+          local answer = noctalia.json.decode(trim(result.stdout or ""):match("[^\n]*$") or "")
+          if type(answer) == "table" then
+            skills.wrote = (type(answer.error) == "string" and answer.error ~= "" and answer.error) or tostring(answer.answer or "")
+          end
+        end)
+      end }),
+    }
+    if chosen.own then
+      buttons[#buttons + 1] = ui.button({ text = "Delete", variant = "outline", controlSize = "sm", enabled = not busy, onClick = function()
+        skills.chosen = nil
+        skills_do({ "kavat-ask", "skills", "delete", chosen.id }, "Skills: " .. chosen.name .. " deleted")
+      end })
+    end
+    right[#right + 1] = ui.row({ gap = 8 }, buttons)
+    if skills.wrote ~= "" then
+      right[#right + 1] = ui.label({ text = skills.wrote, fontFamily = "JetBrains Mono", fontSize = 11, color = "on_surface_variant", maxWidth = 440 })
+    end
+    right[#right + 1] = section("How it runs")
+    right[#right + 1] = row("Shortcut", ui.label({ text = chosen.key ~= "" and tostring(chosen.key) or "—", color = "on_surface_variant" }))
+    local phrases = {}
+    for _, phrase in ipairs(type(chosen.phrases) == "table" and chosen.phrases or {}) do
+      phrases[#phrases + 1] = "“" .. phrase .. "”"
+    end
+    right[#right + 1] = row("Phrase", ui.label({ text = #phrases > 0 and table.concat(phrases, "  ") or "—", color = "on_surface_variant", maxWidth = 300 }))
+    right[#right + 1] = row("On Kavat's panel", ui.row({ justify = "end", flexGrow = 1 }, {
+      ui.toggle({ checked = chosen.pinned == true, enabled = not busy, onChange = function(checked)
+        skills_do({ "kavat-ask", "skills", "pin", chosen.id, checked == "true" and "on" or "off" }, "Skills: " .. chosen.name .. (checked == "true" and " on the panel" or " off the panel"))
+      end }),
+    }))
+    right[#right + 1] = row("Asks before running", ui.label({ text = chosen.level == "with-snapshot" and "Yes: a step changes the system" or "No", color = "on_surface_variant" }))
+    if type(chosen.needs) == "table" and #chosen.needs > 0 then
+      right[#right + 1] = row("Needs", ui.label({ text = table.concat(chosen.needs, ", "), color = "on_surface_variant" }))
+    end
+    right[#right + 1] = note((chosen.own and "Yours: ~/.config/kavat/skills/" .. chosen.id .. ".toml. " or "It comes with the system; a file of the same name in ~/.config/kavat/skills/ stands in for it. ")
+      .. "Not yet: a key of its own for a skill, running by itself at a time or on a mode, and saving what Kavat just did as one.")
+  end
+  return { title = "Skills", sub = "what Kavat can do with one click or one phrase", left = left, right = right, file = "~/.config/kavat/skills/" }
+end
+
 local BUILT = { appearance = appearance, wallpaper = wallpaper, windows = windows, keys = keys,
   -- pages of the system's that end with the shell's settings about the same thing
   accessibility = with_shell(accessibility, { "appearance" }, { Accessibility = true }),
@@ -3273,7 +3431,7 @@ local BUILT = { appearance = appearance, wallpaper = wallpaper, windows = window
   -- pages made of the shell's settings
   launcher = launcher_page, notifications = notifications_page, panels = panels_page, dock = dock_page, screenshots = screenshots_page,
   kavatshell = kavat_shell_page, terminal = terminal, shell = shell, editor = editor, files = files, notes = notes,
-  agent = pages_agent, bar = bar, modes = pages_modes, backup = pages_backup, gpu = pages_gpu, browser = pages_browser, projects = pages_projects, privacy = with_shell(pages_privacy, { "security" }, { Privacy = true }), remote = pages_remote, packages = pages_packages, boot = boot, login = login, language = language, pointer = pointer }
+  agent = pages_agent, skills = pages_skills, bar = bar, modes = pages_modes, backup = pages_backup, gpu = pages_gpu, browser = pages_browser, projects = pages_projects, privacy = with_shell(pages_privacy, { "security" }, { Privacy = true }), remote = pages_remote, packages = pages_packages, boot = boot, login = login, language = language, pointer = pointer }
 
 local function waiting(entry)
   return { title = entry.name, sub = entry.about or "", left = {
@@ -3440,6 +3598,8 @@ function open_page(id)
     read_modes()
   elseif id == "agent" then
     read_agent()
+  elseif id == "skills" then
+    read_skills()
   elseif id == "remote" then
     read_remote()
   elseif id == "network" then

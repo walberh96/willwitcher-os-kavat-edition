@@ -356,6 +356,7 @@ The model is not in the system yet, so this needs one put in by hand: `kav insta
 - [ ] **The panel.** `Super+Space` opens Kavat's panel with the line ready to type in; a request there is answered in it, each call of a tool on a line with its level; `Super+Space` or `Esc` closes it and the conversation is still there when it opens again. With the brain stopped, the panel says so and Start Kavat starts it. *With a real model, look at how long an answer takes and whether the three dots are enough of a sign.*
 - [ ] **Its page.** Settings, Agent & voice: Start and Stop turn the brain on and off, and the page says which; "Start with the session" on, log out and in: it is running. Type another model's name and press Use it: `~/.config/kavat/agent.toml` has only that line, and the panel's header names the new model once the brain is back. Recent activity lists the last calls with the hour of this machine's clock, and Undo on a change of the theme puts it back.
 - [ ] **Skills.** The panel has a grid of skills under its title. Press Next wallpaper: the background changes at once, with its call on a line. Press Open browser, Open files: each opens. Type `dark mode` in the line: the theme changes without the model, with the brain stopped too (`systemctl --user stop kavat-agent`). Press Update system: the question's card shows `kav update`; Deny.
+- [ ] **The Skills page.** Settings, Skills, or Manage › on Kavat's panel: the list says how many are built in and how many are yours. A star pins a skill to the panel or takes it off: open the panel and see. Choose one: its steps are the exact commands; Try it runs it and says what it wrote. + New skill, with a name, a phrase and `mode.set coder; volume.mute true`: it is in the list as yours, and Delete removes it. A step that names no tool is refused, and says why.
 - [ ] **A skill of your own.** Write `~/.config/kavat/skills/focus.toml` with `name = "Focus"`, `steps = ["mode.set coder", "volume.mute true"]`, `phrase = "focus"` and `pinned = true`; open the panel: its button is there, marked as yours, and runs both steps. `kavat-ask skills` lists it.
 - [ ] **Asking.** `kavat ask "what system mode is on?"` answers with the mode. `kavat ask "make it light"` changes the theme; `kavat-ask log` shows the call with how to undo it.
 - [ ] **What it has no tool for.** `kavat ask "what is the weather on Mars?"` says it cannot, and makes nothing up.
@@ -429,7 +430,7 @@ The user went through the list on the PC on 18 November 2026. Section 22 tries e
 
 These are not failures: they are listed in the design document as left for later.
 
-- The settings panel has thirty-three pages of thirty-five; the other two wait for the agent. Of the shell's own settings, its lists of actions, the keys of its own panels and its store of plugins are not drawn in the panel: they are in its file.
+- The settings panel has its thirty-five pages built. Of the shell's own settings, its lists of actions, the keys of its own panels and its store of plugins are not drawn in the panel: they are in its file.
 - Remote access was never tried on real machines: section 20 has its lines.
 - In the modes: what waits for the agent. 
 - Wallpaper: the login showing a video's still frame, and the lock showing each display's own background.

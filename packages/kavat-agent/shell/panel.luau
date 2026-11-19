@@ -169,7 +169,10 @@ local function skills_part()
   local rows = {
     ui.row({ align = "center", gap = 10 }, {
       ui.label({ text = "SKILLS", fontSize = 11, fontWeight = "bold", color = "on_surface_variant" }),
-      ui.label({ text = "click, say or type · a click needs no model", fontSize = 11, color = "on_surface_variant" }),
+      ui.label({ text = "click, say or type · a click needs no model", fontSize = 11, color = "on_surface_variant", flexGrow = 1 }),
+      ui.button({ text = "Manage ›", variant = "ghost", controlSize = "sm", onClick = function()
+        noctalia.runAsync({ "kavat-shell", "msg", "panel-open", "kavat/settings:panel", "skills" }, function() end)
+      end }),
     }),
   }
   for first = 1, #skills, 3 do

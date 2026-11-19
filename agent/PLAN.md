@@ -75,8 +75,10 @@ design's and does not move.
    runs the steps, at the highest level among them, with one question for the whole skill;
    twenty come with the system, yours are in `~/.config/kavat/skills/`; the panel has a
    button for each pinned one, and a phrase typed word for word runs its skill without
-   the model. Not yet: the Skills page, making one from the panel, a skill's own key, its
-   packages through `kav`, its triggers, and a skill as one tool the model can choose.*
+   the model; the Skills page of the settings lists them, tries one, pins it, and makes or
+   deletes one of your own. Not yet: a skill's own key, its packages through `kav`, its
+   triggers, saving what Kavat just did as one, and a skill as one tool the model can
+   choose.*
 9. **The voice**: push to talk, Supertonic, the island with the whiskers.
 10. **Memory, the activity log on the page, alerts.**
 

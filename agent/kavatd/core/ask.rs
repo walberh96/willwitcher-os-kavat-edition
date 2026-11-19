@@ -23,6 +23,11 @@ usage: kavat-ask tools [words]            the tools, or the ones that fit some w
        kavat-ask skills [--json]          the skills: what runs with one click or one phrase
        kavat-ask skill <name>             run one; what you say word for word as a skill's
                                           phrase runs it too, without the model
+       kavat-ask skills pin <name> on|off      its button on Kavat's panel, or not
+       kavat-ask skills new <name> <phrase> <step; step…>   a skill of your own, in
+                                          ~/.config/kavat/skills; a step is a tool and its
+                                          arguments, as in: mode.set gamer; volume.mute true
+       kavat-ask skills delete <name>     delete one of your own
        kavat-ask status                   whether Kavat is listening, and the model it has
        kavat-ask answer allow|deny        answer the question Kavat is waiting on; `seen` says
                                           it is being shown here, `later` that it no longer is";
@@ -285,6 +290,80 @@ fn skills(stream: &mut UnixStream, for_a_program: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// Your own folder of skills.
+fn own_skills() -> std::path::PathBuf {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let config = std::env::var("XDG_CONFIG_HOME").ok().filter(|folder| !folder.is_empty()).unwrap_or(format!("{home}/.config"));
+    std::path::Path::new(&config).join("kavat/skills")
+}
+
+/// The skills the daemon has now, and what it found wrong in the files.
+fn known_skills(stream: &mut UnixStream) -> Result<(Vec<Value>, Vec<String>), String> {
+    let answer = accepted(serve::ask(stream, &json!({ "op": "skills" }))?)?;
+    let problems = answer["problems"].as_array().into_iter().flatten().map(|problem| text(problem).to_string()).collect();
+    Ok((answer["skills"].as_array().cloned().unwrap_or_default(), problems))
+}
+
+/// `kavat-ask skills pin <name> on|off`: kept in ~/.config/kavat/skills.toml.
+fn pin(stream: &mut UnixStream, name: &str, state: &str) -> Result<(), String> {
+    let pinned = match state {
+        "on" => true,
+        "off" => false,
+        _ => return Err("pin takes on or off".into()),
+    };
+    if !known_skills(stream)?.0.iter().any(|skill| skill["id"] == name) {
+        return Err(format!("there is no skill called {name}"));
+    }
+    let file = own_skills().with_extension("toml");
+    let mut kept = std::fs::read_to_string(&file).ok().and_then(|text| text.parse::<toml::Table>().ok()).unwrap_or_default();
+    let pins = kept.entry("pinned").or_insert(toml::Value::Table(toml::Table::new()));
+    pins.as_table_mut().ok_or(format!("{}: pinned is not a table", file.display()))?.insert(name.to_string(), pinned.into());
+    let problem = |error: std::io::Error| format!("{}: {error}", file.display());
+    std::fs::create_dir_all(file.parent().unwrap_or(&file)).map_err(problem)?;
+    std::fs::write(&file, kept.to_string()).map_err(problem)
+}
+
+/// `kavat-ask skills new`: a skill of your own, written only if the daemon takes it.
+fn new_skill(stream: &mut UnixStream, name: &str, phrase: &str, steps: &str) -> Result<(), String> {
+    let id: String = name.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    let id = id.split('-').filter(|part| !part.is_empty()).collect::<Vec<_>>().join("-");
+    if id.is_empty() {
+        return Err("a skill has a name, with letters or digits".into());
+    }
+    let file = own_skills().join(format!("{id}.toml"));
+    if file.exists() {
+        return Err(format!("you already have a skill called {id}: {}", file.display()));
+    }
+    let steps: Vec<toml::Value> = steps.split(';').map(str::trim).filter(|step| !step.is_empty()).map(Into::into).collect();
+    let mut skill = toml::Table::new();
+    skill.insert("name".into(), name.trim().into());
+    skill.insert("steps".into(), steps.into());
+    if !phrase.trim().is_empty() {
+        skill.insert("phrase".into(), phrase.trim().into());
+    }
+    skill.insert("pinned".into(), true.into());
+    let problem = |error: std::io::Error| format!("{}: {error}", file.display());
+    std::fs::create_dir_all(own_skills()).map_err(problem)?;
+    std::fs::write(&file, skill.to_string()).map_err(problem)?;
+    // the daemon reads it as it will each time: what it finds wrong is said, and the file goes
+    let wrong = known_skills(stream)?.1.into_iter().find(|problem| problem.starts_with(&file.display().to_string()));
+    if let Some(wrong) = wrong {
+        let _ = std::fs::remove_file(&file);
+        return Err(wrong.split_once(": ").map_or(wrong.clone(), |(_, why)| why.to_string()));
+    }
+    println!("{id}");
+    Ok(())
+}
+
+/// `kavat-ask skills delete <name>`: one of your own; the system's are not yours to delete.
+fn delete_skill(name: &str) -> Result<(), String> {
+    if name.is_empty() || !name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
+        return Err(format!("there is no skill of yours called {name}"));
+    }
+    let file = own_skills().join(format!("{name}.toml"));
+    std::fs::remove_file(&file).map_err(|_| format!("there is no skill of yours called {name}"))
+}
+
 /// Whether the person agrees to a skill that waits: asked at the terminal when there is
 /// one, and otherwise by the system's question, where they are.
 fn person_agrees(held: &Value) -> bool {
@@ -440,6 +519,9 @@ fn run(arguments: &[String]) -> Result<i32, String> {
         ["call", ..] => call(&mut stream, &arguments[1..]),
         ["skills"] => skills(&mut stream, false).map(|()| 0),
         ["skills", "--json"] => skills(&mut stream, true).map(|()| 0),
+        ["skills", "pin", name, state] => pin(&mut stream, name, state).map(|()| 0),
+        ["skills", "new", name, phrase, steps] => new_skill(&mut stream, name, phrase, steps).map(|()| 0),
+        ["skills", "delete", name] => delete_skill(name).map(|()| 0),
         ["log", "--json"] | ["log", "--json", _] => {
             let count = arguments.get(2).and_then(|count| count.parse().ok()).unwrap_or(20);
             println!("{}", Value::Array(logged(count)));

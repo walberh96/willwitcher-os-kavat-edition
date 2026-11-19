@@ -19,7 +19,9 @@
 //! through the same gate and into the same log as any call, and stop at the first that
 //! fails. A skill's level is the highest of its steps': it asks first when one of them
 //! would. `phrase` is what, said or typed word for word, launches it; `key` and `needs`
-//! are kept and shown, and not acted on yet.
+//! are kept and shown, and not acted on yet. `pinned` puts its button on Kavat's panel;
+//! the person's `~/.config/kavat/skills.toml`, beside their folder of skills, says
+//! otherwise for any skill, the system's too: `[pinned]`, then `open-browser = false`.
 
 use crate::registry::{Arguments, Level, Registry};
 use serde::Deserialize;
@@ -193,6 +195,15 @@ pub fn load(folders: &[(PathBuf, bool)], registry: &Registry) -> (Vec<Skill>, Ve
             }
         }
     }
+    // what the person pinned or took off the panel, whatever the skill's own file says
+    for (folder, own) in folders {
+        let pins = own.then(|| std::fs::read_to_string(folder.with_extension("toml")).ok()).flatten().and_then(|text| text.parse::<toml::Table>().ok());
+        for (id, pinned) in pins.iter().filter_map(|pins| pins.get("pinned")?.as_table()).flatten() {
+            if let (Some(skill), Some(pinned)) = (skills.iter_mut().find(|skill| skill.id == *id), pinned.as_bool()) {
+                skill.pinned = pinned;
+            }
+        }
+    }
     skills.sort_by(|one, other| one.id.cmp(&other.id));
     (skills, problems)
 }
@@ -247,5 +258,9 @@ mod tests {
         let names: Vec<(&str, bool)> = skills.iter().map(|skill| (skill.name.as_str(), skill.own)).collect();
         assert_eq!(names, [("My hello", true), ("Other", false)]);
         assert!(problems.len() == 1 && problems[0].contains("broken.toml"));
+        assert!(!skills[1].pinned);
+        std::fs::write(folder.0.join("own.toml"), "[pinned]\nother = true\nnone = true").unwrap();
+        let (skills, _) = load(&[(folder.0.join("system"), false), (folder.0.join("own"), true)], &registry);
+        assert!(skills[1].pinned && !skills[0].pinned);
     }
 }
