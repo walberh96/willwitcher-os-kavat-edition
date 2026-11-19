@@ -12,7 +12,7 @@ Only what waits for your decision is here. Everything else lives in the [design 
 
 ## Summary
 
-Four decisions wait, all of phase 4, the agent. You asked for OpenJarvis as Kavat's base on 19 November 2026 and for the work to start; these are how it was taken, each with what I recommend and am building on. Say no to one and that part is redone.
+Six decisions wait, all of phase 4, the agent. You asked for OpenJarvis as Kavat's base on 19 November 2026 and for the work to start; these are how it was taken, each with what I recommend and am building on. Say no to one and that part is redone.
 
 | | Decision | Recommended |
 | --- | --- | --- |
@@ -20,6 +20,8 @@ Four decisions wait, all of phase 4, the agent. You asked for OpenJarvis as Kava
 | D53 | The voice | OpenJarvis' speech layer, with Supertonic added to it; VoiceStudio is left out |
 | D54 | What of OpenJarvis is left out or turned off | Its shell and code tools, its cloud engines and fallback, its analytics and update check |
 | D55 | Ollama and the model on the build PC | Install Ollama there to run the model's test |
+| D56 | Kavat turning the machine off | It asks first, as it does for a package |
+| D57 | Arch's repositories as they were on 18 November | Yes: Chromium 157 needs it |
 
 ## D52 · How OpenJarvis is Kavat's base
 
@@ -68,6 +70,22 @@ The model has not been run yet: the 176 cases of `agent/bench/` are waiting, and
 **Recommended:** yes. Ollama from Arch's package would be installed there with the host's pacman, which the project's rule keeps for what does not end up in the system, and this does not. I tried to fetch a tool into my own folder to try OpenJarvis on the build PC and was stopped, rightly: so this one is asked.
 
 **If no:** the model stays the design's choice until the installed PC can run the test.
+
+## D56 · Kavat turning the machine off
+
+The design's table of tools has shutting down and restarting at the level that runs at once, with locking and suspending. A small model that misheard "restart the service" would close everything that is open, and there is no undoing that.
+
+**Recommended:** the two wait for your Allow on the desktop, as installing a package does; locking and suspending still run at once. It is built that way.
+
+**If no:** they run at once, as the table has them: one word in `agent/kavatd/tools/session.toml`.
+
+## D57 · Arch's repositories as they were on 18 November
+
+Arch moved to Chromium 157, and it needs a Rust newer than the one of 11 November, the day the system was fixed to. `iso/arch-snapshot` moved a week, to 18 November 2026: the kernel and Mesa come a minor version newer, Hyprland is the same. Every package was built again on it and the whole of the tests run; what they say is in the last report.
+
+**Recommended:** yes. A browser a version behind misses its security fixes.
+
+**If no:** the date goes back to 11 November and Kavat Chromium stays at 156 until the next move.
 
 Settled on 16 November 2026:
 
