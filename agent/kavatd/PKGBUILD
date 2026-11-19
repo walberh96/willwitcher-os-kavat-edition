@@ -1,13 +1,13 @@
 pkgname=kavatd
 pkgver=0.1.0
-pkgrel=8
+pkgrel=9
 pkgdesc="Willwitcher-OS Kavat Edition: the daemon that runs the agent's typed tools, each at its permission level"
 arch=('x86_64')
 url='https://github.com/walberh96/willwitcher-os-kavat-edition'
 license=('LicenseRef-AllRightsReserved')
 # what the first tools run: kav, kavat-theme, hyprctl, kavat-mode, kavat-wallpaper, wpctl
 # and kavat-notes
-depends=('gcc-libs' 'libnotify' 'kav' 'kavat-theme' 'hyprland' 'kavat-modes' 'kavat-wallpaper' 'wireplumber' 'kavat-notes')
+depends=('gcc-libs' 'libnotify' 'python' 'brightnessctl' 'ripgrep' 'plocate' 'git' 'kav' 'kavat-theme' 'hyprland' 'kavat-modes' 'kavat-wallpaper' 'wireplumber' 'kavat-notes')
 makedepends=('cargo')
 # no separate package of debugging symbols
 options=('!debug')
@@ -31,6 +31,7 @@ package() {
   install -Dm755 "$srcdir/target/release/kavatd-mcp" "$pkgdir/usr/lib/kavat/kavatd-mcp"
   install -Dm755 "$startdir/agent-confirm" "$pkgdir/usr/lib/kavat/agent-confirm"
   install -Dm755 "$startdir/agent-open" "$pkgdir/usr/lib/kavat/agent-open"
+  install -Dm755 "$startdir/agent-do" "$pkgdir/usr/lib/kavat/agent-do"
   # the skills the system comes with; the person's own are in ~/.config/kavat/skills
   install -Dm644 -t "$pkgdir/usr/share/kavat/agent/skills" "$startdir"/skills/*.toml
   # the system's tools: only root changes what the agent can run

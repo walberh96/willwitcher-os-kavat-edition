@@ -20,3 +20,51 @@ type = "integer"
 description = "The workspace to show"
 min = 1
 max = 10
+
+[[tool]]
+name = "windows.focus"
+description = "Bring an app's window to the front"
+level = "reversible"
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "window", "focus", "{app}"]
+
+[tool.params.app]
+type = "string"
+form = "words"
+description = "The app, by its name or a word of its window's title"
+max = 60
+
+[[tool]]
+name = "windows.move"
+description = "Move a window to another workspace"
+level = "reversible"
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "window", "move", "{app}", "{workspace}"]
+
+[tool.params.app]
+type = "string"
+form = "words"
+description = "The app, by its name or a word of its window's title"
+max = 60
+
+[tool.params.workspace]
+type = "integer"
+description = "The workspace it goes to"
+min = 1
+max = 10
+
+[[tool]]
+name = "windows.close"
+description = "Close a window"
+level = "reversible"
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "window", "close", "{app}"]
+
+[tool.undo]
+say = "open the app again"
+
+[tool.params.app]
+type = "string"
+form = "words"
+description = "The app, by its name or a word of its window's title"
+max = 60

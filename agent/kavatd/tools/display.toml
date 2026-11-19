@@ -12,3 +12,29 @@ type = "boolean"
 description = "true for on, false for off"
 yes = "on"
 no = "off"
+
+[[tool]]
+name = "brightness.set"
+description = "Set the screen's brightness to a level"
+level = "reversible"
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "brightness", "to={level}"]
+
+[tool.params.level]
+type = "integer"
+description = "The level, from 1 to 100"
+min = 1
+max = 100
+
+[[tool]]
+name = "brightness.change"
+description = "Make the screen brighter or dimmer by an amount"
+level = "reversible"
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "brightness", "by={delta}"]
+
+[tool.params.delta]
+type = "integer"
+description = "How much, in points of a hundred: 10 is brighter, -10 dimmer"
+min = -100
+max = 100

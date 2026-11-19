@@ -1,0 +1,33 @@
+# Your files: found and read, never written. What holds keys or passwords is not read.
+
+[[tool]]
+name = "files.search"
+description = "Search the files of the disk by name, or by words inside them"
+level = "read"
+timeout = 30
+command = ["/usr/lib/kavat/agent-do", "files", "search", "{query}", "contents={in_contents}"]
+
+[tool.params.query]
+type = "string"
+form = "words"
+description = "Words of the file's name, or words inside it"
+max = 80
+
+[tool.params.in_contents]
+type = "boolean"
+description = "Look inside the files of the home folder instead of at their names"
+yes = "true"
+no = "false"
+
+[[tool]]
+name = "files.read"
+description = "Read a text file of the home folder"
+level = "read"
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "files", "read", "{path}"]
+
+[tool.params.path]
+type = "string"
+form = "path"
+description = "The whole path of the file"
+max = 300

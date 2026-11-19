@@ -45,3 +45,16 @@ type = "boolean"
 description = "true to mute, false to unmute"
 yes = "1"
 no = "0"
+
+[[tool]]
+name = "volume.change"
+description = "Turn the volume up or down by an amount"
+level = "reversible"
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "volume", "by={delta}"]
+
+[tool.params.delta]
+type = "integer"
+description = "How much, in points of a hundred: 10 is louder, -10 quieter"
+min = -100
+max = 100

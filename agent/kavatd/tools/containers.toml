@@ -1,0 +1,126 @@
+# Docker's containers, through docker itself, which is there when it was chosen in the
+# installer or installed since. Deleting waits for a yes.
+
+[[tool]]
+name = "containers.list"
+description = "The Docker containers, running and stopped"
+level = "read"
+timeout = 20
+command = ["/usr/bin/docker", "ps", "--all"]
+
+[[tool]]
+name = "containers.stats"
+description = "What the containers use: processor, memory, network"
+level = "read"
+timeout = 20
+command = ["/usr/bin/docker", "stats", "--no-stream"]
+
+[[tool]]
+name = "containers.logs"
+description = "What a container wrote"
+level = "read"
+timeout = 20
+command = ["/usr/bin/docker", "logs", "--tail", "{lines}", "{name}"]
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The container's name"
+max = 80
+
+[tool.params.lines]
+type = "integer"
+description = "How many of its last lines"
+min = 1
+max = 200
+
+[[tool]]
+name = "containers.start"
+description = "Start a container"
+level = "reversible"
+timeout = 60
+command = ["/usr/bin/docker", "start", "{name}"]
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The container's name"
+max = 80
+
+[[tool]]
+name = "containers.stop"
+description = "Stop a container"
+level = "reversible"
+timeout = 60
+command = ["/usr/bin/docker", "stop", "{name}"]
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The container's name"
+max = 80
+
+[[tool]]
+name = "containers.restart"
+description = "Restart a container"
+level = "reversible"
+timeout = 60
+command = ["/usr/bin/docker", "restart", "{name}"]
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The container's name"
+max = 80
+
+[[tool]]
+name = "containers.remove"
+description = "Delete a container"
+level = "with-snapshot"
+timeout = 60
+command = ["/usr/bin/docker", "rm", "{name}"]
+
+[tool.undo]
+say = "a deleted container is made again from its image; what it had inside is gone"
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The container's name"
+max = 80
+
+[[tool]]
+name = "containers.prune"
+description = "Delete the images and the volumes that nothing uses"
+level = "with-snapshot"
+timeout = 120
+command = ["/usr/bin/docker", "system", "prune", "--volumes", "--force"]
+
+[tool.undo]
+say = "what was deleted is pulled or built again; a volume's data is gone"
+
+[[tool]]
+name = "compose.up"
+description = "Start the whole set of containers of a Compose project"
+level = "reversible"
+timeout = 300
+command = ["/usr/lib/kavat/agent-do", "compose", "{project}", "up"]
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60
+
+[[tool]]
+name = "compose.down"
+description = "Stop the whole set of containers of a Compose project"
+level = "reversible"
+timeout = 120
+command = ["/usr/lib/kavat/agent-do", "compose", "{project}", "down"]
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60

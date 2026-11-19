@@ -1,0 +1,195 @@
+#!/usr/lib/kavat-agent/venv/bin/python
+"""kavat-voice: speak to Kavat, and hear it.
+
+usage: kavat-voice down          the talk key was pressed: Kavat stops speaking and listens
+       kavat-voice up            the key was released: what you said is understood, asked of
+                                 Kavat as if typed, and the answer is spoken
+       kavat-voice say <text>    speak a text with Kavat's voice
+       kavat-voice hear <file>   the words of a recording
+       kavat-voice quiet         stop speaking
+       kavat-voice state         what it is doing, as JSON: idle, listening, thinking or
+                                 speaking, with what it heard and what it answered
+
+The talk key is held, not tapped: a press shorter than half a second only silences Kavat.
+Listening and speaking are done by Kavat's brain, on this machine: faster-whisper and
+Supertonic. What you said goes to `kavat-ask` as words, so a call that changes the system
+is still asked about, and a skill's phrase still runs without the model.
+"""
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+import tomllib
+import urllib.error
+import urllib.request
+import uuid
+import wave
+
+RUN = os.environ.get('XDG_RUNTIME_DIR') or f'/run/user/{os.getuid()}'
+STATE = f'{RUN}/kavat-voice.json'
+HEARD = f'{RUN}/kavat-voice-heard.wav'
+SAID = f'{RUN}/kavat-voice-said.wav'
+RECORDER = f'{RUN}/kavat-voice-recorder.pid'
+PLAYER = f'{RUN}/kavat-voice-player.pid'
+# a press shorter than this is a tap: it silences, and nothing is asked
+TAP = 0.5
+
+
+def address():
+    """Where the brain listens, as its settings say."""
+    try:
+        with open(f'{RUN}/kavat-agent.toml', 'rb') as file:
+            server = tomllib.load(file).get('server', {})
+    except (OSError, tomllib.TOMLDecodeError):
+        server = {}
+    return os.environ.get('KAVAT_AGENT') or f"{server.get('host', '127.0.0.1')}:{server.get('port', 8765)}"
+
+
+def state(now, **more):
+    kept = {'state': now, 'heard': '', 'answer': ''}
+    if more.pop('keep', False):
+        try:
+            with open(STATE) as file:
+                kept.update(json.load(file))
+        except (OSError, ValueError):
+            pass
+        kept['state'] = now
+    kept.update(more)
+    with open(STATE + '.new', 'w') as file:
+        json.dump(kept, file)
+    os.replace(STATE + '.new', STATE)
+
+
+def stopped(pid_file, how=signal.SIGTERM):
+    """Stop the program a file names, and say whether one was running."""
+    try:
+        with open(pid_file) as file:
+            pid = int(file.read())
+        os.unlink(pid_file)
+        os.kill(pid, how)
+    except (OSError, ValueError):
+        return False
+    for _ in range(40):
+        try:
+            os.kill(pid, 0)
+        except OSError:
+            break
+        time.sleep(0.05)
+    return True
+
+
+def asked(path, body, kind):
+    request = urllib.request.Request(f'http://{address()}{path}', data=body, headers={'Content-Type': kind})
+    try:
+        with urllib.request.urlopen(request, timeout=120) as answer:
+            return answer.read()
+    except urllib.error.HTTPError as error:
+        try:
+            why = json.loads(error.read()).get('detail', '')
+        except ValueError:
+            why = ''
+        sys.exit(f'kavat-voice: Kavat could not ({error.code}): {why or error.reason}')
+    except OSError as error:
+        sys.exit(f'kavat-voice: Kavat is not listening on {address()} ({error}): systemctl --user start kavat-agent')
+
+
+def hear(file):
+    """The words of a recording."""
+    with open(file, 'rb') as recording:
+        sound = recording.read()
+    edge = uuid.uuid4().hex
+    body = (f'--{edge}\r\nContent-Disposition: form-data; name="language"\r\n\r\nen\r\n'
+            f'--{edge}\r\nContent-Disposition: form-data; name="file"; filename="heard.wav"\r\nContent-Type: audio/wav\r\n\r\n').encode() + sound + f'\r\n--{edge}--\r\n'.encode()
+    return json.loads(asked('/v1/speech/transcribe', body, f'multipart/form-data; boundary={edge}')).get('text', '').strip()
+
+
+def say(text):
+    """Speak a text, until it ends or the key silences it."""
+    text = text.strip()[:4000]
+    if not text:
+        return
+    with open(SAID, 'wb') as file:
+        file.write(asked('/v1/speech/synthesize', json.dumps({'text': text}).encode(), 'application/json'))
+    state('speaking', keep=True, answer=text)
+    player = subprocess.Popen(['pw-play', SAID], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    with open(PLAYER, 'w') as file:
+        file.write(str(player.pid))
+    player.wait()
+    try:
+        os.unlink(PLAYER)
+    except OSError:
+        pass
+
+
+def down():
+    stopped(PLAYER)
+    stopped(RECORDER, signal.SIGINT)
+    recorder = subprocess.Popen(['pw-record', '--rate', '16000', '--channels', '1', HEARD], stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    with open(RECORDER, 'w') as file:
+        file.write(str(recorder.pid))
+    state('listening')
+
+
+def up():
+    if not stopped(RECORDER, signal.SIGINT):
+        return
+    try:
+        with wave.open(HEARD) as recording:
+            lasted = recording.getnframes() / recording.getframerate()
+    except (OSError, wave.Error, EOFError):
+        lasted = 0
+    if lasted < TAP:
+        state('idle')
+        return
+    state('thinking')
+    try:
+        heard = hear(HEARD)
+        if not heard:
+            return
+        state('thinking', heard=heard)
+        ended = subprocess.run(['kavat-ask', '--json', heard], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        answer = {}
+        for line in ended.stdout.splitlines():
+            try:
+                read = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(read, dict) and 'answer' in read:
+                answer = read
+        say(answer.get('error') or answer.get('answer') or 'I did not get an answer.')
+    finally:
+        state('idle', keep=True)
+        os.path.exists(HEARD) and os.unlink(HEARD)
+
+
+def main():
+    match sys.argv[1:]:
+        case ['down']:
+            down()
+        case ['up']:
+            up()
+        case ['say', *words] if words:
+            try:
+                say(' '.join(words))
+            finally:
+                state('idle', keep=True)
+        case ['hear', file]:
+            print(hear(file))
+        case ['quiet']:
+            stopped(PLAYER)
+            state('idle', keep=True)
+        case ['state']:
+            try:
+                with open(STATE) as file:
+                    print(file.read())
+            except OSError:
+                print(json.dumps({'state': 'idle', 'heard': '', 'answer': ''}))
+        case _:
+            sys.exit(__doc__)
+
+
+if __name__ == '__main__':
+    main()

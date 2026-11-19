@@ -5,7 +5,7 @@
 //!
 //! ```toml
 //! name   = "Start stream"
-//! steps  = ["app.open obs", "mode.set gamer"]
+//! steps  = ["apps.open obs", "mode.set gamer"]
 //! phrase = "start stream"
 //! key    = "Super+F9"
 //! needs  = ["obs-studio"]

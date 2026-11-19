@@ -1,0 +1,174 @@
+# git, in a project of kavat-project's or a folder of yours. Nothing here reaches the
+# network: pulling, fetching and pushing wait for the network tools.
+
+[[tool]]
+name = "git.status"
+description = "Where a project stands: its branch and the files changed"
+level = "read"
+timeout = 30
+command = ["/usr/lib/kavat/agent-do", "git", "{project}", "status", "--short", "--branch"]
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60
+
+[[tool]]
+name = "git.log"
+description = "The last commits of a project"
+level = "read"
+timeout = 30
+command = ["/usr/lib/kavat/agent-do", "git", "{project}", "log", "--oneline", "--decorate", "-n", "{limit}"]
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60
+
+[tool.params.limit]
+type = "integer"
+description = "How many commits"
+min = 1
+max = 50
+
+[[tool]]
+name = "git.diff"
+description = "The changes not committed yet, line by line"
+level = "read"
+timeout = 30
+command = ["/usr/lib/kavat/agent-do", "git", "{project}", "diff", "--stat", "--patch"]
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60
+
+[[tool]]
+name = "git.branches"
+description = "The branches of a project"
+level = "read"
+timeout = 30
+command = ["/usr/lib/kavat/agent-do", "git", "{project}", "branch", "--all", "--verbose"]
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60
+
+[[tool]]
+name = "git.commit"
+description = "Commit the changes with a message"
+level = "reversible"
+timeout = 30
+command = ["/usr/lib/kavat/agent-do", "git", "{project}", "commit", "--all", "--message", "{message}"]
+
+[tool.undo]
+say = "git reset --soft HEAD~1, in the project, takes the commit back and keeps the changes"
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60
+
+[tool.params.message]
+type = "string"
+form = "text"
+description = "The commit's message"
+max = 300
+
+[[tool]]
+name = "git.switch"
+description = "Switch to another branch that exists"
+level = "reversible"
+timeout = 30
+command = ["/usr/lib/kavat/agent-do", "git", "{project}", "switch", "{branch}"]
+
+[tool.undo]
+say = "git switch -, in the project, goes back"
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60
+
+[tool.params.branch]
+type = "string"
+form = "name"
+description = "The branch"
+max = 100
+
+[[tool]]
+name = "git.branch"
+description = "Create a new branch"
+level = "reversible"
+timeout = 30
+command = ["/usr/lib/kavat/agent-do", "git", "{project}", "switch", "--create", "{name}"]
+
+[tool.undo]
+say = "git switch - and git branch -d, in the project"
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The new branch's name"
+max = 100
+
+[[tool]]
+name = "git.stash"
+description = "Put the changes not committed aside, in the stash"
+level = "reversible"
+timeout = 30
+command = ["/usr/lib/kavat/agent-do", "git", "{project}", "stash", "push", "--include-untracked"]
+
+[tool.undo]
+say = "git stash pop, in the project, brings them back"
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60
+
+[[tool]]
+name = "git.reset"
+description = "Throw away the changes not committed. They cannot be brought back"
+level = "with-snapshot"
+timeout = 30
+command = ["/usr/lib/kavat/agent-do", "git", "{project}", "reset", "--hard", "HEAD"]
+
+[tool.undo]
+say = "what was thrown away is gone"
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60
+
+[[tool]]
+name = "git.clean"
+description = "Delete the files git does not track. They cannot be brought back"
+level = "with-snapshot"
+timeout = 30
+command = ["/usr/lib/kavat/agent-do", "git", "{project}", "clean", "--force", "-d"]
+
+[tool.undo]
+say = "what was deleted is gone"
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60

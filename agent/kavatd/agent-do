@@ -1,0 +1,199 @@
+#!/usr/bin/python3
+"""agent-do: the tools of the agent's that are more than one command of another program.
+
+usage: /usr/lib/kavat/agent-do window focus|close <app>
+       /usr/lib/kavat/agent-do window move <app> <workspace>
+       /usr/lib/kavat/agent-do volume by=<n>              10 or -10, in points of a hundred
+       /usr/lib/kavat/agent-do brightness to=<level>|by=<n>
+       /usr/lib/kavat/agent-do files search <words> [contents=true]
+       /usr/lib/kavat/agent-do files read <path>
+       /usr/lib/kavat/agent-do git <project> <git's own arguments ...>
+       /usr/lib/kavat/agent-do compose <project> up|down
+       /usr/lib/kavat/agent-do port <port>                stop what listens on it, if it is yours
+
+kavatd runs this with arguments it has already checked against the tool, and with no
+shell. Each part does one thing and says what it did in a line.
+"""
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import tomllib
+
+HOME = os.path.expanduser('~')
+# what a tool that reads a file is never given, whoever asks
+PRIVATE = ('.ssh', '.gnupg', '.local/share/keyrings', '.password-store', '.config/kavat/secrets', '.mozilla', '.config/chromium',
+           '.config/kavat-browser', '.aws', '.kube', '.docker/config.json', '.netrc', '.config/gh', '.git-credentials')
+LINES, BYTES = 200, 16000
+
+
+def out(command, **more):
+    return subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, **more)
+
+
+def stop(problem):
+    sys.exit(f'{problem}')
+
+
+def window(app):
+    """The window of an app: by its class or its title, the one used last first."""
+    clients = json.loads(out(['hyprctl', 'clients', '-j']).stdout or '[]')
+    wanted = app.lower()
+    fits = [c for c in clients if wanted in c.get('class', '').lower() or wanted in c.get('initialTitle', '').lower() or wanted in c.get('title', '').lower()]
+    if not fits:
+        names = sorted({c.get('class', '') for c in clients if c.get('class')})
+        stop(f'no window of {app} is open. Open: {", ".join(names) or "none"}')
+    fits.sort(key=lambda c: (wanted not in c.get('class', '').lower(), c.get('focusHistoryID', 99)))
+    return fits[0]
+
+
+def dispatch(what):
+    ended = out(['hyprctl', 'dispatch', what])
+    if ended.returncode != 0 or 'error' in ended.stdout.lower():
+        stop(f'Hyprland said: {ended.stdout.strip() or ended.stderr.strip()}')
+
+
+def windows(arguments):
+    match arguments:
+        case ['focus', app]:
+            found = window(app)
+            dispatch(f'hl.dsp.focus({{ window = "address:{found["address"]}" }})')
+            print(f'{found["class"]} is in front: {found["title"]}')
+        case ['close', app]:
+            found = window(app)
+            dispatch(f'hl.dsp.window.close({{ window = "address:{found["address"]}" }})')
+            print(f'asked {found["class"]} to close: {found["title"]}')
+        case ['move', app, workspace] if workspace.isdigit():
+            found = window(app)
+            dispatch(f'hl.dsp.window.move({{ workspace = {int(workspace)}, window = "address:{found["address"]}", follow = false }})')
+            print(f'{found["class"]} is on workspace {int(workspace)}')
+        case _:
+            stop(__doc__)
+
+
+def volume(delta):
+    delta = delta.removeprefix('by=')
+    if not re.fullmatch(r'[+-]?\d{1,3}', delta):
+        stop('the volume changes by a number of points: +10, -10')
+    points = int(delta)
+    ended = out(['wpctl', 'set-volume', '--limit', '1.0', '@DEFAULT_AUDIO_SINK@', f'{abs(points)}%{"+" if points >= 0 else "-"}'])
+    if ended.returncode != 0:
+        stop(ended.stderr.strip() or 'the volume could not be changed')
+    print(out(['wpctl', 'get-volume', '@DEFAULT_AUDIO_SINK@']).stdout.strip())
+
+
+def brightness(level):
+    change, level = level.startswith('by='), level.removeprefix('by=').removeprefix('to=')
+    if not re.fullmatch(r'[+-]?\d{1,3}', level):
+        stop('the brightness is a level from 1 to 100, to=40, or a change, by=10 or by=-10')
+    value = f'{abs(int(level))}%{"-" if int(level) < 0 else "+"}' if change else f'{max(1, min(100, int(level)))}%'
+    ended = out(['brightnessctl', '--class=backlight', 'set', value])
+    if ended.returncode != 0:
+        stop('this screen has no brightness the system can set: a desktop display keeps its own')
+    now = re.search(r'\((\d+)%\)', ended.stdout)
+    print(f'brightness {now.group(1)}%' if now else ended.stdout.strip())
+
+
+def allowed(path):
+    """A file of the person's that a tool may read: inside the home folder, and not a secret."""
+    real = os.path.realpath(os.path.expanduser(path))
+    if not (real + '/').startswith(HOME + '/'):
+        stop(f'{path} is outside your home folder: it is not read')
+    inside = os.path.relpath(real, HOME)
+    if any(inside == private or inside.startswith(private + '/') for private in PRIVATE) or re.search(r'(^|/)\.env(\.|$)|id_[a-z0-9]+$|\.pem$|\.key$', inside):
+        stop(f'{path} holds keys or passwords: it is not read')
+    return real
+
+
+def files(arguments):
+    match arguments:
+        case ['search', words] | ['search', words, 'contents=false']:
+            found = out(['plocate', '--ignore-case', '--limit', '40', '--', *words.split()]).stdout.splitlines()
+            mine = [line for line in found if line.startswith(HOME + '/')]
+            print('\n'.join((mine + [line for line in found if line not in mine])[:30]) or f'no file is named like {words}')
+        case ['search', words, 'contents=true']:
+            found = out(['rg', '--files-with-matches', '--ignore-case', '--fixed-strings', '--max-filesize', '2M', '--max-count', '1', '--', words, HOME], timeout=25)
+            print('\n'.join(found.stdout.splitlines()[:30]) or f'no file of yours has {words} inside')
+        case ['read', path]:
+            real = allowed(path)
+            if not os.path.isfile(real):
+                stop(f'{path} is not a file')
+            with open(real, 'rb') as file:
+                data = file.read(BYTES + 1)
+            if b'\0' in data:
+                stop(f'{path} is not text')
+            text = data[:BYTES].decode('utf-8', 'replace').splitlines()
+            print('\n'.join(text[:LINES]))
+            if len(data) > BYTES or len(text) > LINES:
+                print(f'[only the first of it: {min(len(text), LINES)} lines]')
+        case _:
+            stop(__doc__)
+
+
+def folder_of(project):
+    """A project's folder: one of kavat-project's by its name, or a folder of your own by its path."""
+    config = os.environ.get('XDG_CONFIG_HOME') or f'{HOME}/.config'
+    try:
+        with open(f'{config}/kavat/projects/{project}.toml', 'rb') as file:
+            folder = os.path.expanduser(tomllib.load(file).get('folder', ''))
+    except (OSError, tomllib.TOMLDecodeError):
+        folder = os.path.expanduser(project) if project.startswith(('/', '~')) else ''
+    real = os.path.realpath(folder) if folder else ''
+    if not real or not os.path.isdir(real) or not (real + '/').startswith(HOME + '/'):
+        names = sorted(name[:-5] for name in os.listdir(f'{config}/kavat/projects') if name.endswith('.toml')) if os.path.isdir(f'{config}/kavat/projects') else []
+        stop(f'{project} is not a project of yours. Projects: {", ".join(names) or "none; kavat-project new <name> makes one"}')
+    return real
+
+
+def git(project, arguments):
+    folder = folder_of(project)
+    # nothing git would open, ask or page: a tool has nobody at a terminal
+    env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GIT_PAGER='cat', PAGER='cat', GIT_EDITOR='true', GIT_OPTIONAL_LOCKS='0')
+    ended = subprocess.run(['git', '-C', folder, '-c', 'color.ui=never', '-c', 'core.hooksPath=/dev/null', *arguments], stdin=subprocess.DEVNULL, env=env)
+    sys.exit(ended.returncode)
+
+
+def compose(project, what):
+    folder = folder_of(project)
+    command = {'up': ['up', '--detach'], 'down': ['down']}.get(what) or stop(__doc__)
+    sys.exit(subprocess.run(['docker', 'compose', *command], cwd=folder, stdin=subprocess.DEVNULL).returncode)
+
+
+def port(number):
+    if not number.isdigit() or not 0 < int(number) < 65536:
+        stop(f'{number} is not a port')
+    listening = out(['ss', '-Htulnp', f'sport = :{int(number)}']).stdout
+    if not listening.strip():
+        stop(f'nothing listens on port {number}')
+    programs = sorted(set(re.findall(r'\("([^"]+)",pid=(\d+)', listening)))
+    if not programs:
+        stop(f'what listens on port {number} is not yours: port-kill {number}, in a terminal, stops it with your password')
+    for name, pid in programs:
+        os.kill(int(pid), signal.SIGTERM)
+        print(f'stopped {name} ({pid}), which listened on port {number}')
+
+
+def main():
+    match sys.argv[1:]:
+        case ['window', *rest]:
+            windows(rest)
+        case ['volume', delta]:
+            volume(delta)
+        case ['brightness', level]:
+            brightness(level)
+        case ['files', *rest]:
+            files(rest)
+        case ['git', project, *rest] if rest:
+            git(project, rest)
+        case ['compose', project, what]:
+            compose(project, what)
+        case ['port', number]:
+            port(number)
+        case _:
+            stop(__doc__)
+
+
+if __name__ == '__main__':
+    main()

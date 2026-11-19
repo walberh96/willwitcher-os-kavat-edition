@@ -1,0 +1,22 @@
+# The skills, as tools: so that what is asked for in other words than a skill's phrase
+# still finds it. A skill with a step that changes the system asks the person itself.
+
+[[tool]]
+name = "skills.list"
+description = "The skills there are: the built-in ones and the user's own"
+level = "read"
+timeout = 10
+command = ["/usr/bin/kavat-ask", "skills"]
+
+[[tool]]
+name = "skills.run"
+description = "Run a skill by its name. Its steps are run for you"
+level = "reversible"
+timeout = 120
+command = ["/usr/bin/kavat-ask", "skill", "{name}"]
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The skill's name, as skills.list writes it first on each line: open-browser, update-system"
+max = 60

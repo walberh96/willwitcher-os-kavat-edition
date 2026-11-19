@@ -28,7 +28,7 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 PLACEHOLDER = "FILL-IN"
 CANDIDATES = [
     "qwen3.5:4b-q4_K_M",
-    PLACEHOLDER + ":ministral-3-3b",
+    "ministral-3:3b",
     "qwen3:4b-instruct",
     "lfm3:1.7b-q4_K_M",
 ]

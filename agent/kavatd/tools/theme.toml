@@ -40,3 +40,16 @@ form = "name"
 description = "One of the palette's accents, like amber, teal, frost or iris"
 max = 60
 optional = true
+
+[[tool]]
+name = "theme.profile"
+description = "Wear a theme profile saved under a name"
+level = "reversible"
+timeout = 20
+command = ["/usr/bin/kavat-theme", "profile", "{name}"]
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The profile's name"
+max = 40

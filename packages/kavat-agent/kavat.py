@@ -13,6 +13,10 @@ does by itself is against what the system promises, before it is built:
 - It asks PyPI whether there is a newer version each time it starts. Here it never does:
   the system brings its new versions.
 - Its usage analytics, off unless agreed to, cannot be turned on.
+- Of its speech layer, what listens is faster-whisper and what speaks is Supertonic,
+  voice.py beside this, added to its registry: both on this machine. The ones that send
+  your voice or its words to somebody else's servers are not there, and neither is Kokoro,
+  which would bring PyTorch.
 - Kavat's own agent, agent.py beside this, is added to its registry of agents.
 
 Each change checks that the text it replaces is there, so that a new version of
@@ -28,6 +32,16 @@ OUT = ('shell_exec', 'docker_shell_exec', 'code_interpreter', 'code_interpreter_
 
 # the engines that are not on this machine
 CLOUD = ('cloud', 'nim', 'litellm', 'apple_fm')
+
+# what listens or speaks through somebody else's servers, and Kokoro
+SPEECH_OUT = ('openai_whisper', 'deepgram', 'cartesia_tts', 'elevenlabs_tts', 'openai_tts', 'kokoro_tts')
+
+SPEECH_STUB = '''"""Not part of Kavat.
+
+Kavat listens with faster-whisper and speaks with Supertonic, both on this machine.
+"""
+raise ImportError("{name} is not part of Kavat: its voice is on this machine")
+'''
 
 CLOUD_STUB = '''"""Not part of Kavat.
 
@@ -86,6 +100,18 @@ def main():
     change(source / 'analytics' / 'identity.py',
            '    """Return True if analytics is enabled in config."""\n    return cfg.enabled\n',
            '    """Kavat: nothing about its use is sent anywhere, whatever the settings say."""\n    return False\n')
+    # the voice: Supertonic in, what is not of this machine out
+    speech = source / 'speech'
+    for name in SPEECH_OUT:
+        module = speech / f'{name}.py'
+        if not module.is_file():
+            sys.exit(f'kavat.py: {module} is not there')
+        module.write_text(SPEECH_STUB.format(name=name))
+    (speech / 'supertonic_tts.py').write_text(pathlib.Path(__file__).with_name('voice.py').read_text())
+    change(speech / '__init__.py', 'for _mod in ("cartesia_tts", "elevenlabs_tts", "kokoro_tts", "openai_tts"):', 'for _mod in ("supertonic_tts",):')
+    change(speech / '__init__.py', 'for _mod in ("faster_whisper", "openai_whisper", "deepgram"):', 'for _mod in ("faster_whisper",):')
+    change(speech / '_tts_discovery.py', 'TTS_BACKEND_ORDER = ("kokoro", "openai_tts", "cartesia", "elevenlabs")', 'TTS_BACKEND_ORDER = ("supertonic",)')
+    change(speech / '_tts_discovery.py', '    "kokoro": "bm_george",  # British male\n', '    "supertonic": "F2",  # Kavat\'s\n')
     # Kavat's own agent, beside OpenJarvis' own, in its registry
     plugin = pathlib.Path(__file__).with_name('agent.py')
     (source / 'agents' / 'kavat.py').write_text(plugin.read_text())

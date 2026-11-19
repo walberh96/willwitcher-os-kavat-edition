@@ -1,5 +1,5 @@
 #!/bin/bash
-# agent-open: open one of the system's apps, for the agent's tool app.open.
+# agent-open: open one of the system's apps, for the agent's tool apps.open.
 #
 # usage: /usr/lib/kavat/agent-open browser|terminal|editor|files
 #

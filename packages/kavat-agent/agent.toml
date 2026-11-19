@@ -33,6 +33,18 @@ enabled = ""
 enabled = true
 servers = '[{"name": "kavatd", "command": "/usr/lib/kavat/kavatd-mcp", "args": []}]'
 
+# The voice: faster-whisper listens and Supertonic speaks, both on the processor, from the
+# models the system brings.
+[speech]
+backend = "faster-whisper"
+model = "/usr/share/kavat/agent/voice/whisper"
+language = "en"
+device = "cpu"
+compute_type = "int8"
+tts_backend = "supertonic"
+voice_id = "F2"
+voice_speed = 1.05
+
 [server]
 host = "127.0.0.1"
 port = 8765

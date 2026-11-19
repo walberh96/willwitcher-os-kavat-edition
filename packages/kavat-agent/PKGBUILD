@@ -5,25 +5,32 @@
 # OpenJarvis asks for Python 3.11 to 3.13 and the system's is newer, so it brings its own,
 # fetched by uv when this is built along with what OpenJarvis depends on, each at the
 # version its lock file fixes. The build needs the network; what is installed does not.
+#
+# The voice comes with it: OpenJarvis' speech layer, faster-whisper to listen, and
+# Supertonic, voice.py, to speak. The two models are fetched when this is built, Whisper's
+# small English one and Supertonic-3, and installed as the system's files, so that nothing
+# is fetched when Kavat is first spoken to.
 pkgname=kavat-agent
 _commit=c3ed63f1d2a2c0c1f7dabbc69050e1968a11dc10
 # OpenJarvis' own version at that commit
 pkgver=1.0.2
-pkgrel=8
+pkgrel=9
 pkgdesc="Willwitcher-OS Kavat Edition: the agent's brain, OpenJarvis, with kavatd as its only tools"
 arch=('x86_64')
 url='https://github.com/open-jarvis/OpenJarvis'
 license=('Apache-2.0')
-depends=('kavatd' 'gcc-libs' 'zlib' 'openssl' 'sqlite' 'libffi' 'bzip2' 'xz')
+depends=('kavatd' 'gcc-libs' 'zlib' 'openssl' 'sqlite' 'libffi' 'bzip2' 'xz' 'pipewire')
 makedepends=('uv')
 optdepends=('ollama: the model, on this machine')
 source=("openjarvis-$_commit.tar.gz::https://github.com/open-jarvis/OpenJarvis/archive/$_commit.tar.gz"
-        'kavat.py' 'agent.py' 'agent.toml' 'system-prompt.md' 'kavat-agent' 'kavat-agent.service' 'settings.py')
+        'kavat.py' 'agent.py' 'voice.py' 'agent.toml' 'system-prompt.md' 'kavat-agent' 'kavat-voice' 'kavat-agent.service' 'settings.py')
 sha256sums=('7596eedb9fd0b4bd428481644110e341a7984c430fd6c912943c8a53af227a41'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 # a Python and its packages, already built: nothing to strip, no symbols to take apart
 options=('!strip' '!debug')
 _home=/usr/lib/kavat-agent
+_supertonic=1.3.1
+_whisper=small.en
 
 prepare() {
   python "$srcdir/kavat.py" "$srcdir/OpenJarvis-$_commit"
@@ -38,7 +45,23 @@ build() {
   uv venv --relocatable --python 3.13 "$srcdir/venv"
   # there is no git here to say the version
   SETUPTOOLS_SCM_PRETEND_VERSION="$pkgver" UV_PROJECT_ENVIRONMENT="$srcdir/venv" \
-    uv sync --frozen --no-dev --no-editable --extra server
+    uv sync --frozen --no-dev --no-editable --extra server --extra speech
+  # Kavat's voice, beside what OpenJarvis' lock file brings
+  uv pip install --python "$srcdir/venv/bin/python" "supertonic==$_supertonic"
+
+  # the two models of the voice, as files of the system's
+  export HF_HOME="$srcdir/hf"
+  rm -rf "$srcdir/voice"
+  "$srcdir/venv/bin/python" - "$srcdir/voice" "$_whisper" << 'END_MODELS'
+import sys
+from faster_whisper import download_model
+from supertonic import TTS
+folder, whisper = sys.argv[1:]
+download_model(whisper, output_dir=f"{folder}/whisper")
+TTS(model="supertonic-3", model_dir=f"{folder}/supertonic3", auto_download=True)
+END_MODELS
+  # pictures of its page, and what the download left behind
+  rm -rf "$srcdir/voice/supertonic3/img" "$srcdir/voice"/*/.cache "$srcdir/voice"/*/.git*
 }
 
 check() {
@@ -62,6 +85,21 @@ engines = set(EngineRegistry.keys())
 assert "ollama" in engines and not engines & {"cloud", "nim", "litellm", "afm"}, engines
 print("kavat-agent:", len(names), "tools of OpenJarvis' own, none that runs a command")
 END_CHECK
+  # the voice, with no network: Kavat says a sentence and understands it back
+  HF_HUB_OFFLINE=1 KAVAT_VOICE_MODEL="$srcdir/voice/supertonic3" "$srcdir/venv/bin/python" - "$srcdir/voice/whisper" << 'END_VOICE'
+import sys
+import openjarvis.speech
+from openjarvis.core.registry import SpeechRegistry, TTSRegistry
+assert set(TTSRegistry.keys()) == {"supertonic"}, set(TTSRegistry.keys())
+assert set(SpeechRegistry.keys()) == {"faster-whisper"}, set(SpeechRegistry.keys())
+voice = TTSRegistry.get("supertonic")()
+assert voice.health(), "Supertonic's model is not whole"
+said = voice.synthesize("The quick brown fox jumps over the lazy dog.", voice_id="F2")
+assert said.format == "wav" and said.duration_seconds > 1, said.duration_seconds
+heard = SpeechRegistry.get("faster-whisper")(model_size=sys.argv[1], device="cpu", compute_type="int8").transcribe(said.audio, format="wav", language="en")
+assert "quick brown fox" in heard.text.lower(), heard.text
+print("kavat-agent: it said a sentence and heard it back:", heard.text.strip())
+END_VOICE
 }
 
 package() {
@@ -80,10 +118,15 @@ package() {
   find "$pkgdir$_home" -name '__pycache__' -type d -prune -exec rm -r {} +
 
   install -Dm755 "$srcdir/kavat-agent" "$pkgdir/usr/bin/kavat-agent"
+  install -Dm755 "$srcdir/kavat-voice" "$pkgdir/usr/bin/kavat-voice"
   install -Dm644 "$srcdir/settings.py" "$pkgdir$_home/settings.py"
   # the settings it starts from, the system's; a person's own, beside their other settings, win
   install -Dm644 "$srcdir/agent.toml" "$pkgdir/usr/share/kavat/agent/agent.toml"
   install -Dm644 "$srcdir/system-prompt.md" "$pkgdir/usr/share/kavat/agent/system-prompt.md"
+  # the voice's models
+  install -d "$pkgdir/usr/share/kavat/agent/voice"
+  cp -rL "$srcdir/voice/whisper" "$srcdir/voice/supertonic3" "$pkgdir/usr/share/kavat/agent/voice/"
+  chmod -R u=rwX,go=rX "$pkgdir/usr/share/kavat/agent/voice"
   install -Dm644 "$srcdir/kavat-agent.service" "$pkgdir/usr/lib/systemd/user/kavat-agent.service"
   # Kavat's panel, a plugin of the shell
   install -Dm644 -t "$pkgdir/usr/share/kavat/shell-plugins/agent" "$startdir"/shell/*

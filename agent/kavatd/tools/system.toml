@@ -58,3 +58,19 @@ description = "The network ports that are listened on, each with its program whe
 level = "read"
 timeout = 10
 command = ["/usr/bin/ss", "--no-header", "--listening", "--tcp", "--udp", "--numeric", "--processes"]
+
+[[tool]]
+name = "ports.kill"
+description = "Stop the program that listens on a port"
+level = "with-snapshot"
+timeout = 15
+command = ["/usr/lib/kavat/agent-do", "port", "{port}"]
+
+[tool.undo]
+say = "start the program again"
+
+[tool.params.port]
+type = "integer"
+description = "The port"
+min = 1
+max = 65535

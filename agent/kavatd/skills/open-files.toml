@@ -1,5 +1,5 @@
 name = "Open files"
-steps = ["app.open files"]
+steps = ["apps.open files"]
 phrase = ["open the files", "open files"]
 key = "Super+E"
 pinned = true

@@ -1,7 +1,7 @@
 # The system's own apps, opened as the desktop's shortcuts open them.
 
 [[tool]]
-name = "app.open"
+name = "apps.open"
 description = "Open one of the system's apps: the web browser, a terminal, the code editor or the file manager"
 level = "reversible"
 timeout = 10
