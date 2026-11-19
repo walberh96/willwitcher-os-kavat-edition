@@ -14,8 +14,8 @@ temperature = 0.2
 max_tokens = 1024
 
 [agent]
-# the agent that loops over tools with the model's own tool calls
-default_agent = "orchestrator"
+# Kavat's own agent: OpenJarvis' orchestrator, shown the few tools that fit a request
+default_agent = "kavat"
 max_turns = 6
 # none of OpenJarvis' own tools: the tools are kavatd's, below
 tools = ""
@@ -35,7 +35,7 @@ servers = '[{"name": "kavatd", "command": "/usr/lib/kavat/kavatd-mcp", "args": [
 [server]
 host = "127.0.0.1"
 port = 8765
-agent = "orchestrator"
+agent = "kavat"
 
 [analytics]
 enabled = false

@@ -8,10 +8,12 @@ does by itself is against what the system promises, before it is built:
   A setting cannot bring them back: their modules say they are not part of Kavat. The
   agent's hands are kavatd's typed tools, and nothing else.
 - With its engine down it looks for any other engine that answers, a cloud one too. Here
-  it does not: with no local model, it says so.
+  it does not: with no local model, it says so. And its engines that are somebody else's
+  servers are not there at all, so that a key left in the session cannot turn one on.
 - It asks PyPI whether there is a newer version each time it starts. Here it never does:
   the system brings its new versions.
 - Its usage analytics, off unless agreed to, cannot be turned on.
+- Kavat's own agent, agent.py beside this, is added to its registry of agents.
 
 Each change checks that the text it replaces is there, so that a new version of
 OpenJarvis that moved it stops the build instead of going by unchanged.
@@ -23,6 +25,17 @@ import sys
 # make itself more
 OUT = ('shell_exec', 'docker_shell_exec', 'code_interpreter', 'code_interpreter_docker', 'repl', 'db_query',
        'file_write', 'apply_patch', 'skill_manage')
+
+# the engines that are not on this machine
+CLOUD = ('cloud', 'nim', 'litellm', 'apple_fm')
+
+CLOUD_STUB = '''"""Not part of Kavat.
+
+This engine of OpenJarvis' sends what is asked to somebody else's servers. Kavat's model
+runs on this machine, and nothing that is said to it leaves.
+"""
+raise ImportError("the {name} engine is not part of Kavat: its model runs on this machine")
+'''
 
 STUB = '''"""Not part of Kavat.
 
@@ -58,6 +71,14 @@ def main():
            '    # Kavat: no other engine stands in for the one that was asked for.\n    return None\n'
            '    candidates = [\n        (key, engine)\n        for key, engine in discover_engines(config)\n')
 
+    # the engines that are somebody else's servers: not there, whatever keys the session has
+    change(source / 'engine' / '__init__.py', 'import openjarvis.engine.nim  # noqa: F401\n', '')
+    for name in CLOUD:
+        module = source / 'engine' / f'{name}.py'
+        if not module.is_file():
+            sys.exit(f'kavat.py: {module} is not there')
+        module.write_text(CLOUD_STUB.format(name=name))
+
     change(source / 'cli' / '__init__.py',
            '    skip_update_check = _should_skip_update_check(ctx, sys.argv[1:])\n',
            '    # Kavat: new versions come with the system; PyPI is never asked.\n    skip_update_check = True\n')
@@ -65,6 +86,13 @@ def main():
     change(source / 'analytics' / 'identity.py',
            '    """Return True if analytics is enabled in config."""\n    return cfg.enabled\n',
            '    """Kavat: nothing about its use is sent anywhere, whatever the settings say."""\n    return False\n')
+    # Kavat's own agent, beside OpenJarvis' own, in its registry
+    plugin = pathlib.Path(__file__).with_name('agent.py')
+    (source / 'agents' / 'kavat.py').write_text(plugin.read_text())
+    change(source / 'agents' / '__init__.py',
+           'try:\n    import openjarvis.agents.orchestrator  # noqa: F401\nexcept ImportError:\n    pass\n',
+           'try:\n    import openjarvis.agents.orchestrator  # noqa: F401\nexcept ImportError:\n    pass\n\n'
+           '# Kavat: the system\'s own agent, over the orchestrator\nimport openjarvis.agents.kavat  # noqa: F401\n')
     print('kavat.py: OpenJarvis is ready to be built as Kavat\'s brain')
 
 

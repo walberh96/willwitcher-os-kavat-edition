@@ -9,7 +9,7 @@ pkgname=kavat-agent
 _commit=c3ed63f1d2a2c0c1f7dabbc69050e1968a11dc10
 # OpenJarvis' own version at that commit
 pkgver=1.0.2
-pkgrel=1
+pkgrel=2
 pkgdesc="Willwitcher-OS Kavat Edition: the agent's brain, OpenJarvis, with kavatd as its only tools"
 arch=('x86_64')
 url='https://github.com/open-jarvis/OpenJarvis'
@@ -18,9 +18,9 @@ depends=('kavatd' 'gcc-libs' 'zlib' 'openssl' 'sqlite' 'libffi' 'bzip2' 'xz')
 makedepends=('uv')
 optdepends=('ollama: the model, on this machine')
 source=("openjarvis-$_commit.tar.gz::https://github.com/open-jarvis/OpenJarvis/archive/$_commit.tar.gz"
-        'kavat.py' 'agent.toml' 'system-prompt.md' 'kavat-agent' 'kavat-agent.service')
+        'kavat.py' 'agent.py' 'agent.toml' 'system-prompt.md' 'kavat-agent' 'kavat-agent.service')
 sha256sums=('7596eedb9fd0b4bd428481644110e341a7984c430fd6c912943c8a53af227a41'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 # a Python and its packages, already built: nothing to strip, no symbols to take apart
 options=('!strip' '!debug')
 _home=/usr/lib/kavat-agent
@@ -50,9 +50,16 @@ names = set(ToolRegistry.keys())
 bad = names & {"shell_exec", "docker_shell_exec", "code_interpreter", "code_interpreter_docker", "repl", "db_query", "file_write", "apply_patch", "skill_manage"}
 assert not bad, f"these tools should not be there: {bad}"
 assert "calculator" in names, names
+import openjarvis.agents
+from openjarvis.core.registry import AgentRegistry
+assert "kavat" in set(AgentRegistry.keys()), "Kavat's own agent is not registered"
 from openjarvis.analytics.identity import is_analytics_enabled
 from openjarvis.core.config import AnalyticsConfig
 assert not is_analytics_enabled(AnalyticsConfig(enabled=True))
+import openjarvis.engine
+from openjarvis.core.registry import EngineRegistry
+engines = set(EngineRegistry.keys())
+assert "ollama" in engines and not engines & {"cloud", "nim", "litellm", "afm"}, engines
 print("kavat-agent:", len(names), "tools of OpenJarvis' own, none that runs a command")
 END_CHECK
 }
