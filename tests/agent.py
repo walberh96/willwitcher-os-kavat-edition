@@ -16,7 +16,8 @@ answer: a no, and no answer, run nothing; a yes runs it, marked as confirmed. An
 called with no terminal, has to ask for the password through the desktop and do its work
 as root once it is given.
 
-Until the system brings the agent's packages itself, they are put in from out/repo.
+On a disk installed before the system brought the agent's packages, they are put in from
+out/repo.
 
 Needs qemu-desktop and edk2-ovmf, and tests/install.py run first. It runs as a normal user
 and takes about four minutes. Pictures of the screen are left in out/test/.
@@ -116,12 +117,12 @@ def main():
 
         if machine.run('pacman -Q kavatd kavat-agent')[0] != 0:
             print('putting the agent in', flush=True)
-            for name in ('kavatd', 'kavat-agent'):
+            for name in ('kav', 'kavat-shell-config', 'kavatd', 'kavat-agent'):
                 found = sorted(glob.glob(f'{ROOT}/out/repo/{name}-[0-9]*.pkg.tar.zst'), key=os.path.getmtime)
                 if not found:
                     sys.exit(f'out/repo has no {name}: tools/build-repo.sh')
                 machine.put(found[-1], '/var/tmp')
-            status, output = machine.run('pacman -U --noconfirm /var/tmp/kavatd-*.pkg.tar.zst /var/tmp/kavat-agent-*.pkg.tar.zst 2>&1', 300)
+            status, output = machine.run('pacman -U --noconfirm /var/tmp/*.pkg.tar.zst 2>&1', 300)
             checks.report(status == 0, "the agent's packages go in", output[-600:])
 
         print('the brain', flush=True)
@@ -138,12 +139,12 @@ def main():
         status, output = machine.run("ss -Hltn 'sport = :8765' | awk '{print $4}'")
         checks.report(output.split() == ['127.0.0.1:8765'], 'and listens on this machine only', output)
         status, output = user('systemctl --user show kavat-agent -p NoNewPrivileges -p ProtectSystem --value | tr "\\n" " "')
-        checks.report(output.split() == ['yes', 'strict'], 'shut in: it cannot become more than it is, nor write outside its own', output)
+        checks.report(sorted(output.split()) == ['strict', 'yes'], 'shut in: it cannot become more than it is, nor write outside its own', output)
 
         print('asking', flush=True)
         status, output = user('kavat ask "What system mode is on?" < /dev/null 2>&1; kavat-mode', 120)
         mode = output.splitlines()[-1].split()[0] if output else ''
-        checks.report(status == 0 and mode and 'It says:' in output and mode in output.splitlines()[0].lower(),
+        checks.report(status == 0 and mode and output.startswith('It says:') and mode in output.splitlines()[:-1],
                       'kavat ask reaches the brain, which calls the tool and answers with what it read', output)
         shown = heard()[0]['tools'] if heard() else []
         status, output = user('kavat-ask tools | grep -c "^[a-z]"; kavat-ask log 1')
@@ -189,11 +190,31 @@ def main():
         checks.report('packages.install' in output and 'confirmed' in output,
                       'with a yes the daemon runs it, marked as confirmed', output)
 
+        print('the tools that read', flush=True)
+        reads = ['mode.get', 'theme.get', 'volume.get', 'wallpaper.get', 'windows.list', 'notes.due', 'system.status',
+                 'system.processes sort=cpu', 'system.logs priority=warning since=today', 'system.doctor', 'ports.list',
+                 'network.status', 'remote.status']
+        status, output = user('for tool in ' + ' '.join(f'"{tool}"' for tool in reads) + '; do '
+                              'kavat-ask call $tool > /tmp/kavat-read 2>&1 || { echo "$tool:"; head -n 3 /tmp/kavat-read; }; done', 180)
+        # the machine of the test has no sound card for the volume to be of
+        failed = [line for line in output.splitlines() if line.endswith(':') and line != 'volume.get:']
+        checks.report(not failed, f'each of the {len(reads)} tools that only read runs and ends well', output)
+        status, output = user('kavat-ask call notes.add text="buy milk" > /dev/null; kavat-ask call reminders.set text="call the bank" when="tomorrow 9:00"; '
+                              'kavat-ask call notes.search query=milk; kavat-ask call display.night_light on=true; kavat-displays night | head -n 1; '
+                              'kavat-ask call display.night_light on=false > /dev/null; kavat-ask call settings.open page=modes; sleep 2; '
+                              'hyprctl --instance 0 layers | grep -c kavat-shell-panel', 90)
+        checks.report('Reminder: ' in output and 'buy milk' in output.lower() and '\non' in output and output.split()[-1] != '0',
+                      'a reminder is set, the notes are searched, the night light turns on and the settings open on a page', output)
+        machine.screen.press('esc')
+
         print('root with no terminal', flush=True)
         status, before = user('kav set | grep "^jobs"')
-        user('(kav set jobs 3 < /dev/null > /tmp/kav-set 2>&1 &)')
+        # as a service of the session, which is where kavatd calls kav from
+        user('systemd-run --user --quiet --unit kavat-test-kav sh -c "kav set jobs 3 < /dev/null > /tmp/kav-set 2>&1"')
         status, output = machine.wait_until('pgrep -a -x pkexec | grep /usr/lib/kav/as-root', 30)
         checks.report(status == 0, 'kav with no terminal asks for the password through the desktop', output)
+        status, output = user('systemd-run --user --quiet --wait --pipe kav doctor < /dev/null 2>&1 | tail -n 3; pgrep -c -x pkexec')
+        checks.report(output.split()[-1] == '1' and 'ok ' in output, 'and what only reads does not ask', output)
         time.sleep(2)
         machine.screen.picture(f'{pictures}/agent-password.png')
         machine.screen.type(PASSWORD)

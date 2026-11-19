@@ -122,7 +122,8 @@ temporary folder and nothing of the system.
 
 - `packages.install` and `packages.remove` reach `kav`, which with no terminal asks for
   the password through polkit, with the desktop drawing the question, and does not have
-  pacman ask again. That is written and not yet tried in the virtual machine.
+  pacman ask again. The machine of the tests has no lists of packages to install from,
+  so a whole install is still to be seen on the PC.
 - `packages.list` has no `updates`, which the test's catalogue has: it is another command,
   `kav update --list`, and a tool is one command, so it is a tool of its own,
   `packages.updates`.

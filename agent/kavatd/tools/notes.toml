@@ -26,9 +26,9 @@ command = ["/usr/bin/kavat-notes", "due"]
 
 [[tool]]
 name = "notes.search"
-description = "Search the notes for some words"
+description = "Search the notes of every notebook for some words"
 level = "read"
-command = ["/usr/bin/nb", "search", "{query}", "--no-color"]
+command = ["/usr/bin/nb", "search", "{query}", "--all", "--no-color"]
 
 [tool.params.query]
 type = "string"

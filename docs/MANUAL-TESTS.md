@@ -349,6 +349,18 @@ What you found on 18 November 2026, each with what was done; the table is under 
 - [ ] **`Print`.** Drag a region: it is in the clipboard, with no file. Screenshots, "To a file" on: the next one is also kept as a file, in the folder that page names. "Draw on it before it goes": an editor opens first.
 - [ ] **Remote access** was not tried on this pass: its lines are in section 20.
 
+## 23. Kavat, the agent: the first pieces of phase 4
+
+The model is not in the system yet, so this needs one put in by hand: `kav install ollama` (or `ollama-vulkan`, `ollama-cuda` for the graphics card), `sudo systemctl enable --now ollama`, and `ollama pull` of the model named in `/usr/share/kavat/agent/agent.toml`, or of another with that name changed in a copy at `~/.config/kavat/agent.toml`. Then `systemctl --user start kavatd kavat-agent`.
+
+- [ ] **Asking.** `kavat ask "what system mode is on?"` answers with the mode. `kavat ask "make it light"` changes the theme; `kavat-ask log` shows the call with how to undo it.
+- [ ] **What it has no tool for.** `kavat ask "what is the weather on Mars?"` says it cannot, and makes nothing up.
+- [ ] **It asks you.** `kavat ask "install the package htop"`: a notification names the tool and the exact command, with Allow and Deny. Deny: nothing is installed. Again with Allow: the password is asked for on the desktop, *by the shell's own window and with the words "to change the system's packages"*, and with it htop is installed; `kav undo` goes back.
+- [ ] **The password is asked once.** That install asked for the password one time, not once for each step.
+- [ ] **Reading does not ask.** `kavat ask "is anything wrong with the system?"` runs the doctor with no password window.
+- [ ] **The sound.** `kavat ask "mute the sound"`, then unmute: the virtual machine has no sound card to see this on.
+- [ ] **Turning off asks.** `kavat ask "restart the computer"` waits for Allow; Deny leaves it on.
+
 ## What to send back
 
 For each line that failed: its number, what you did, what you saw. A photo of the screen is enough for anything before the login. After the login, `journalctl -b > ~/log.txt` right after it happens.

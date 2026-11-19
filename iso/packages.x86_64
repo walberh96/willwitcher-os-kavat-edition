@@ -80,6 +80,11 @@ kavat-settings
 # The editor: Neovim, with the system's shortcuts and plugins
 kavat-nvim
 
+# Kavat, the agent: the daemon that runs its tools, and the brain that chooses them. Their
+# services are not turned on yet: the system does not bring a model
+kavatd
+kavat-agent
+
 # Compressed files, which the file manager opens as folders; NTFS disks; headsets
 7zip
 ntfs-3g

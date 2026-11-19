@@ -488,8 +488,16 @@ def wait_for_login_screen(machine, timeout=90):
 def log_in(machine, password):
     """Type the password at the login screen, once it is there to take it."""
     shown = wait_for_login_screen(machine)
-    machine.screen.type(password)
-    machine.screen.press('enter')
+    # On a busy host the page can draw before it takes the keyboard, and what is typed
+    # then is lost: it is typed again until somebody who is not the greeter has a session.
+    for _ in range(4):
+        machine.screen.type(password)
+        machine.screen.press('enter')
+        deadline = time.time() + 12
+        while time.time() < deadline:
+            if machine.run("loginctl list-sessions --no-legend | awk '$3 != \"greeter\" && $4 != \"\"' | grep -q seat0")[0] == 0:
+                return shown
+            time.sleep(1)
     return shown
 
 
