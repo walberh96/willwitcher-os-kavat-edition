@@ -266,7 +266,7 @@ Shortcuts: 19 inherited from Endgame as they are and 13 new ones for what did no
 
 - **The palette** is the shell's launcher with the system's own things added by a plugin, `kavat/palette`, each behind its word: `/s` the pages of the settings, `/f` files by name, `/pr` the projects, `/m` the modes, `/k` packages, which Enter hands to `kav` in a terminal, `/n` the notes, where words that find nothing are saved as a note, and `/t` the tabs open in the browser, by title or address: Enter brings the tab and its window to the front. The extension tells its host the tabs at each change, `kavat-browser tabs` lists them and `kavat-browser tab <number>` goes to one; private tabs are never told, and none are listed while a mode keeps the browser out of sight. Open windows are the launcher's own, behind `/win`. Apps, the calculator, the clipboard and the rest are the launcher's own.
 - **Projects**: `kavat-project new <name>` makes one for a folder, and `kavat-project open <name>` goes to its workspace and opens what it is made of: a terminal and the editor in its folder, and whatever else its file says, files, the browser with a profile of the project's own, or any command. Opening one that is open only goes to it. The Projects page of the panel lists them.
-- **`kavat`** is the one command: `kavat theme`, `mode`, `wallpaper`, `displays`, `project`, `notes`, `find`, `browser`, `packages`, `doctor`, `backup`, `history`, `settings`, `set`, `fetch` and `top` are the system's programs under one name, with Tab offering what each takes.
+- **`kavat`** is the one command: `kavat ask`, `theme`, `mode`, `wallpaper`, `displays`, `project`, `notes`, `find`, `browser`, `packages`, `doctor`, `backup`, `history`, `settings`, `set`, `fetch` and `top` are the system's programs under one name, with Tab offering what each takes.
 - **The screen's text**: `Shift+Print` reads a region of the screen with tesseract, in English and Spanish, on the machine, and copies what it says.
 - **On the bar**: a mark when an app uses the microphone, the camera or the screen, shown only while one does, and which of the two keyboards is in use. Both are the shell's own widgets. What the bar comes with is in the theme's template for the shell, `themes/templates/shell/`; the Bar & widgets page has the last word.
 - **The keyboard's own keys**: louder, quieter and mute, the microphone's, the screen's light, and play, next, previous and stop are bound in Hyprland's configuration to the shell, which changes the value and shows it. They work with the screen locked.
@@ -1046,6 +1046,16 @@ mpvpaper is in the AUR and not in the official repos, so it comes in through `[k
 The agent is a small model served by Ollama that does not touch the system directly: it calls a daemon with typed tools, and each tool has a permission level. It comes after the base, but the base is already designed with it in mind.
 
 **Built on OpenJarvis.** Asked for on 19 November 2026: Kavat's base is OpenJarvis (<https://github.com/open-jarvis/OpenJarvis>, Apache 2.0), the open-source stack for an agent that runs on your own machine. It is the part that thinks: the talk with the model, the loop over tools, conversations, memory, traces, skills, speech and schedules. `kavatd` stays what acts, and is the only source of tools OpenJarvis is given. How it is used, what of it is left out and the voice are decisions D52 to D55, in the [pending decisions](PENDING.md); the order of the work is in `agent/PLAN.md`. Phase 4 began that day, with phase 3 still open for its last pass by hand.
+
+**What is built** of it, on 19 November 2026; the order of the rest is `agent/PLAN.md`:
+
+- **The brain**, `kavat-agent`: OpenJarvis at one commit, in a folder of its own with its Python, as a service of the session that can write only in its own folder and reach only this machine. Its settings are the system's file with yours, `~/.config/kavat/agent.toml`, over it, setting by setting.
+- **The hands**, `kavatd`, with forty-six typed tools, and `kavatd-mcp`, which gives them to the brain as its only tools. A call that changes the system stops at a question of the desktop's, with the exact command and Allow and Deny; the model does not see it.
+- **Kavat's own agent** over OpenJarvis' loop: of all the tools, the model is shown the few that fit the request, and a call a small model wrote as text is still run.
+- **`kavat ask "..."`** in a terminal, and **the panel** on `Super+Space`: the conversation, each call with its level, the line to type in.
+- **The Agent & voice page** of the settings: the brain's switch, its model, and what it did, each call with its Undo.
+- **`kav` with no terminal** asks for the password through polkit, once for a run, so a tool can install a package; a run that only reads never asks.
+- **Not yet:** the model in the system and the test that chooses it, the skills, the voice, memory, and the rest of the tools.
 
 | Level | What it can do | Confirmation |
 | --- | --- | --- |
