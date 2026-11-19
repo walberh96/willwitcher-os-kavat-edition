@@ -44,8 +44,13 @@ ALIKE = {
     "background": "wallpaper", "install": "packages", "remove": "packages", "uninstall": "packages",
     "app": "packages", "program": "packages", "package": "packages", "update": "packages",
     "gamer": "mode", "coder": "mode", "incognito": "mode", "gaming": "mode", "private": "mode",
-    "remind": "notes", "reminder": "notes", "note": "notes", "todo": "notes", "task": "notes",
+    "remind": "reminder", "note": "notes", "todo": "notes", "task": "notes",
     "window": "windows", "workspace": "workspaces", "desktop": "workspaces",
+    "internet": "network", "vpn": "network", "connection": "network", "connected": "network",
+    "mic": "microphone", "sleep": "suspend", "restart": "reboot", "poweroff": "shutdown",
+    "upgrade": "update", "health": "doctor", "errors": "logs", "journal": "logs", "log": "logs",
+    "cpu": "processes", "ram": "processes", "capture": "screenshot", "preferences": "settings",
+    "wrong": "doctor", "problem": "doctor", "problems": "doctor", "broken": "doctor", "healthy": "doctor",
 }
 
 

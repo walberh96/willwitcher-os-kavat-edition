@@ -61,7 +61,8 @@ design's and does not move.
    small model on the CPU or a stand-in for the engine. *`kavat ask` is written and tried
    against a stand-in; the test is not.*
 6. **The tools grow** from eighteen towards the bench's eighty-five: displays, network,
-   notes, files, containers, git, ports, remote access.
+   notes, files, containers, git, ports, remote access. *Forty-six now: the ones that are
+   one command of a program the system has. What is left needs a small program each.*
 7. **The panel**, `Super+Space`, in Kavat Shell; the Agent & voice page of the settings.
 8. **Skills**: the built-in catalogue, the Skills page, your own.
 9. **The voice**: push to talk, Supertonic, the island with the whiskers.

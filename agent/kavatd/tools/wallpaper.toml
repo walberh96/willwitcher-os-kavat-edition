@@ -19,3 +19,34 @@ type = "string"
 form = "path"
 description = "The image or the video, by its whole path"
 max = 400
+
+[[tool]]
+name = "wallpaper.next"
+description = "Show the next image of the wallpaper library"
+level = "reversible"
+command = ["/usr/bin/kavat-wallpaper", "next"]
+
+[[tool]]
+name = "wallpaper.reset"
+description = "Go back to the theme's own background picture"
+level = "reversible"
+command = ["/usr/bin/kavat-wallpaper", "theme"]
+
+[[tool]]
+name = "wallpaper.video"
+description = "Pause or resume a video background"
+level = "reversible"
+timeout = 10
+command = ["/usr/bin/kavat-wallpaper", "{action}"]
+
+[tool.params.action]
+type = "enum"
+description = "pause or resume"
+values = ["pause", "resume"]
+
+[[tool]]
+name = "wallpaper.palette"
+description = "Make a palette from the background's colours and wear it"
+level = "reversible"
+timeout = 60
+command = ["/usr/bin/kavat-wallpaper", "palette"]

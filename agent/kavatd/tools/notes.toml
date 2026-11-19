@@ -23,3 +23,41 @@ name = "notes.due"
 description = "The tasks and reminders that are overdue, due today or coming"
 level = "read"
 command = ["/usr/bin/kavat-notes", "due"]
+
+[[tool]]
+name = "notes.search"
+description = "Search the notes for some words"
+level = "read"
+command = ["/usr/bin/nb", "search", "{query}", "--no-color"]
+
+[tool.params.query]
+type = "string"
+description = "The words to look for"
+max = 120
+
+[[tool]]
+name = "notes.done"
+description = "Mark a task of the notes as done, or as open again"
+level = "reversible"
+command = ["/usr/bin/kavat-notes", "done", "{note}"]
+
+[tool.params.note]
+type = "string"
+description = "The task: its file, or its title"
+max = 200
+
+[[tool]]
+name = "reminders.set"
+description = "Set a reminder: a note that comes up as a notification at a day and a time"
+level = "reversible"
+command = ["/usr/bin/kavat-notes", "add", "{text}", "{when}"]
+
+[tool.params.text]
+type = "string"
+description = "What to be reminded of"
+max = 300
+
+[tool.params.when]
+type = "string"
+description = "The day and the time, like tomorrow 9:00, friday 17:00 or 2026-12-01 08:30"
+max = 40

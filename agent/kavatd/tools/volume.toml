@@ -32,3 +32,16 @@ type = "boolean"
 description = "true to mute, false to unmute"
 yes = "1"
 no = "0"
+
+[[tool]]
+name = "microphone.mute"
+description = "Mute or unmute the microphone"
+level = "reversible"
+timeout = 10
+command = ["/usr/bin/wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "{muted}"]
+
+[tool.params.muted]
+type = "boolean"
+description = "true to mute, false to unmute"
+yes = "1"
+no = "0"

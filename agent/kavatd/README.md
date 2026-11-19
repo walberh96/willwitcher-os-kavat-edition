@@ -19,10 +19,10 @@ command line. This is what phase 4 builds on. The model is not here: it is behin
 | `kavatd` | `core/main.rs` | The daemon; `kavatd --check` reads the tools and lists them |
 | `kavat-ask` | `core/ask.rs` | The terminal's side: `tools`, `call`, `log`, and free language, which goes to the brain |
 
-The first tools: `packages.search`, `packages.info`, `packages.list`, `packages.install`,
-`packages.remove`, `theme.get`, `theme.set`, `windows.list`, `workspaces.switch`,
-`mode.get`, `mode.set`, `wallpaper.get`, `wallpaper.set`, `volume.get`, `volume.set`,
-`volume.mute`, `notes.add` and `notes.due`. Their names and parameters are those of
+There are forty-six tools, in the areas `packages`, `theme`, `windows`, `workspaces`,
+`mode`, `wallpaper`, `volume`, `microphone`, `notes`, `reminders`, `system`, `ports`,
+`session`, `settings`, `screenshot`, `network`, `wifi`, `bluetooth`, `remote` and
+`display`; `kavat-ask tools` lists them. Their names and parameters are those of
 `agent/bench/tools.json`, the catalogue of the model's test, where both have the tool.
 
 ## The levels
@@ -124,7 +124,16 @@ temporary folder and nothing of the system.
   the password through polkit, with the desktop drawing the question, and does not have
   pacman ask again. That is written and not yet tried in the virtual machine.
 - `packages.list` has no `updates`, which the test's catalogue has: it is another command,
-  `kav update --list`, and a tool is one command.
+  `kav update --list`, and a tool is one command, so it is a tool of its own,
+  `packages.updates`.
+- `session.shutdown` and `session.reboot` ask first, which the catalogue does not have
+  them do: a model that misheard would close everything that is open.
+- `system.processes` orders by `cpu` or `mem`, and always has to be told which; the
+  catalogue's `limit` is not there, the daemon keeps the first of what a tool writes.
+- Not built, because they are not one command with typed arguments: `volume.change` and
+  the brightness, whose amount has a sign; `windows.focus`, `windows.move`,
+  `windows.close` and `apps.open`, which take an app's name into a longer argument; the
+  files, git, the containers, the browser's page, the recordings and the skills.
 - `theme.set` takes `light` and `dark`; `auto`, in the test's catalogue, is another
   setting of `kavat-theme`, `auto.follow`.
 - `volume.set`, `wallpaper.set`, `workspaces.switch` and `notes.add` declare no undo: what

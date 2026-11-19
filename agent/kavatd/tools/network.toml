@@ -1,0 +1,48 @@
+# The connections and remote access, through kavat-network and kavat-remote.
+
+[[tool]]
+name = "network.status"
+description = "The connections: cable, Wi-Fi and the networks in reach, the VPNs, and the Bluetooth devices"
+level = "read"
+timeout = 20
+command = ["/usr/bin/kavat-network"]
+
+[[tool]]
+name = "wifi.set"
+description = "Turn Wi-Fi on or off"
+level = "reversible"
+timeout = 20
+command = ["/usr/bin/kavat-network", "wifi", "{on}"]
+
+[tool.params.on]
+type = "boolean"
+description = "true for on, false for off"
+yes = "on"
+no = "off"
+
+[[tool]]
+name = "bluetooth.set"
+description = "Turn Bluetooth on or off"
+level = "reversible"
+timeout = 20
+command = ["/usr/bin/kavat-network", "bluetooth", "{on}"]
+
+[tool.params.on]
+type = "boolean"
+description = "true for on, false for off"
+yes = "on"
+no = "off"
+
+[[tool]]
+name = "remote.status"
+description = "Whether remote access to this computer is on, and who is connected"
+level = "read"
+timeout = 20
+command = ["/usr/bin/kavat-remote", "status"]
+
+[[tool]]
+name = "remote.off"
+description = "Turn remote access to this computer off: whoever is connected is cut off"
+level = "with-snapshot"
+timeout = 60
+command = ["/usr/bin/kavat-remote", "off"]

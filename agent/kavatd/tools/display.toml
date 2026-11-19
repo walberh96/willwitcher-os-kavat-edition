@@ -1,0 +1,14 @@
+# The displays, through kavat-displays.
+
+[[tool]]
+name = "display.night_light"
+description = "Turn the night light on or off: warmer colours on the screen"
+level = "reversible"
+timeout = 10
+command = ["/usr/bin/kavat-displays", "night", "{on}"]
+
+[tool.params.on]
+type = "boolean"
+description = "true for on, false for off"
+yes = "on"
+no = "off"

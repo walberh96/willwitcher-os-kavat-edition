@@ -506,7 +506,11 @@ fn undo(sure: bool) -> Result<(), String> {
 
 fn command(arguments: &[String]) -> Result<(), String> {
     let paths = Paths::from_environment();
-    match arguments.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+    let words = arguments.iter().map(String::as_str).collect::<Vec<_>>();
+    if matches!(words.as_slice(), ["install" | "remove" | "hold" | "unhold" | "pin" | "undo" | "fix" | "migrate" | "aside", ..] | ["update"] | ["set", _, _, ..] | ["snapshots", _, _, ..]) {
+        system::changes_the_system();
+    }
+    match words.as_slice() {
         ["install", ..] => install(&paths, &arguments[1..]),
         ["remove", ..] => remove(&arguments[1..]),
         ["update"] => update(&paths),

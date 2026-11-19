@@ -54,10 +54,20 @@ pub fn is_root() -> bool {
 /// What polkit runs as root for kav when there is no terminal to ask in.
 pub const AS_ROOT: &str = "/usr/lib/kav/as-root";
 
+/// Whether this run of kav's is one that changes the system: see `as_root`.
+static CHANGES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Says that this run of kav's changes the system, so it may ask for the password on the
+/// desktop when there is no terminal to ask in.
+pub fn changes_the_system() {
+    CHANGES.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// A command that needs root: as it is for root. For anyone else, through sudo in a
 /// terminal, which asks there; and with no terminal, as when Kavat's tools or the settings
 /// call kav, through polkit, whose question the desktop draws. One answer serves the whole
-/// of a run of kav's.
+/// of a run of kav's. A run that only reads never brings that question up: what it cannot
+/// read without a password, it goes without.
 pub fn as_root(program: &str) -> Command {
     if is_root() {
         return Command::new(program);
@@ -68,6 +78,10 @@ pub fn as_root(program: &str) -> Command {
     if no_terminal && *SUDO_ASKS.get_or_init(|| read(Command::new("sudo").args(["-n", "true"])).is_none()) {
         let mut command = Command::new("pkexec");
         command.args([AS_ROOT, program]);
+        if !CHANGES.load(std::sync::atomic::Ordering::Relaxed) {
+            command = Command::new("sudo");
+            command.args(["-n", program]);
+        }
         return command;
     }
     let mut command = Command::new("sudo");

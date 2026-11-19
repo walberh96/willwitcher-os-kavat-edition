@@ -1,0 +1,60 @@
+# The machine itself: what it is and how it is doing, read and never changed.
+
+[[tool]]
+name = "system.status"
+description = "The state of the machine: the system, the processor, the graphics card, memory, disk space and uptime"
+level = "read"
+timeout = 20
+command = ["/usr/bin/fastfetch", "--pipe", "--logo", "none"]
+
+[[tool]]
+name = "system.processes"
+description = "The programs that use the most processor or memory, the heaviest first"
+level = "read"
+timeout = 10
+command = ["/usr/bin/ps", "-eo", "pid,user,%cpu,%mem,comm", "--sort=-%{sort}"]
+
+[tool.params.sort]
+type = "enum"
+description = "What to order them by: cpu for the processor, mem for memory"
+values = ["cpu", "mem"]
+
+[[tool]]
+name = "system.logs"
+description = "Read the last lines of the system's log, the journal: of everything, or of one service"
+level = "read"
+timeout = 20
+command = ["/usr/bin/journalctl", "--no-pager", "--lines", "60", ["--unit", "{unit}"], ["--priority", "{priority}"], ["--since", "{since}"]]
+
+[tool.params.unit]
+type = "string"
+form = "name"
+description = "A service, like NetworkManager or bluetooth"
+max = 80
+optional = true
+
+[tool.params.priority]
+type = "enum"
+description = "Only lines at least this serious: err for errors, warning, or info"
+values = ["err", "warning", "info"]
+optional = true
+
+[tool.params.since]
+type = "string"
+description = "From when, like today, yesterday or 1 hour ago"
+max = 40
+optional = true
+
+[[tool]]
+name = "system.doctor"
+description = "Check the health of the system, as kav doctor does: failed services, disk space, snapshots, what waits to be done"
+level = "read"
+timeout = 60
+command = ["/usr/bin/kav", "doctor"]
+
+[[tool]]
+name = "ports.list"
+description = "The network ports that are listened on, each with its program when it is yours"
+level = "read"
+timeout = 10
+command = ["/usr/bin/ss", "--no-header", "--listening", "--tcp", "--udp", "--numeric", "--processes"]

@@ -1,0 +1,55 @@
+# The session and the machine's power. Locking and suspending lose nothing. Turning the
+# machine off or restarting it closes what is open, so those two ask first; they go
+# through /usr/lib/kavat/leave, which closes Steam before, as the power menu does.
+
+[[tool]]
+name = "session.lock"
+description = "Lock the screen"
+level = "reversible"
+timeout = 10
+command = ["/usr/bin/loginctl", "lock-session"]
+
+[[tool]]
+name = "session.suspend"
+description = "Suspend the computer: it sleeps, and wakes as it was"
+level = "reversible"
+timeout = 20
+command = ["/usr/bin/systemctl", "suspend"]
+
+[[tool]]
+name = "session.shutdown"
+description = "Shut the computer down"
+level = "with-snapshot"
+timeout = 60
+command = ["/usr/lib/kavat/leave", "shutdown"]
+
+[[tool]]
+name = "session.reboot"
+description = "Restart the computer"
+level = "with-snapshot"
+timeout = 60
+command = ["/usr/lib/kavat/leave", "reboot"]
+
+[[tool]]
+name = "settings.open"
+description = "Open the settings panel on one of its pages"
+level = "reversible"
+timeout = 10
+command = ["/usr/bin/kavat-shell", "msg", "panel-open", "kavat/settings:panel", "{page}"]
+
+[tool.params.page]
+type = "enum"
+description = "The page"
+values = ["appearance", "wallpaper", "accessibility", "windows", "bar", "launcher", "notifications", "panels", "dock", "screenshots", "keys", "modes", "displays", "pointer", "sound", "network", "gpu", "terminal", "shell", "editor", "files", "notes", "browser", "projects", "agent", "skills", "packages", "backup", "privacy", "remote", "boot", "login", "language", "kavatshell"]
+
+[[tool]]
+name = "screenshot.take"
+description = "Take a screenshot: of the whole screen, of a window, or of a region the person drags"
+level = "reversible"
+timeout = 10
+command = ["/usr/bin/kavat-shell", "msg", "screenshot-{target}"]
+
+[tool.params.target]
+type = "enum"
+description = "What to capture: fullscreen, window or region"
+values = ["fullscreen", "window", "region"]

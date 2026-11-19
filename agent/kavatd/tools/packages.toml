@@ -70,3 +70,27 @@ type = "string"
 form = "name"
 description = "The package"
 max = 80
+
+[[tool]]
+name = "packages.updates"
+description = "The updates that wait: what kav update would bring"
+level = "read"
+timeout = 120
+command = ["/usr/bin/kav", "update", "--list"]
+
+[[tool]]
+name = "packages.update"
+description = "Update the whole system with kav"
+level = "with-snapshot"
+timeout = 3600
+command = ["/usr/bin/kav", "update"]
+
+[tool.undo]
+say = "kav undo takes the system back to before this update"
+
+[[tool]]
+name = "packages.undo"
+description = "Undo the last change of packages, going back to the snapshot before it. The computer has to be restarted after"
+level = "with-snapshot"
+timeout = 300
+command = ["/usr/bin/kav", "undo", "--yes"]
