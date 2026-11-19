@@ -1,0 +1,15 @@
+#!/bin/bash
+# agent-open: open one of the system's apps, for the agent's tool app.open.
+#
+# usage: /usr/lib/kavat/agent-open browser|terminal|editor|files
+#
+# Hyprland starts the app, as it does for the desktop's own shortcut, so it is a window of
+# the session's like any other and not a child of the daemon's.
+case ${1:-} in
+  browser) run='kavat-browser' ;;
+  terminal) run='kitty' ;;
+  editor) run='kitty nvim' ;;
+  files) run='kitty yazi' ;;
+  *) echo "agent-open: browser, terminal, editor or files" >&2; exit 2 ;;
+esac
+exec hyprctl dispatch "hl.dsp.exec_cmd(\"$run\")"

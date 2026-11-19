@@ -1,0 +1,4 @@
+name = "Update system"
+steps = ["packages.update"]
+phrase = ["update everything", "update the system"]
+pinned = true

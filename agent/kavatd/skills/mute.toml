@@ -1,0 +1,3 @@
+name = "Mute"
+steps = ["volume.mute true"]
+phrase = ["mute", "mute the sound"]

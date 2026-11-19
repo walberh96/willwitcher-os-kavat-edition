@@ -7,6 +7,9 @@
 //! {"op":"call","tool":"theme.set","args":{"mode":"dark"},"client":"kavat-ask"}
 //! {"op":"confirm","token":"…","tool":"…","args":{…},"client":"kavat-ask"}
 //! {"op":"log","n":20}                       the last calls
+//! {"op":"skills"}                           the skills, each with its steps
+//! {"op":"skill","name":"update-system","client":"kavat-ask"}   run one, by its name
+//! {"op":"skill","phrase":"update everything"}                  or by its exact phrase
 //! {"op":"ask","text":"make it dark"}        free language: the model, which is not built
 //! ```
 //!
@@ -14,13 +17,20 @@
 //! the answer has the status `confirm`, the exact command and a token. The client shows
 //! the command to the person and, if they say yes, sends `confirm` with the token and the
 //! same call. A token is for that one call, works once and lasts a minute.
+//!
+//! A skill runs its steps one after another, each as a call of its own in the log, and
+//! stops at the first that fails. When one of its steps would wait for a confirmation the
+//! whole skill does, once, before any of them runs: the answer has every command, and
+//! `confirm` comes back with the token and `skill:<name>` as the tool.
 
 use crate::log::{Log, first_lines, stamp};
 use crate::model;
 use crate::registry::{Arguments, Level, Registry, Tool, Undo};
 use crate::run::{self, LIMIT, Outcome};
+use crate::skills::{self, Skill};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -60,6 +70,13 @@ pub enum Request {
     Log {
         n: Option<usize>,
     },
+    Skills {},
+    Skill {
+        name: Option<String>,
+        phrase: Option<String>,
+        #[serde(default)]
+        client: String,
+    },
     Ask {
         text: String,
         #[serde(default)]
@@ -80,6 +97,9 @@ pub struct Daemon {
     log: Log,
     waiting: Mutex<Vec<Waiting>>,
     token_life: Duration,
+    /// Where the skills are, each folder with whether it is the person's own. They are
+    /// read each time one is asked for, so a skill just written is there.
+    skill_folders: Vec<(PathBuf, bool)>,
 }
 
 fn refused(problem: impl Into<String>) -> Value {
@@ -105,7 +125,13 @@ fn client_name(said: &str) -> String {
 
 impl Daemon {
     pub fn new(registry: Registry, log: Log) -> Daemon {
-        Daemon { registry, log, waiting: Mutex::new(Vec::new()), token_life: TOKEN_LIFE }
+        Daemon { registry, log, waiting: Mutex::new(Vec::new()), token_life: TOKEN_LIFE, skill_folders: Vec::new() }
+    }
+
+    /// With skills: the system's folder first, then the person's own.
+    pub fn with_skills(mut self, folders: Vec<(PathBuf, bool)>) -> Daemon {
+        self.skill_folders = folders;
+        self
     }
 
     /// With another life for the confirmations: a test does not wait a minute.
@@ -134,18 +160,101 @@ impl Daemon {
                 Ok(entries) => json!({ "ok": true, "entries": entries }),
                 Err(problem) => refused(problem),
             },
+            Request::Skills {} => {
+                let (skills, problems) = skills::load(&self.skill_folders, &self.registry);
+                let skills: Vec<Value> = skills.iter().map(|skill| skill.describe(&self.registry)).collect();
+                json!({ "ok": true, "skills": skills, "problems": problems })
+            }
+            Request::Skill { name, phrase, client } => self.skill(name.as_deref(), phrase.as_deref(), &client_name(&client)),
             Request::Ask { text, client } => self.ask(&text, &client_name(&client)),
+        }
+    }
+
+    /// A token for a call that waits, kept with what it is for.
+    fn held(&self, tool: String, arguments: Arguments) -> Result<String, String> {
+        let token = token()?;
+        let mut waiting = self.waiting.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        waiting.retain(|call| call.since.elapsed() < self.token_life);
+        if waiting.len() >= WAITING {
+            waiting.remove(0);
+        }
+        waiting.push(Waiting { token: token.clone(), tool, arguments, since: Instant::now() });
+        Ok(token)
+    }
+
+    /// A skill, by its name or by a phrase of its own said word for word. It runs at
+    /// once, or waits for one yes when a step of it would.
+    fn skill(&self, name: Option<&str>, phrase: Option<&str>, client: &str) -> Value {
+        let (skills, _) = skills::load(&self.skill_folders, &self.registry);
+        let found = match (name, phrase) {
+            (Some(name), _) => skills.iter().find(|skill| skill.id == name),
+            (None, Some(phrase)) => {
+                let said = skills::plain(phrase);
+                skills.iter().find(|skill| skill.phrases.iter().any(|phrase| skills::plain(phrase) == said))
+            }
+            (None, None) => None,
+        };
+        let Some(skill) = found else {
+            return json!({ "ok": false, "status": "no skill", "error": "there is no skill called that" });
+        };
+        if !skill.level.asks() {
+            return self.run_skill(skill, client, false);
+        }
+        let token = match self.held(format!("skill:{}", skill.id), skill.print()) {
+            Ok(token) => token,
+            Err(problem) => return refused(problem),
+        };
+        let described = skill.describe(&self.registry);
+        let commands: Vec<&Value> = described["steps"].as_array().into_iter().flatten().map(|step| &step["command"]).collect();
+        json!({
+            "ok": true, "status": "confirm", "skill": skill.id, "name": skill.name, "tool": format!("skill:{}", skill.id), "level": skill.level.word(),
+            "commands": commands, "why": "it changes the system", "token": token, "expires_in": self.token_life.as_secs(),
+        })
+    }
+
+    /// The steps of a skill, one after another, until one fails.
+    fn run_skill(&self, skill: &Skill, client: &str, confirmed: bool) -> Value {
+        let mut steps = Vec::new();
+        let mut stopped_at = Value::Null;
+        let mut exit = 0;
+        for step in &skill.steps {
+            let answer = match self.registry.get(&step.tool) {
+                // each step asks only when its own level does: the yes was for the whole skill
+                Ok(tool) => self.run(tool, &step.arguments, client, confirmed && tool.level.asks(), Some(&skill.id)),
+                Err(problem) => refused(problem),
+            };
+            let failed = answer["ok"] != true || answer["exit"] != 0;
+            if failed {
+                stopped_at = step.tool.as_str().into();
+                exit = answer["exit"].as_i64().filter(|exit| *exit != 0).unwrap_or(1);
+            }
+            steps.push(answer);
+            if failed {
+                break;
+            }
+        }
+        json!({
+            "ok": true, "status": "ran", "skill": skill.id, "name": skill.name, "level": skill.level.word(), "confirmed": confirmed,
+            "steps": steps, "exit": exit, "stopped_at": stopped_at,
+        })
+    }
+
+    fn confirm_skill(&self, call: Waiting, tool: &str, client: &str) -> Value {
+        let (skills, _) = skills::load(&self.skill_folders, &self.registry);
+        match skills.iter().find(|skill| format!("skill:{}", skill.id) == tool) {
+            Some(skill) if call.tool == tool && call.arguments == skill.print() => self.run_skill(skill, client, true),
+            _ => refused("that confirmation is for another skill, or the skill changed: ask for it again"),
         }
     }
 
     /// Free language. An exact phrase of a skill first, then the model; whatever either
     /// chooses is a call like any other, with the same checks and the same gate.
     fn ask(&self, text: &str, client: &str) -> Value {
-        let chosen = match model::skill_for(text) {
-            Some(chosen) => Ok(chosen),
-            None => model::choose(text, &model::retrieve(&self.registry, text)),
-        };
-        match chosen {
+        let launched = self.skill(None, Some(text), client);
+        if launched["status"] != "no skill" {
+            return launched;
+        }
+        match model::choose(text, &model::retrieve(&self.registry, text)) {
             Ok(chosen) => self.call(&chosen.tool, &chosen.arguments, client, false),
             Err(problem) => refused(problem),
         }
@@ -161,18 +270,12 @@ impl Daemon {
             return self.privileged(tool, &arguments, client);
         }
         if !tool.level.asks() && !from_reading {
-            return self.run(tool, &arguments, client, false);
+            return self.run(tool, &arguments, client, false, None);
         }
-        let token = match token() {
+        let token = match self.held(tool.name.clone(), arguments.clone()) {
             Ok(token) => token,
             Err(problem) => return refused(problem),
         };
-        let mut waiting = self.waiting.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-        waiting.retain(|call| call.since.elapsed() < self.token_life);
-        if waiting.len() >= WAITING {
-            waiting.remove(0);
-        }
-        waiting.push(Waiting { token: token.clone(), tool: tool.name.clone(), arguments: arguments.clone(), since: Instant::now() });
         let why = match tool.level.asks() {
             // STUB, the snapshot. kav takes one itself before it changes the packages, and
             // the only tools at this level today are kav's. Next: for a tool at this level
@@ -220,9 +323,12 @@ impl Daemon {
         if call.since.elapsed() >= self.token_life {
             return refused("that confirmation waited too long: ask for the call again");
         }
+        if name.starts_with("skill:") {
+            return self.confirm_skill(call, name, client);
+        }
         let checked = self.registry.get(name).and_then(|tool| Ok((tool, tool.check(given)?)));
         match checked {
-            Ok((tool, arguments)) if tool.name == call.tool && arguments == call.arguments && tool.level != Level::Privileged => self.run(tool, &arguments, client, true),
+            Ok((tool, arguments)) if tool.name == call.tool && arguments == call.arguments && tool.level != Level::Privileged => self.run(tool, &arguments, client, true, None),
             _ => refused("that confirmation is for another call: ask for this one again"),
         }
     }
@@ -265,11 +371,15 @@ impl Daemon {
         }
     }
 
-    fn run(&self, tool: &Tool, arguments: &Arguments, client: &str, confirmed: bool) -> Value {
+    fn run(&self, tool: &Tool, arguments: &Arguments, client: &str, confirmed: bool, skill: Option<&str>) -> Value {
         if let Err(problem) = self.log.ready() {
             return refused(format!("{} was not run, because it could not be written down: {problem}", tool.name));
         }
         let mut entry = self.entry(tool, arguments, client, confirmed);
+        if let Some(skill) = skill {
+            // the skill this call was a step of
+            entry["skill"] = skill.into();
+        }
         let undo = self.undo(tool, arguments);
         let Outcome { exit, timed_out, stdout, stderr, truncated, problem } = run::run(&tool.command(arguments), tool.timeout, LIMIT);
         let result = match (&problem, timed_out) {
@@ -387,6 +497,68 @@ pub(crate) mod tests {
 
     fn logged(daemon: &Daemon) -> Vec<Value> {
         daemon.log.last(100).unwrap()
+    }
+
+    /// A daemon with two skills: one that only says, one with a step that waits.
+    fn daemon_with_skills(folder: &Path) -> Daemon {
+        let skills = folder.join("skills");
+        std::fs::create_dir_all(&skills).unwrap();
+        std::fs::write(skills.join("greet.toml"), "name = \"Greet\"\nsteps = [\"test.say hello\", \"test.say there\"]\nphrase = \"say hello\"").unwrap();
+        std::fs::write(skills.join("build.toml"), "name = \"Build\"\nsteps = [\"test.say first\", \"test.make 3\"]").unwrap();
+        std::fs::write(skills.join("stops.toml"), "name = \"Stops\"\nsteps = [\"test.set\", \"test.say never\"]").unwrap();
+        daemon(folder).with_skills(vec![(skills, false)])
+    }
+
+    #[test]
+    fn a_skill_runs_its_steps_by_name_or_by_its_phrase() {
+        let folder = Folder::new("skill-run");
+        let daemon = daemon_with_skills(&folder.0);
+        let listed = ask(&daemon, json!({ "op": "skills" }));
+        assert_eq!(listed["skills"].as_array().unwrap().len(), 3);
+        assert_eq!(listed["skills"][0]["level"], "with-snapshot");
+        let answer = ask(&daemon, json!({ "op": "skill", "phrase": "Say, hello!", "client": "test" }));
+        assert_eq!((&answer["status"], &answer["exit"], &answer["steps"][1]["output"]["stdout"]), (&json!("ran"), &json!(0), &json!("there")));
+        // each step is a call of its own in the log, marked with the skill
+        let log = logged(&daemon);
+        assert_eq!((log.len(), &log[1]["skill"], &log[1]["tool"]), (2, &json!("greet"), &json!("test.say")));
+        assert_eq!(ask(&daemon, json!({ "op": "skill", "name": "greet" }))["status"], "ran");
+        assert_eq!(ask(&daemon, json!({ "op": "skill", "phrase": "say hello to them" }))["status"], "no skill");
+        assert_eq!(ask(&daemon, json!({ "op": "skill", "name": "none" }))["status"], "no skill");
+    }
+
+    #[test]
+    fn a_skill_with_a_step_that_waits_asks_once_for_all_of_it() {
+        let folder = Folder::new("skill-confirm");
+        let daemon = daemon_with_skills(&folder.0);
+        let held = ask(&daemon, json!({ "op": "skill", "name": "build" }));
+        assert_eq!((&held["status"], held["commands"].as_array().unwrap().len()), (&json!("confirm"), 2));
+        // nothing ran, not the step that only says either
+        assert!(logged(&daemon).is_empty() && !folder.0.join("made3").exists());
+        let token = held["token"].as_str().unwrap();
+        // the token is the skill's, not a tool's
+        assert_eq!(ask(&daemon, json!({ "op": "confirm", "token": token, "tool": "test.make", "args": { "number": 3 } }))["ok"], false);
+        let held = ask(&daemon, json!({ "op": "skill", "name": "build" }));
+        // a skill that changed since the question is asked about again
+        std::fs::write(folder.0.join("skills/build.toml"), "name = \"Build\"\nsteps = [\"test.make 4\"]").unwrap();
+        assert_eq!(ask(&daemon, json!({ "op": "confirm", "token": held["token"], "tool": "skill:build" }))["ok"], false);
+        assert!(!folder.0.join("made4").exists());
+        let held = ask(&daemon, json!({ "op": "skill", "name": "build" }));
+        let answer = ask(&daemon, json!({ "op": "confirm", "token": held["token"], "tool": "skill:build" }));
+        assert_eq!((&answer["status"], &answer["exit"], &answer["confirmed"]), (&json!("ran"), &json!(0), &json!(true)));
+        assert!(folder.0.join("made4").exists());
+        assert_eq!(logged(&daemon)[0]["confirmed"], true);
+    }
+
+    #[test]
+    fn a_skill_stops_at_the_step_that_fails() {
+        let folder = Folder::new("skill-stops");
+        let daemon = daemon_with_skills(&folder.0);
+        // cp to a path inside a folder that is not there fails
+        std::fs::remove_dir_all(folder.0.join("state-home")).ok();
+        let daemon = Daemon::new(Registry::parse(&tools(&folder.0.join("absent"))).unwrap(), Log::at(folder.0.join("log.jsonl"))).with_skills(daemon.skill_folders);
+        let answer = ask(&daemon, json!({ "op": "skill", "name": "stops" }));
+        assert_eq!((&answer["stopped_at"], answer["steps"].as_array().unwrap().len()), (&json!("test.set"), 1));
+        assert_ne!(answer["exit"], 0);
     }
 
     #[test]

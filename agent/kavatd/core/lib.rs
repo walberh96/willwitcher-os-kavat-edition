@@ -6,7 +6,8 @@
 //! timeout and written to the log.
 //!
 //! This is the skeleton of phase 4: the registry, the gate, the log and the socket are
-//! here; the model, the search model and the skills are marked stubs in `model.rs`.
+//! here, and the skills in `skills.rs`; the model and the search model are marked stubs
+//! in `model.rs`, and are OpenJarvis' part, in `packages/kavat-agent/`.
 
 pub mod daemon;
 pub mod log;
@@ -15,3 +16,4 @@ pub mod model;
 pub mod registry;
 pub mod run;
 pub mod serve;
+pub mod skills;

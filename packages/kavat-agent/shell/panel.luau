@@ -1,5 +1,8 @@
--- Kavat's panel: what you ask, the tools it called, each with its level, and what it
--- answered. Super+Space opens it with the line ready to type in.
+-- Kavat's panel: the skills, what you ask, the tools it called, each with its level, and
+-- what it answered. Super+Space opens it with the line ready to type in.
+--
+-- A skill is a button: pressing it runs its steps through the daemon, without the model,
+-- so it answers at once and works with the brain stopped.
 --
 -- The panel decides nothing and runs nothing by itself: a request goes to `kavat-ask`,
 -- which hands it to Kavat's brain, and what comes back is drawn. A call that changes the
@@ -18,6 +21,8 @@ local draft = ""
 -- the question that waits for a yes or a no: { tool, why, command }
 local question = nil
 local open = false
+-- the skills pinned here, as `kavat-ask skills --json` gives them
+local skills = {}
 
 -- how a level is written beside a call, and its colour
 local LEVELS = {
@@ -67,9 +72,27 @@ local function start()
   end)
 end
 
-local function ask(text)
-  text = trim(text)
-  if text == "" or busy then
+local function read_skills()
+  noctalia.runAsync({ "kavat-ask", "skills", "--json" }, function(result)
+    local all = noctalia.json.decode(result.stdout or "")
+    skills = {}
+    for _, skill in ipairs(type(all) == "table" and all or {}) do
+      if skill.pinned then
+        skills[#skills + 1] = skill
+      end
+    end
+    render()
+  end)
+end
+
+-- between single quotes for the shell, whatever it has inside
+local function quoted(text)
+  return "'" .. text:gsub("'", "'\\''") .. "'"
+end
+
+-- what you asked for, shown, and sent as arguments of `kavat-ask --json`
+local function send(text, arguments)
+  if busy then
     return
   end
   said[#said + 1] = { who = "you", text = text }
@@ -77,12 +100,10 @@ local function ask(text)
   asked = asked + 1
   draft = ""
   render()
-  -- A request can take as long as the model, or as you with a question on the desktop: it
-  -- is run as a stream, which has no time limit, and answers with one line. The text goes
-  -- to the shell between single quotes, whatever it has inside.
-  local quoted = "'" .. text:gsub("'", "'\\''") .. "'"
+  -- A request can take as long as the model, or as you with a question to answer: it is
+  -- run as a stream, which has no time limit, and answers with one line.
   local answered = false
-  noctalia.runStream("kavat-ask --json " .. quoted .. " || echo", function(line)
+  noctalia.runStream("kavat-ask --json " .. arguments .. " || echo", function(line)
     if answered then
       return
     end
@@ -114,6 +135,51 @@ local function ask(text)
     end
     render()
   end)
+end
+
+local function ask(text)
+  text = trim(text)
+  if text ~= "" then
+    send(text, quoted(text))
+  end
+end
+
+-- what is under a skill's name on its button: its key, its phrase, or what it asks
+local function under(skill)
+  if type(skill.key) == "string" and skill.key ~= "" then
+    return skill.key
+  elseif skill.level == "with-snapshot" then
+    return "asks first"
+  elseif type(skill.phrases) == "table" and skill.phrases[1] then
+    return "“" .. skill.phrases[1] .. "”"
+  end
+  return tostring(skill.level or "")
+end
+
+local function skill_button(skill)
+  return ui.column({ key = "skill-" .. skill.id, gap = 1, paddingH = 10, paddingV = 7, radius = 8, fill = "surface_container", border = "outline_variant", borderWidth = 1,
+    flexGrow = 1, width = 0, onClick = function() send(skill.name, "--skill " .. quoted(skill.id)) end }, {
+    ui.label({ text = skill.name, fontSize = 13, fontWeight = "bold" }),
+    ui.label({ text = (skill.own and "yours · " or "") .. under(skill), fontSize = 11, color = "on_surface_variant" }),
+  })
+end
+
+-- the pinned skills, three to a row
+local function skills_part()
+  local rows = {
+    ui.row({ align = "center", gap = 10 }, {
+      ui.label({ text = "SKILLS", fontSize = 11, fontWeight = "bold", color = "on_surface_variant" }),
+      ui.label({ text = "click, say or type · a click needs no model", fontSize = 11, color = "on_surface_variant" }),
+    }),
+  }
+  for first = 1, #skills, 3 do
+    local row = {}
+    for at = first, first + 2 do
+      row[#row + 1] = skills[at] and skill_button(skills[at]) or ui.box({ key = "skill-none-" .. at, flexGrow = 1, width = 0 })
+    end
+    rows[#rows + 1] = ui.row({ key = "skills-" .. first, gap = 8 }, row)
+  end
+  return ui.column({ key = "skills", gap = 8, paddingH = 20, paddingV = 12 }, rows)
 end
 
 local function reply(word)
@@ -179,7 +245,7 @@ function render()
   if #said == 0 then
     talk[#talk + 1] = ui.column({ key = "empty", gap = 6, padding = 8 }, {
       ui.label({ text = up and "Ask in your own words, in English." or "Kavat's brain is not running.", color = "on_surface_variant" }),
-      ui.label({ text = up and "It can only call the system's typed tools. What changes the system is asked of you first, on the desktop."
+      ui.label({ text = up and "It can only call the system's typed tools. What changes the system is asked of you first."
         or "It runs on this machine, with a model served by Ollama, and nothing you say leaves it.",
         color = "on_surface_variant", fontSize = 12, maxWidth = 620 }),
     })
@@ -204,13 +270,19 @@ function render()
     ui.label({ text = "Super  Space", fontFamily = "JetBrains Mono", fontSize = 11, color = "on_surface_variant" }),
   })
 
-  panel.render(ui.column({ gap = 0, flexGrow = 1 }, {
-    head,
-    ui.box({ height = 1, fill = "outline_variant" }),
+  local parts = { head, ui.box({ height = 1, fill = "outline_variant" }) }
+  if #skills > 0 then
+    parts[#parts + 1] = skills_part()
+    parts[#parts + 1] = ui.box({ height = 1, fill = "outline_variant" })
+  end
+  for _, part in ipairs({
     ui.scroll({ key = "talk", flexGrow = 1, gap = 12, padding = 20, stickToBottom = true }, talk),
     ui.box({ height = 1, fill = "outline_variant" }),
     line,
-  }))
+  }) do
+    parts[#parts + 1] = part
+  end
+  panel.render(ui.column({ gap = 0, flexGrow = 1 }, parts))
 end
 
 function onOpen()
@@ -222,6 +294,7 @@ function onOpen()
   end
   render()
   read_state()
+  read_skills()
 end
 
 function onClose()

@@ -10,6 +10,7 @@ use serde_json::{Map, Value, json};
 use std::io::{BufRead, IsTerminal, Read, Write};
 use std::net::TcpStream;
 use std::os::unix::net::UnixStream;
+use std::process::{Command, Stdio};
 
 const USAGE: &str = "\
 usage: kavat-ask tools [words]            the tools, or the ones that fit some words
@@ -19,6 +20,9 @@ usage: kavat-ask tools [words]            the tools, or the ones that fit some w
        kavat-ask log --json [number]      the same, for a program
        kavat-ask \"<what you want>\"        in your own words: Kavat answers, and does it
        kavat-ask --json \"<what you want>\" the same, for a program: the answer and the calls it made
+       kavat-ask skills [--json]          the skills: what runs with one click or one phrase
+       kavat-ask skill <name>             run one; what you say word for word as a skill's
+                                          phrase runs it too, without the model
        kavat-ask status                   whether Kavat is listening, and the model it has
        kavat-ask answer allow|deny        answer the question Kavat is waiting on; `seen` says
                                           it is being shown here, `later` that it no longer is";
@@ -260,13 +264,92 @@ fn status() -> i32 {
     if up { 0 } else { 1 }
 }
 
+/// The skills, as the daemon has them now.
+fn skills(stream: &mut UnixStream, for_a_program: bool) -> Result<(), String> {
+    let answer = accepted(serve::ask(stream, &json!({ "op": "skills" }))?)?;
+    if for_a_program {
+        println!("{}", answer["skills"]);
+        return Ok(());
+    }
+    for skill in answer["skills"].as_array().into_iter().flatten() {
+        let said: Vec<String> = skill["phrases"].as_array().into_iter().flatten().map(|phrase| format!("\"{}\"", text(phrase))).collect();
+        let key = if text(&skill["key"]).is_empty() { String::new() } else { format!("  {}", text(&skill["key"])) };
+        println!("{}  {}  ({}{}){key}  {}", text(&skill["id"]), text(&skill["name"]), text(&skill["level"]), if skill["own"] == true { ", yours" } else { "" }, said.join(" "));
+        for step in skill["steps"].as_array().into_iter().flatten() {
+            println!("    {}", shown(&step["command"]));
+        }
+    }
+    for problem in answer["problems"].as_array().into_iter().flatten() {
+        eprintln!("kavat-ask: {}", text(problem));
+    }
+    Ok(())
+}
+
+/// Whether the person agrees to a skill that waits: asked at the terminal when there is
+/// one, and otherwise by the system's question, where they are.
+fn person_agrees(held: &Value) -> bool {
+    let commands: Vec<String> = held["commands"].as_array().into_iter().flatten().map(shown).collect();
+    if std::io::stdin().is_terminal() && std::io::stderr().is_terminal() {
+        eprint!("{} would run:\n\n    {}\n\nIt waits for you because {}.\nRun it? [y/N] ", text(&held["name"]), commands.join("\n    "), text(&held["why"]));
+        let _ = std::io::stderr().flush();
+        let mut said = String::new();
+        let _ = std::io::stdin().lock().read_line(&mut said);
+        return matches!(said.trim(), "y" | "Y" | "yes");
+    }
+    let program = std::env::var("KAVATD_ASK_PERSON").unwrap_or_else(|_| "/usr/lib/kavat/agent-confirm".to_string());
+    let asked = Command::new(program).arg(text(&held["name"])).arg(text(&held["why"])).arg("--written").arg(commands.join(" && ")).stdin(Stdio::null()).stdout(Stdio::null()).status();
+    asked.map(|status| status.success()).unwrap_or(false)
+}
+
+/// A skill, launched by its name or by a phrase: what it wrote, or where it stopped.
+/// None when there is no such skill, or no daemon to ask.
+fn launched(by: Value) -> Option<Result<String, String>> {
+    let mut stream = UnixStream::connect(serve::socket_path().ok()?).ok()?;
+    let mut request = by;
+    request["op"] = "skill".into();
+    request["client"] = CLIENT.into();
+    let answer = serve::ask(&mut stream, &request).ok()?;
+    if answer["status"] == "no skill" {
+        return None;
+    }
+    let ended = |stream: &mut UnixStream, answer: Value| -> Result<String, String> {
+        let mut answer = accepted(answer)?;
+        let name = text(&answer["name"]).to_string();
+        if answer["status"] == "confirm" {
+            if !person_agrees(&answer) {
+                return Err(format!("{name} was not run: you said no"));
+            }
+            let confirm = json!({ "op": "confirm", "token": answer["token"], "tool": answer["tool"], "client": CLIENT });
+            answer = accepted(serve::ask(stream, &confirm)?)?;
+        }
+        let steps = answer["steps"].as_array().cloned().unwrap_or_default();
+        if answer["exit"] != 0 {
+            let last = steps.last().cloned().unwrap_or(Value::Null);
+            let why = [text(&last["output"]["stderr"]), text(&last["output"]["stdout"]), text(&last["error"])].into_iter().find(|said| !said.trim().is_empty()).unwrap_or("it failed").trim().to_string();
+            return Err(format!("{name} stopped at {}: {why}", text(&answer["stopped_at"])));
+        }
+        let wrote: Vec<&str> = steps.iter().map(|step| text(&step["output"]["stdout"]).trim()).filter(|wrote| !wrote.is_empty()).collect();
+        Ok(if wrote.is_empty() { format!("{name}: done.") } else { wrote.join("\n") })
+    };
+    Some(ended(&mut stream, answer))
+}
+
+/// What is said in the person's own words: a skill's phrase, word for word, runs the
+/// skill, without the model; anything else goes to the brain.
+fn answered(request: &str) -> Result<String, String> {
+    match launched(json!({ "phrase": request })) {
+        Some(ended) => ended,
+        None => asked(request),
+    }
+}
+
 /// For a program: the answer, or what went wrong, and the calls the daemon ran meanwhile,
 /// each with its tool, its arguments, its level and how it ended.
-fn say_for_a_program(request: &str) -> i32 {
+fn say_for_a_program(answered: &dyn Fn() -> Result<String, String>) -> i32 {
     let before = logged(1).pop();
     // a question that comes up meanwhile is a line of its own, for the program to show
     watch_questions(|question| println!("{}", json!({ "asks": question })), || println!("{}", json!({ "asks": false })));
-    let (answer, problem) = match asked(request) {
+    let (answer, problem) = match answered() {
         Ok(answer) => (answer, Value::Null),
         Err(problem) => (String::new(), problem.into()),
     };
@@ -297,7 +380,7 @@ fn say(request: &str) -> Result<i32, String> {
         };
         watch_questions(here, || ());
     }
-    println!("{}", asked(request)?);
+    println!("{}", answered(request)?);
     Ok(0)
 }
 
@@ -335,10 +418,19 @@ fn run(arguments: &[String]) -> Result<i32, String> {
     if let ["answer", word] = words.as_slice() {
         return answer(word);
     }
-    if words[0] == "--json" {
-        return Ok(say_for_a_program(&arguments[1..].join(" ")));
+    if let ["--json", "--skill", name] = words.as_slice() {
+        let by_name = || launched(json!({ "name": name })).unwrap_or(Err(format!("there is no skill called {name}")));
+        return Ok(say_for_a_program(&by_name));
     }
-    if !matches!(words[0], "tools" | "call" | "log") {
+    if words[0] == "--json" {
+        let request = arguments[1..].join(" ");
+        return Ok(say_for_a_program(&|| answered(&request)));
+    }
+    if let ["skill", name] = words.as_slice() {
+        println!("{}", launched(json!({ "name": name })).unwrap_or(Err(format!("there is no skill called {name}: kavat-ask skills lists them")))?);
+        return Ok(0);
+    }
+    if !matches!(words[0], "tools" | "call" | "log" | "skills") {
         return say(&arguments.join(" "));
     }
     let path = serve::socket_path()?;
@@ -346,6 +438,8 @@ fn run(arguments: &[String]) -> Result<i32, String> {
     match words.as_slice() {
         ["tools", ..] => tools(&mut stream, &arguments[1..]).map(|()| 0),
         ["call", ..] => call(&mut stream, &arguments[1..]),
+        ["skills"] => skills(&mut stream, false).map(|()| 0),
+        ["skills", "--json"] => skills(&mut stream, true).map(|()| 0),
         ["log", "--json"] | ["log", "--json", _] => {
             let count = arguments.get(2).and_then(|count| count.parse().ok()).unwrap_or(20);
             println!("{}", Value::Array(logged(count)));

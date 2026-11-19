@@ -1,0 +1,4 @@
+name = "Light theme"
+steps = ["theme.set mode=light"]
+phrase = ["light mode", "day mode", "light theme"]
+pinned = true

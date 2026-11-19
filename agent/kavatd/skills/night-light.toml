@@ -1,0 +1,3 @@
+name = "Night light"
+steps = ["display.night_light true"]
+phrase = ["night light", "night light on"]

@@ -1,0 +1,4 @@
+name = "What is due"
+steps = ["notes.due"]
+phrase = ["what is due", "what do i have to do"]
+pinned = true

@@ -1,0 +1,4 @@
+name = "Open editor"
+steps = ["app.open editor"]
+phrase = ["open the editor", "open editor"]
+pinned = true

@@ -1,0 +1,4 @@
+name = "Gamer mode"
+steps = ["mode.set gamer"]
+phrase = ["gamer mode"]
+pinned = true

@@ -61,7 +61,7 @@ design's and does not move.
    small model on the CPU or a stand-in for the engine. *Built: the test has a stand-in for
    the model and passes.*
 6. **The tools grow** from eighteen towards the bench's eighty-five: displays, network,
-   notes, files, containers, git, ports, remote access. *Forty-six now: the ones that are
+   notes, files, containers, git, ports, remote access. *Forty-seven now: the ones that are
    one command of a program the system has. What is left needs a small program each.*
 7. **The panel**, `Super+Space`, in Kavat Shell; the Agent & voice page of the settings.
    *The panel is built: the conversation, each call with its level, and the line to type
@@ -70,7 +70,13 @@ design's and does not move.
    drawn inside the panel, or asked in the terminal, and is a notification only when
    neither is open. Not yet: the skills over the panel, the answer coming word by word,
    and on the page the voice, the permissions and the memory.*
-8. **Skills**: the built-in catalogue, the Skills page, your own.
+8. **Skills**: the built-in catalogue, the Skills page, your own. *Built: a skill is a
+   file with a name, steps that are calls of `kavatd`'s tools, and a phrase; the daemon
+   runs the steps, at the highest level among them, with one question for the whole skill;
+   twenty come with the system, yours are in `~/.config/kavat/skills/`; the panel has a
+   button for each pinned one, and a phrase typed word for word runs its skill without
+   the model. Not yet: the Skills page, making one from the panel, a skill's own key, its
+   packages through `kav`, its triggers, and a skill as one tool the model can choose.*
 9. **The voice**: push to talk, Supertonic, the island with the whiskers.
 10. **Memory, the activity log on the page, alerts.**
 

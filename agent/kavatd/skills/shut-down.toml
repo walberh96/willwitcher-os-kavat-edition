@@ -1,0 +1,3 @@
+name = "Shut down"
+steps = ["session.shutdown"]
+phrase = ["shut down", "turn the computer off"]

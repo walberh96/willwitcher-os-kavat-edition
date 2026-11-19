@@ -2,6 +2,7 @@
 # agent-confirm: ask the person whether a call of the agent's that changes the system may run.
 #
 # usage: /usr/lib/kavat/agent-confirm <tool> <why> <command> [argument ...]
+#        /usr/lib/kavat/agent-confirm <skill> <why> --written "<its commands, as they read>"
 #
 # kavatd-mcp runs this when the daemon holds a call for a confirmation. The question names
 # the exact command and is left in the session's own folder, kavat-question, where whoever
@@ -14,8 +15,13 @@
 set -u
 tool=${1:-}; why=${2:-}; shift 2 2> /dev/null || exit 2
 [[ -n $tool && $# -gt 0 ]] || exit 2
-command=$(printf '%q ' "$@")
-command=${command% }
+if [[ $1 == --written && $# -eq 2 ]]; then
+  # a skill's steps, already written one after another
+  command=$2
+else
+  command=$(printf '%q ' "$@")
+  command=${command% }
+fi
 
 folder=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/kavat-question
 rm -rf "$folder"

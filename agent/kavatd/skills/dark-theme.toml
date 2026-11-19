@@ -1,0 +1,4 @@
+name = "Dark theme"
+steps = ["theme.set mode=dark"]
+phrase = ["dark mode", "night mode", "dark theme"]
+pinned = true

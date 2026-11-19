@@ -1,0 +1,4 @@
+name = "Open terminal"
+steps = ["app.open terminal"]
+phrase = ["open a terminal", "open terminal"]
+key = "Super+Enter"

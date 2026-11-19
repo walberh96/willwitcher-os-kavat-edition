@@ -1,0 +1,5 @@
+name = "Open browser"
+steps = ["app.open browser"]
+phrase = ["open the browser", "open browser"]
+key = "Super+B"
+pinned = true

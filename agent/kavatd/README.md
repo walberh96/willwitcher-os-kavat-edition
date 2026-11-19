@@ -15,11 +15,17 @@ command line. This is what phase 4 builds on. The model is not here: it is behin
 | The gate and the log's line | `core/daemon.rs` | The requests, the confirmation in two steps, the undo, the refusal of what is privileged |
 | The log | `core/log.rs` | `~/.local/state/kavat/agent/log.jsonl`, one line of JSON for each call |
 | The socket | `core/serve.rs` | `$XDG_RUNTIME_DIR/kavatd.sock`, mode 600, a request and an answer to a line |
-| The stubs | `core/model.rs` | Where the search model, the skills' phrases and the language model go |
-| `kavatd` | `core/main.rs` | The daemon; `kavatd --check` reads the tools and lists them |
-| `kavat-ask` | `core/ask.rs` | The terminal's side: `tools`, `call`, `log`, and free language, which goes to the brain |
+| The skills | `core/skills.rs`, `skills/*.toml` | Actions already defined: a name, steps that are calls of tools, a phrase. The format is in the header of `skills.rs`; the system's are installed in `/usr/share/kavat/agent/skills/`, and yours are in `~/.config/kavat/skills/` |
+| The stubs | `core/model.rs` | Where the search model and the language model went before the brain was OpenJarvis |
+| `kavatd` | `core/main.rs` | The daemon; `kavatd --check` reads the tools and the skills and lists them |
+| `kavat-ask` | `core/ask.rs` | The terminal's side: `tools`, `call`, `log`, `skills`, `skill`, and free language: a skill's phrase, word for word, runs the skill, and anything else goes to the brain |
 
-There are forty-six tools, in the areas `packages`, `theme`, `windows`, `workspaces`,
+A skill's steps run one after another, each through the gate and into the log as a call of
+its own, and stop at the first that fails. Its level is the highest of its steps': when one
+of them would wait for a yes, the whole skill waits, once, before any step runs, and the
+question shows every command. Pressing a skill, or saying its phrase, does not use the model.
+
+There are forty-seven tools, in the areas `app`, `packages`, `theme`, `windows`, `workspaces`,
 `mode`, `wallpaper`, `volume`, `microphone`, `notes`, `reminders`, `system`, `ports`,
 `session`, `settings`, `screenshot`, `network`, `wifi`, `bluetooth`, `remote` and
 `display`; `kavat-ask tools` lists them. Their names and parameters are those of

@@ -1,0 +1,4 @@
+name = "Next wallpaper"
+steps = ["wallpaper.next"]
+phrase = ["next wallpaper"]
+pinned = true

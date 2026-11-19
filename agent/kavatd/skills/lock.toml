@@ -1,0 +1,3 @@
+name = "Lock the screen"
+steps = ["session.lock"]
+phrase = ["lock the screen", "lock"]

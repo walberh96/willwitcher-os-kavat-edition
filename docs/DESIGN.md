@@ -1050,12 +1050,13 @@ The agent is a small model served by Ollama that does not touch the system direc
 **What is built** of it, on 19 November 2026; the order of the rest is `agent/PLAN.md`:
 
 - **The brain**, `kavat-agent`: OpenJarvis at one commit, in a folder of its own with its Python, as a service of the session that can write only in its own folder and reach only this machine. Its settings are the system's file with yours, `~/.config/kavat/agent.toml`, over it, setting by setting.
-- **The hands**, `kavatd`, with forty-six typed tools, and `kavatd-mcp`, which gives them to the brain as its only tools. A call that changes the system stops at a question of the system's, with the exact command and Allow and Deny, which is shown where you are speaking to Kavat: a card in the panel, a `[y/N]` in the terminal, and a notification of the desktop when neither is there. The model does not see it and has no way to answer it.
+- **The hands**, `kavatd`, with forty-seven typed tools, and `kavatd-mcp`, which gives them to the brain as its only tools. A call that changes the system stops at a question of the system's, with the exact command and Allow and Deny, which is shown where you are speaking to Kavat: a card in the panel, a `[y/N]` in the terminal, and a notification of the desktop when neither is there. The model does not see it and has no way to answer it.
 - **Kavat's own agent** over OpenJarvis' loop: of all the tools, the model is shown the few that fit the request, and a call a small model wrote as text is still run.
 - **`kavat ask "..."`** in a terminal, and **the panel** on `Super+Space`: the conversation, each call with its level, the line to type in.
 - **The Agent & voice page** of the settings: the brain's switch, its model, and what it did, each call with its Undo.
 - **`kav` with no terminal** asks for the password through polkit, once for a run, so a tool can install a package; a run that only reads never asks.
-- **Not yet:** the model in the system and the test that chooses it, the skills, the voice, memory, and the rest of the tools.
+- **Skills**, in `agent/kavatd/skills/` and your own in `~/.config/kavat/skills/`: a file with a name, steps written as calls of tools, `mode.set gamer`, and a phrase. `kavatd` runs the steps one after another, each in the log, and stops at the first that fails; a skill whose step would wait for a yes waits once, whole, with every command in the question. Twenty come with the system. The panel has a button for each pinned one, `kavat-ask skill <name>` runs one, and its phrase typed word for word runs it without the model, so it works with the brain stopped.
+- **Not yet:** the model in the system and the test that chooses it, the Skills page and a skill's key, packages and triggers, the voice, memory, and the rest of the tools.
 
 | Level | What it can do | Confirmation |
 | --- | --- | --- |

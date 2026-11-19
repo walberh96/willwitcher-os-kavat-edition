@@ -1,0 +1,4 @@
+name = "Screenshot a region"
+steps = ["screenshot.take region"]
+phrase = ["take a screenshot", "screenshot"]
+key = "Print"

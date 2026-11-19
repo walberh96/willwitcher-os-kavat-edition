@@ -39,7 +39,9 @@ SESSION = (f'runuser -u {USER} -- env HOME={HOME} USER={USER} XDG_RUNTIME_DIR=/r
 HEARD = f'{HOME}/.config/kavat/test-heard'
 ANSWER = f'{HOME}/.config/kavat/test-answer'
 # where Allow is on the question's card, in the test's conversation
-ALLOW = (1246, 576)
+ALLOW = (1246, 777)
+# and the button of the skill Light theme, the third of the pinned ones
+LIGHT = (1185, 251)
 
 # What stands in for Ollama. It answers as a model would, by the words of the request:
 # a right call, a call written as text, a call that changes the system, or plain words.
@@ -241,6 +243,39 @@ def main():
                       'Allow, pressed on the card, runs it as confirmed, and the notification goes with the question', f'{output}\n{shown}')
         time.sleep(2)
         machine.screen.picture(f'{pictures}/agent-panel-allowed.png')
+        machine.screen.press('super', 'space')
+
+        print('skills', flush=True)
+        person = f'KAVATD_ASK_PERSON={HOME}/.config/kavat/test-person'
+        before = len(heard())
+        user('kavat-theme set mode light')
+        status, output = user('kavat-ask skills | grep -c "^[a-z]"; kavat-ask skill dark-theme; kavat-theme get mode; kavat ask "Light mode!" < /dev/null; '
+                              'kavat-theme get mode; kavat-ask log --json 1 | grep -o \'"skill":"[a-z-]*"\'')
+        lines = output.splitlines()
+        checks.report(len(lines) == 6 and int(lines[0]) >= 20 and lines[1:5] == ['Dark theme: done.', 'dark', 'Light theme: done.', 'light'] and 'light-theme' in lines[5],
+                      'a skill runs by its name, and by its phrase said word for word, each step in the log', output)
+        checks.report(len(heard()) == before, 'and the model is not asked')
+        write(ANSWER, 'no')
+        status, output = user(f'{person} kavat-ask skill update-system < /dev/null 2>&1; kavat-ask log 1')
+        checks.report('was not run: you said no' in output and 'packages.update' not in output,
+                      'a skill with a step that changes the system waits for a yes: with a no, none of it runs', output)
+        machine.run(f'install -d -o {USER} -g {USER} {HOME}/.config/kavat/skills')
+        write(f'{HOME}/.config/kavat/skills/two.toml', 'name = "Two things"\nsteps = ["theme.set mode=dark", "notes.add text=from a skill"]\nphrase = "do two things"\n')
+        write(f'{HOME}/.config/kavat/skills/wrong.toml', 'name = "Wrong"\nsteps = ["shell.run id"]\n')
+        status, output = user('kavat-ask skills 2>&1 | grep -e "^two" -e wrong; kavat ask "do two things" < /dev/null; kavat-theme get mode; kavat-ask call notes.search query="from a skill" | head -n 3')
+        checks.report('yours' in output and 'no tool called shell.run' in output and '\ndark' in output and 'from a skill' in output.split('dark', 1)[-1],
+                      'a skill of your own runs its steps in order, and one that names no tool is not a skill', output)
+        status, output = user('kavat-ask skill open-terminal; sleep 4; hyprctl --instance 0 clients | grep -c "class: kitty"; pkill -x kitty')
+        checks.report(output.split()[-1:] == ['1'], 'a skill opens an app as the desktop\'s shortcut does', output)
+        user('kavat-theme set mode dark')
+        machine.screen.press('super', 'space')
+        machine.wait_until(f'{SESSION} "hyprctl --instance 0 layers | grep kavat-shell-panel"', 15)
+        time.sleep(3)
+        machine.screen.picture(f'{pictures}/agent-skills.png')
+        machine.screen.click(*LIGHT)
+        status, output = machine.wait_until(f'{SESSION} "kavat-theme get mode" | grep -x light', 20)
+        checks.report(status == 0 and len(heard()) == before, 'pressed in the panel, a skill runs at once, without the model', output)
+        user('kavat-theme set mode dark')
         machine.screen.press('super', 'space')
 
         print('the tools that read', flush=True)

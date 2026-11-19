@@ -41,17 +41,6 @@ pub fn retrieve<'a>(registry: &'a Registry, words: &str) -> Vec<&'a Tool> {
     found.into_iter().take(SHOWN).map(|(_, tool)| tool).collect()
 }
 
-/// STUB, the skills' exact phrases. A request that is, word for word, the phrase of a
-/// skill launches it without the model.
-///
-/// Today there are no skills, so nothing matches. Next: the skills are read from
-/// /usr/share/kavat/agent/skills and ~/.config/kavat/skills, a skill being a list of
-/// tool calls that the daemon runs one after another at the highest level among them,
-/// and this compares the request with their phrases.
-pub fn skill_for(_request: &str) -> Option<Chosen> {
-    None
-}
-
 /// STUB, the language model. From what the person said in their own words to one tool
 /// and its arguments.
 ///
@@ -95,7 +84,6 @@ mod tests {
 
     #[test]
     fn the_model_is_not_built_yet() {
-        assert!(skill_for("open the browser").is_none());
         assert!(choose("make it dark", &[]).unwrap_err().starts_with("the model is not built yet"));
     }
 }
