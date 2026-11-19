@@ -51,10 +51,12 @@ design's and does not move.
 2. **The brain, packaged.** `packages/kavat-agent/`: OpenJarvis at its commit, in a folder of
    its own with the Python it asks for, built in the clean chroot; what D54 leaves out, out;
    its settings written for one source of tools; a service of the session, shut in.
+   *Built, and tried in the virtual machine.*
 3. **The model.** Ollama in the system; the bench on the build PC (D55) to choose it; the
    Modelfile with the context size and how long it stays loaded.
 4. **The plugin `kavat`**: the tools that fit a request, the phrases, the second try, what
-   the system says of itself as context.
+   the system says of itself as context. *The tools that fit and the second try are built
+   (`packages/kavat-agent/agent.py`); the fit is by words, and by a search model later.*
 5. **`kavat ask`** speaks to the brain; `tests/agent.py` in the virtual machine, with a
    small model on the CPU or a stand-in for the engine.
 6. **The tools grow** from eighteen towards the bench's eighty-five: displays, network,
@@ -63,5 +65,34 @@ design's and does not move.
 8. **Skills**: the built-in catalogue, the Skills page, your own.
 9. **The voice**: push to talk, Supertonic, the island with the whiskers.
 10. **Memory, the activity log on the page, alerts.**
+
+## Where it stands, 19 November 2026
+
+Tried whole in a virtual machine with a network, with a model of 0.6 billion parameters on
+the processor, which is far below what Kavat will run and so a hard test of the help it is
+given:
+
+- "What system mode is on?" went through OpenJarvis, Ollama, `kavatd-mcp` and `kavatd`,
+  called `mode.get`, and came back "coder", with the call in the daemon's log.
+- With OpenJarvis' own orchestrator, "Switch the system to gamer mode" came back as the
+  call's arguments written as text, and nothing ran. With Kavat's agent over it, the same
+  request ran `mode.set`, with its undo in the log; "Mute the sound" called `volume.mute`
+  right; and a question no tool fits was answered with "there is no tool for that".
+- "Install the package htop" stopped at the desktop's question, which names the tool and
+  the exact command, with Allow and Deny. Deny, or no answer in a minute: nothing runs and
+  the model is told so. Allow: the daemon runs it, marked as confirmed.
+- The service starts shut in, and its API answers on this machine only.
+
+Found on the way, and next:
+
+- **`kav` asks for the password in a terminal**, and a tool has none: the confirmed install
+  ran and stopped at sudo. What needs root has to ask through polkit, whose question the
+  shell draws: `kav` first, then the daemon's privileged level, which is still a stub.
+- `volume.mute` failed in the virtual machine, which has no real sound output; to be seen
+  on the PC.
+- The model's test could not be run: the build PC's own package lists are behind, and
+  installing Ollama there means updating that system first (D55).
+- OpenJarvis' memory in SQLite needs its Rust part, which is not built yet; the memory
+  step will need it.
 
 Each step ends with its tests passing, its lines in `docs/MANUAL-TESTS.md` and a commit.
