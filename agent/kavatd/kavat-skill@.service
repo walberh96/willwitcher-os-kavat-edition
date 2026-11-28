@@ -1,0 +1,9 @@
+# A skill of Kavat's, run by its name: what a timer starts for a skill that has an hour.
+# `kavat-ask` writes those timers, one for each hour a skill names in `when`.
+[Unit]
+Description=Kavat's skill %i
+After=kavatd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/kavat-ask skill %i

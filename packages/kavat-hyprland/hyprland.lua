@@ -74,6 +74,9 @@ hl.on("hyprland.start", function()
     -- The screen locks when nobody is there. Not on the live medium, whose user has no
     -- password to come back with.
     hl.exec_cmd("test -e /run/archiso || hypridle")
+    -- Kavat's skills: their keys and their hours are given to the desktop again, and the ones
+    -- that login launches are run. It waits for the daemon, which starts with the session.
+    hl.exec_cmd("command -v kavat-ask > /dev/null && { kavat-ask skills sync; kavat-ask skills happened login; }")
     -- On the installer's medium the installer opens by itself: it is what the medium is for.
     -- Closed, it is in the launcher.
     hl.exec_cmd("test -e /run/archiso && command -v kavat-installer > /dev/null && exec kavat-installer")

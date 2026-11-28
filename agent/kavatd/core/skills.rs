@@ -8,6 +8,7 @@
 //! steps  = ["apps.open obs", "mode.set gamer"]
 //! phrase = "start stream"
 //! key    = "Super+F9"
+//! when   = "mode gamer"
 //! needs  = ["obs-studio"]
 //! pinned = true
 //! ```
@@ -18,8 +19,11 @@
 //! against the tools when the skill is read, run by the daemon one after another, each
 //! through the same gate and into the same log as any call, and stop at the first that
 //! fails. A skill's level is the highest of its steps': it asks first when one of them
-//! would. `phrase` is what, said or typed word for word, launches it; `key` and `needs`
-//! are kept and shown, and not acted on yet. `pinned` puts its button on Kavat's panel;
+//! would. `phrase` is what, said or typed word for word, launches it; `key` is a key
+//! of the desktop's that does, and `when` what launches it by itself: `login`, `mode` and
+//! a mode's name for when that mode is entered, or an hour of every day, as `08:30`; one,
+//! or a list of them. `kavat-ask` gives the keys to Hyprland and the hours to timers of
+//! the session. `needs` is kept and shown, and not acted on yet. `pinned` puts its button on Kavat's panel;
 //! the person's `~/.config/kavat/skills.toml`, beside their folder of skills, says
 //! otherwise for any skill, the system's too: `[pinned]`, then `open-browser = false`.
 
@@ -56,6 +60,8 @@ struct Declared {
     #[serde(default)]
     key: String,
     #[serde(default)]
+    when: Phrases,
+    #[serde(default)]
     needs: Vec<String>,
     #[serde(default)]
     pinned: bool,
@@ -77,6 +83,8 @@ pub struct Skill {
     pub level: Level,
     pub phrases: Vec<String>,
     pub key: String,
+    /// What launches it by itself: `login`, `mode gamer`, `08:30`.
+    pub when: Vec<String>,
     pub needs: Vec<String>,
     pub pinned: bool,
     /// The person's own, and not one the system comes with.
@@ -87,6 +95,24 @@ pub struct Skill {
 pub fn plain(text: &str) -> String {
     let spaced: String = text.chars().map(|c| if c.is_alphanumeric() { c.to_ascii_lowercase() } else { ' ' }).collect();
     spaced.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// What launches a skill by itself, as it is compared: `login`, `mode gamer`, `08:30`.
+pub fn trigger(written: &str) -> Result<String, String> {
+    let words: Vec<String> = written.split_whitespace().map(str::to_lowercase).collect();
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+    match words.as_slice() {
+        ["login"] => Ok("login".into()),
+        ["mode", mode] if !mode.is_empty() && mode.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') => Ok(format!("mode {mode}")),
+        [hour] => {
+            let time = hour.split_once(':').and_then(|(hours, minutes)| Some((hours.parse::<u8>().ok()?, minutes.parse::<u8>().ok()?, minutes.len())));
+            match time {
+                Some((hours, minutes, 2)) if hours < 24 && minutes < 60 => Ok(format!("{hours:02}:{minutes:02}")),
+                _ => Err(format!("{written}: a skill launches by itself at login, at mode and a mode's name, or at an hour, as 08:30")),
+            }
+        }
+        _ => Err(format!("{written}: a skill launches by itself at login, at mode and a mode's name, or at an hour, as 08:30")),
+    }
 }
 
 /// One step as it is written, checked against its tool.
@@ -149,7 +175,16 @@ impl Skill {
         if phrases.iter().any(|phrase| plain(phrase).is_empty()) {
             return Err("a phrase has words".into());
         }
-        Ok(Skill { id: id.into(), name: declared.name.trim().into(), description: declared.description, steps, level, phrases, key: declared.key, needs: declared.needs, pinned: declared.pinned, own })
+        let when = match declared.when {
+            Phrases::One(one) => vec![one],
+            Phrases::Many(many) => many,
+        };
+        let when = when.iter().map(|written| trigger(written)).collect::<Result<Vec<_>, _>>()?;
+        // entering a mode cannot be what changes the mode: it would never end
+        if when.iter().any(|event| event.starts_with("mode ")) && steps.iter().any(|step| step.tool == "mode.set") {
+            return Err("a skill that a mode launches cannot change the mode".into());
+        }
+        Ok(Skill { id: id.into(), name: declared.name.trim().into(), description: declared.description, steps, level, phrases, key: declared.key, when, needs: declared.needs, pinned: declared.pinned, own })
     }
 
     /// The steps as data: what is compared between a question and its yes, so that a
@@ -168,7 +203,7 @@ impl Skill {
             .collect();
         json!({
             "id": self.id, "name": self.name, "description": self.description, "level": self.level.word(), "steps": steps,
-            "phrases": self.phrases, "key": self.key, "needs": self.needs, "pinned": self.pinned, "own": self.own,
+            "phrases": self.phrases, "key": self.key, "when": self.when, "needs": self.needs, "pinned": self.pinned, "own": self.own,
         })
     }
 }
@@ -228,6 +263,21 @@ mod tests {
         // its level is the highest of its steps'
         let skill = Skill::parse("make", "name = \"Make\"\nsteps = [\"test.say a\", \"test.make 2\"]", false, &registry).unwrap();
         assert_eq!(skill.level, Level::WithSnapshot);
+    }
+
+    #[test]
+    fn what_launches_a_skill_by_itself() {
+        assert_eq!(trigger(" Login "), Ok("login".into()));
+        assert_eq!(trigger("mode  Gamer"), Ok("mode gamer".into()));
+        assert_eq!(trigger("8:05"), Ok("08:05".into()));
+        for wrong in ["", "noon", "24:00", "8:5", "8:60", "mode", "mode a b", "mode ga/mer", "-1:00"] {
+            assert!(trigger(wrong).is_err(), "{wrong}");
+        }
+        let folder = Folder::new("skill-when");
+        let registry = registry(&folder);
+        let skill = Skill::parse("hello", "name = \"Say hello\"\nsteps = [\"test.say hello\"]\nwhen = [\"login\", \"7:30\"]", true, &registry).unwrap();
+        assert_eq!(skill.when, ["login", "07:30"]);
+        assert!(Skill::parse("hello", "name = \"Say hello\"\nsteps = [\"test.say hello\"]\nwhen = \"sometimes\"", true, &registry).is_err());
     }
 
     #[test]

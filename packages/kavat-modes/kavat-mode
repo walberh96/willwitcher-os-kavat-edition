@@ -283,6 +283,12 @@ def change(word, quiet=False):
     save(STATE, {'mode': word, 'undo': undo, 'since': int(time.time())})
     shell_knows()
     notes_know()
+    # Kavat's skills that entering this mode launches, which this does not wait for
+    try:
+        subprocess.Popen(['kavat-ask', 'skills', 'happened', f'mode {word}'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        pass
     if not quiet:
         tell(f'{known[word].get("name", word)}: {known[word].get("about", "")}'.rstrip(': '))
 

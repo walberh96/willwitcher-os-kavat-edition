@@ -82,9 +82,10 @@ design's and does not move.
    twenty come with the system, yours are in `~/.config/kavat/skills/`; the panel has a
    button for each pinned one, and a phrase typed word for word runs its skill without
    the model; the Skills page of the settings lists them, tries one, pins it, and makes or
-   deletes one of your own. Not yet: a skill's own key, its packages through `kav`, its
-   triggers, saving what Kavat just did as one, and a skill as one tool the model can
-   choose.*
+   deletes one of your own. A skill of yours has a key of its own, `kavat-ask skills key`, which Hyprland is
+   given and which is never one the desktop has, and `when`: login, a mode or an hour
+   launches it, the hour as a timer of the session. Not yet: its packages through `kav`,
+   saving what Kavat just did as one, and a skill as one tool the model can choose.*
 9. **The voice**: push to talk, Supertonic, the island with the whiskers. *Built:
    Supertonic is a backend of OpenJarvis' speech layer (`voice.py`), faster-whisper
    listens, both models come in the package and its check says a sentence and hears it

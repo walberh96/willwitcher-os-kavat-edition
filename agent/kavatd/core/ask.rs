@@ -31,8 +31,12 @@ usage: kavat-ask tools [words]            the tools, or the ones that fit some w
        kavat-ask skills key <name> <keys>  a key of the desktop's for one of your own, as in
                                           Super+F9; with \"\" it has none. A key the desktop
                                           already has is not taken from it
-       kavat-ask skills keys              give the desktop the skills' keys again, after
-                                          changing a skill's file by hand
+       kavat-ask skills at <name> <when>  what launches one of your own by itself: login,
+                                          \"mode gamer\" for entering a mode, or an hour of
+                                          every day, as 08:30; with \"\", nothing does
+       kavat-ask skills sync              give the desktop the skills' keys and hours again,
+                                          after changing a skill's file by hand
+       kavat-ask skills happened <what>   run the skills that login, or \"mode gamer\", launches
        kavat-ask status                   whether Kavat is listening, and the model it has
        kavat-ask answer allow|deny        answer the question Kavat is waiting on; `seen` says
                                           it is being shown here, `later` that it no longer is";
@@ -395,7 +399,7 @@ fn desktop_keys(written: &str) -> Option<(String, u64, String)> {
     Some((names.join(" + "), mask, key.to_lowercase()))
 }
 
-/// `kavat-ask skills keys`: the keys of the skills, written where Hyprland's configuration
+/// `kavat-ask skills sync`: the hours of the skills, as timers, and their keys, written where Hyprland's configuration
 /// reads them, ~/.config/hypr/skills.lua, and read by it at once. A skill's key that the
 /// desktop already has stays the desktop's: the system's own skills name such keys only to
 /// say which shortcut does the same.
@@ -417,7 +421,9 @@ fn skill_keys(stream: &mut UnixStream) -> Result<Vec<String>, String> {
         }
     }
     let (mut lines, mut refused) = (Vec::new(), Vec::new());
-    for skill in known_skills(stream)?.0 {
+    let skills = known_skills(stream)?.0;
+    skill_hours(&skills);
+    for skill in skills {
         let (id, written) = (text(&skill["id"]), text(&skill["key"]));
         if written.is_empty() || !id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
             continue;
@@ -442,26 +448,113 @@ fn skill_keys(stream: &mut UnixStream) -> Result<Vec<String>, String> {
     Ok(refused)
 }
 
-/// `kavat-ask skills key <name> <keys>`: the key of one of your own, kept in its file.
-fn skill_key(stream: &mut UnixStream, name: &str, keys: &str) -> Result<(), String> {
+/// The hours of the skills, as timers of the session: a file for each in
+/// ~/.config/systemd/user, kavat-skill-<name>-<hour>.timer, which starts the skill through
+/// kavat-skill@.service. The ones no skill asks for any more are stopped and deleted.
+fn skill_hours(skills: &[Value]) {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let config = std::env::var("XDG_CONFIG_HOME").ok().filter(|folder| !folder.is_empty()).unwrap_or(format!("{home}/.config"));
+    let folder = std::path::PathBuf::from(config).join("systemd/user");
+    let wants = folder.join("timers.target.wants");
+    let mut wanted: Vec<(String, String)> = Vec::new();
+    for skill in skills {
+        let (id, name) = (text(&skill["id"]), text(&skill["name"]).replace(['\n', '%'], " "));
+        if !id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
+            continue;
+        }
+        for hour in skill["when"].as_array().into_iter().flatten().map(text).filter(|event| event.contains(':')) {
+            let unit = format!("kavat-skill-{id}-{}.timer", hour.replace(':', ""));
+            let timer = format!(
+                "# Written by kavat-ask: change the skill's own file, not this one.\n[Unit]\nDescription=Kavat's skill {name}, at {hour}\n\n[Timer]\nOnCalendar=*-*-* {hour}:00\nUnit=kavat-skill@{id}.service\n\n[Install]\nWantedBy=timers.target\n"
+            );
+            wanted.push((unit, timer));
+        }
+    }
+    let systemctl = |arguments: &[&str]| {
+        let _ = Command::new("systemctl").arg("--user").args(arguments).stdout(Stdio::null()).stderr(Stdio::null()).status();
+    };
+    let there: Vec<String> = std::fs::read_dir(&folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| name.starts_with("kavat-skill-") && name.ends_with(".timer"))
+        .collect();
+    let gone: Vec<&String> = there.iter().filter(|name| !wanted.iter().any(|(unit, _)| unit == *name)).collect();
+    let new: Vec<&(String, String)> = wanted.iter().filter(|(unit, timer)| std::fs::read_to_string(folder.join(unit)).unwrap_or_default() != *timer).collect();
+    if gone.is_empty() && new.is_empty() {
+        return;
+    }
+    for unit in &gone {
+        systemctl(&["stop", unit.as_str()]);
+        let _ = std::fs::remove_file(folder.join(unit));
+        let _ = std::fs::remove_file(wants.join(unit));
+    }
+    let _ = std::fs::create_dir_all(&wants);
+    for (unit, timer) in &new {
+        let _ = std::fs::write(folder.join(unit), timer);
+        let _ = std::fs::remove_file(wants.join(unit));
+        let _ = std::os::unix::fs::symlink(folder.join(unit), wants.join(unit));
+    }
+    systemctl(&["daemon-reload"]);
+    for (unit, _) in &new {
+        systemctl(&["restart", unit.as_str()]);
+    }
+}
+
+/// One line of a skill's own file, `key` or `when`, changed or taken out; the rest of the
+/// file, which is the person's, stays as they wrote it. What the file was is given back.
+fn skill_line(name: &str, field: &str, value: &str) -> Result<(std::path::PathBuf, String), String> {
     let file = own_skills().join(format!("{name}.toml"));
     let plain = !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
     let kept = std::fs::read_to_string(&file).ok().filter(|_| plain).ok_or(format!("there is no skill of yours called {name}"))?;
+    let mut lines: Vec<String> = kept.lines().filter(|line| !line.trim_start().strip_prefix(field).is_some_and(|rest| rest.trim_start().starts_with('='))).map(str::to_string).collect();
+    if !value.is_empty() {
+        lines.push(format!("{field} = {}", toml::Value::from(value)));
+    }
+    std::fs::write(&file, lines.join("\n") + "\n").map_err(|error| format!("{}: {error}", file.display()))?;
+    Ok((file, kept))
+}
+
+/// `kavat-ask skills at <name> <when>`: what launches one of your own by itself.
+fn skill_at(stream: &mut UnixStream, name: &str, when: &str) -> Result<(), String> {
+    let when = if when.trim().is_empty() { String::new() } else { kavatd::skills::trigger(when)? };
+    let (file, kept) = skill_line(name, "when", &when)?;
+    // the daemon reads it as it will each time: what it finds wrong is said, and the file is as it was
+    let wrong = known_skills(stream)?.1.into_iter().find(|problem| problem.starts_with(&file.display().to_string()));
+    if let Some(wrong) = wrong {
+        let _ = std::fs::write(&file, kept);
+        return Err(wrong.split_once(": ").map_or(wrong.clone(), |(_, why)| why.to_string()));
+    }
+    skill_keys(stream).map(|_| ())
+}
+
+/// `kavat-ask skills happened <what>`: the skills that login, or a mode, launches.
+fn happened(stream: &mut UnixStream, what: &str) -> Result<(), String> {
+    let event = kavatd::skills::trigger(what)?;
+    for skill in known_skills(stream)?.0 {
+        if skill["when"].as_array().into_iter().flatten().any(|when| text(when) == event) {
+            match launched(json!({ "name": skill["id"] })) {
+                Some(Ok(said)) => println!("{said}"),
+                Some(Err(problem)) => eprintln!("kavat-ask: {problem}"),
+                None => (),
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `kavat-ask skills key <name> <keys>`: the key of one of your own, kept in its file.
+fn skill_key(stream: &mut UnixStream, name: &str, keys: &str) -> Result<(), String> {
     let keys = keys.trim();
     if !keys.is_empty() && desktop_keys(keys).is_none() {
         return Err(format!("{keys} are not keys, as Super+F9 is"));
     }
-    // the file is the person's, with what they wrote in it: only its line for the key changes
-    let mut lines: Vec<String> = kept.lines().filter(|line| !line.trim_start().strip_prefix("key").is_some_and(|rest| rest.trim_start().starts_with('='))).map(str::to_string).collect();
-    if !keys.is_empty() {
-        lines.push(format!("key = \"{keys}\""));
-    }
-    std::fs::write(&file, lines.join("\n") + "\n").map_err(|error| format!("{}: {error}", file.display()))?;
+    skill_line(name, "key", keys)?;
     match skill_keys(stream)?.into_iter().find(|refused| refused.ends_with(&format!(": {name} is not given it"))) {
         Some(refused) => {
             // keys it cannot have are not left written in its file
-            lines.pop();
-            let _ = std::fs::write(&file, lines.join("\n") + "\n");
+            let _ = skill_line(name, "key", "");
             Err(refused)
         }
         None => Ok(()),
@@ -617,7 +710,17 @@ fn run(arguments: &[String]) -> Result<i32, String> {
         return say(&arguments.join(" "));
     }
     let path = serve::socket_path()?;
-    let mut stream = UnixStream::connect(&path).map_err(|error| format!("kavatd is not listening on {}: {error}", path.display()))?;
+    // what the session asks for as it starts waits for the daemon, which starts with it
+    let patient = matches!(words.as_slice(), ["skills", "sync"] | ["skills", "happened", _]);
+    let mut tries = if patient { 30 } else { 1 };
+    let mut stream = loop {
+        match UnixStream::connect(&path) {
+            Ok(stream) => break stream,
+            Err(error) if tries <= 1 => return Err(format!("kavatd is not listening on {}: {error}", path.display())),
+            Err(_) => std::thread::sleep(std::time::Duration::from_millis(500)),
+        }
+        tries -= 1;
+    };
     match words.as_slice() {
         ["tools", ..] => tools(&mut stream, &arguments[1..]).map(|()| 0),
         ["call", ..] => call(&mut stream, &arguments[1..]),
@@ -627,7 +730,9 @@ fn run(arguments: &[String]) -> Result<i32, String> {
         ["skills", "new", name, phrase, steps] => new_skill(&mut stream, name, phrase, steps).map(|()| 0),
         ["skills", "delete", name] => delete_skill(name).and_then(|()| skill_keys(&mut stream)).map(|_| 0),
         ["skills", "key", name, keys] => skill_key(&mut stream, name, keys).map(|()| 0),
-        ["skills", "keys"] => skill_keys(&mut stream).map(|refused| {
+        ["skills", "at", name, when] => skill_at(&mut stream, name, when).map(|()| 0),
+        ["skills", "happened", what] => happened(&mut stream, what).map(|()| 0),
+        ["skills", "sync"] => skill_keys(&mut stream).map(|refused| {
             refused.iter().for_each(|refused| eprintln!("kavat-ask: {refused}"));
             0
         }),

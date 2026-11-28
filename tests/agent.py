@@ -336,6 +336,14 @@ def main():
         checks.report(lines[:1] == ['night-key'] and 'already a key of the desktop' in output and lines[2:4] == ['0', '0'] and '["CTRL + ALT + k"] = "night-key"' in output
                       and after.split() == ['"skill":"night-key"', '0'],
                       'a skill of your own is given a key, which runs it; a key the desktop has stays the desktop\'s; deleted, its key goes', f'{output}\n{after}')
+        # what launches it by itself: entering a mode, an hour of every day, and login
+        status, output = user(here + 'kavat-ask skills new "Note it" "" "notes.add text=launched by itself" > /dev/null; kavat-ask skills at note-it sometimes 2>&1 | grep -c "by itself"; '
+                              'kavat-ask skills at note-it "mode gamer"; kavat-mode gamer > /dev/null 2>&1; sleep 4; kavat-ask log --json 1 | grep -c \'"skill":"note-it"\'; '
+                              'kavat-mode coder > /dev/null 2>&1; kavat-ask skills at note-it 8:05; systemctl --user list-timers --all --no-legend | grep -c "kavat-skill-note-it-0805.timer.*kavat-skill@note-it.service"; '
+                              'kavat-ask skills at note-it login; systemctl --user list-timers --all --no-legend | grep -c kavat-skill; kavat-ask skills happened login | grep -c .; '
+                              'kavat-ask skills delete note-it', 90)
+        checks.report(output.split() == ['1', '1', '1', '0', '1'],
+                      'a skill is launched by entering a mode, by an hour, which is a timer of the session, and by login; what is not one of those is refused', output)
         status, output = user('kavat-ask skill open-terminal; sleep 4; hyprctl --instance 0 clients | grep -c "class: kitty"; pkill -x kitty')
         checks.report(output.split()[-1:] == ['1'], 'a skill opens an app as the desktop\'s shortcut does', output)
         user('kavat-theme set mode dark')

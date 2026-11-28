@@ -1,6 +1,6 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 15:55 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 16:10 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
@@ -49,6 +49,8 @@ Each is built on. Say no to one and it is redone.
 | R18 | Kavat's answer arrives whole, not word by word. | OpenJarvis' server does not send an agent's words as they come; changing that is its own piece of work. |
 | R19 | Kavat's brain starts **with the desktop**, not at login before it. | Started before, its tools had no Hyprland to speak to: the fault the tests found. |
 | R20 | **The model is Qwen3 4B Instruct**, not Qwen3.5 4B, the starting point. | It won the test by sixteen cases of 176, was the only one to always answer a plain question plainly and to say when no tool fits, and is quicker. The design said the test decides. The Agent & voice page still lets you put another. |
+| R21 | A skill's key is refused when the desktop already has those keys; the four skills of the system's that name a key (`Super+B`…) only say which shortcut does the same. | One key, one thing. |
+| R22 | What launches a skill by itself is written `when = "login"`, `"mode gamer"` or `"08:30"`; an hour is every day. A skill that a mode launches cannot change the mode. | The three triggers the design names, and no loop. |
 | R9 | `tests/kav.py` now accepts `--noconfirm` in what `kav undo` shows. | It is what pacman really wrote down when nobody is at a terminal. |
 
 ## Phase 4, the agent
@@ -71,9 +73,10 @@ Each is built on. Say no to one and it is redone.
 | The voice | Built. In the virtual machine it speaks a sentence in 3 s and understands it in 2.5 s. **Not heard on a real machine yet** |
 | The voice's island under the bar | Built, tried by hand |
 | The talk key, `Super+A` held | Built, tried |
-| Memory | Written; being built and tested |
-| Alerts | Written; being built and tested |
-| Help in the terminal | Written; being built and tested |
+| Memory | Built, tried by hand in the virtual machine |
+| Alerts | Built, tried by hand |
+| Help in the terminal, `Ctrl+Shift+X` | Built, tried by hand |
+| A skill's own key, and what launches it by itself | Written, tried by hand; being built |
 
 ## Phase 3, still open
 
@@ -86,6 +89,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
+- **28 Nov, 16:10.** Memory, alerts and the terminal's help tried in the virtual machine, two faults of memory fixed. New: a skill's own key and its triggers (login, a mode, an hour).
 - **28 Nov, 15:55.** The model's test ended on the processor and chose Qwen3 4B Instruct; the package, the settings, the design and the mockup say so.
 - **28 Nov, 15:50.** Everything built and the ISO made; its first run of the tests found: Kavat's daemon started before the desktop and could not reach Hyprland (real, fixed, R19); the tests' own machine closes badly on this PC under load, the disk watcher got in the way of the NTFS check, and two checks of the agent's test read their answer wrongly (the tests', fixed). Memory, alerts and the terminal's help merged in.
 - **28 Nov, 14:00.** The voice works in the virtual machine; the island; the talk key; the model's package and Ollama in the installer; the new tools tried, three small faults fixed.
