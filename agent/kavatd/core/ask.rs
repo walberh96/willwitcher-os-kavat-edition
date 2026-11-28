@@ -399,15 +399,32 @@ fn desktop_keys(written: &str) -> Option<(String, u64, String)> {
     Some((names.join(" + "), mask, key.to_lowercase()))
 }
 
+/// What Hyprland answers to hyprctl; nothing when it does not. Outside the session, where
+/// nothing names the Hyprland to ask, the first one is asked.
+fn hyprctl(arguments: &[&str]) -> Option<Vec<u8>> {
+    let mut asked = Command::new("hyprctl");
+    if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_none_or(|signature| signature.is_empty()) {
+        asked.args(["--instance", "0"]);
+    }
+    let ended = asked.args(arguments).stderr(Stdio::null()).output().ok()?;
+    ended.status.success().then_some(ended.stdout)
+}
+
 /// `kavat-ask skills sync`: the hours of the skills, as timers, and their keys, written where Hyprland's configuration
 /// reads them, ~/.config/hypr/skills.lua, and read by it at once. A skill's key that the
 /// desktop already has stays the desktop's: the system's own skills name such keys only to
 /// say which shortcut does the same.
 fn skill_keys(stream: &mut UnixStream) -> Result<Vec<String>, String> {
-    let binds = Command::new("hyprctl").args(["binds", "-j"]).stderr(Stdio::null()).output().map(|ended| ended.stdout).unwrap_or_default();
-    let binds: Value = serde_json::from_slice(&binds).unwrap_or(Value::Null);
-    let mut taken: Vec<(u64, String)> =
-        binds.as_array().into_iter().flatten().map(|bind| (bind["modmask"].as_u64().unwrap_or(0), text(&bind["key"]).to_lowercase())).collect();
+    let skills = known_skills(stream)?.0;
+    skill_hours(&skills);
+    // Hyprland's own list of its shortcuts. Asked from outside the session, where nothing
+    // says which Hyprland, it is the first one's; with none to ask, the keys are left as
+    // they are: giving them out blind would hand a skill a key the desktop has.
+    let binds = hyprctl(&["binds", "-j"]).and_then(|said| serde_json::from_slice::<Value>(&said).ok());
+    let Some(binds) = binds.as_ref().and_then(Value::as_array) else {
+        return Ok(vec!["the desktop is not there to be given the skills' keys: it takes them at the next login".into()]);
+    };
+    let mut taken: Vec<(u64, String)> = binds.iter().map(|bind| (bind["modmask"].as_u64().unwrap_or(0), text(&bind["key"]).to_lowercase())).collect();
     let home = std::env::var("HOME").unwrap_or_default();
     let config = std::env::var("XDG_CONFIG_HOME").ok().filter(|folder| !folder.is_empty()).unwrap_or(format!("{home}/.config"));
     let file = std::path::PathBuf::from(config).join("hypr/skills.lua");
@@ -421,8 +438,6 @@ fn skill_keys(stream: &mut UnixStream) -> Result<Vec<String>, String> {
         }
     }
     let (mut lines, mut refused) = (Vec::new(), Vec::new());
-    let skills = known_skills(stream)?.0;
-    skill_hours(&skills);
     for skill in skills {
         let (id, written) = (text(&skill["id"]), text(&skill["key"]));
         if written.is_empty() || !id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
@@ -443,7 +458,7 @@ fn skill_keys(stream: &mut UnixStream) -> Result<Vec<String>, String> {
         let problem = |error: std::io::Error| format!("{}: {error}", file.display());
         std::fs::create_dir_all(file.parent().unwrap_or(&file)).map_err(problem)?;
         std::fs::write(&file, wanted).map_err(problem)?;
-        let _ = Command::new("hyprctl").arg("reload").stdout(Stdio::null()).stderr(Stdio::null()).status();
+        let _ = hyprctl(&["reload"]);
     }
     Ok(refused)
 }
@@ -551,7 +566,11 @@ fn skill_key(stream: &mut UnixStream, name: &str, keys: &str) -> Result<(), Stri
         return Err(format!("{keys} are not keys, as Super+F9 is"));
     }
     skill_line(name, "key", keys)?;
-    match skill_keys(stream)?.into_iter().find(|refused| refused.ends_with(&format!(": {name} is not given it"))) {
+    let said = skill_keys(stream)?;
+    if let Some(later) = said.iter().find(|said| said.starts_with("the desktop is not there")) {
+        eprintln!("kavat-ask: {later}");
+    }
+    match said.into_iter().find(|refused| refused.ends_with(&format!(": {name} is not given it"))) {
         Some(refused) => {
             // keys it cannot have are not left written in its file
             let _ = skill_line(name, "key", "");

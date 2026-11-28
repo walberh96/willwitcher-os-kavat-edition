@@ -154,7 +154,7 @@ def main():
         write(f'{HOME}/.config/systemd/user/kavat-agent.service.d/test.conf',
               f'[Service]\nEnvironment=KAVATD_ASK_PERSON={HOME}/.config/kavat/test-person')
         user(f'systemd-run --user --quiet --unit kavat-test-model python3 {HOME}/.config/kavat/test-model.py {HEARD}; '
-             'systemctl --user daemon-reload; systemctl --user start kavatd; systemctl --user restart kavat-agent')
+             'systemctl --user daemon-reload; systemctl --user restart kavatd; systemctl --user restart kavat-agent')
         status, output = machine.wait_until('curl -s -m 3 http://127.0.0.1:8765/health', 120)
         checks.report(status == 0, 'its service starts, with the model answering', output)
         status, output = machine.run("ss -Hltn 'sport = :8765' | awk '{print $4}'")
@@ -350,8 +350,9 @@ def main():
                       'a skill that needs a package runs when it is there, and asks to install it first when it is missing', output)
         # a key of its own: one the desktop has is refused, a free one runs the skill when pressed
         here = 'export HYPRLAND_INSTANCE_SIGNATURE=$(ls $XDG_RUNTIME_DIR/hypr | head -n 1); '
-        status, output = user(here + 'kavat-ask skills new "Night key" "" "display.night_light true"; kavat-ask skills key night-key Super+B 2>&1; '
-                              'grep -c "^key" ~/.config/kavat/skills/night-key.toml; kavat-ask skills key night-key Ctrl+Alt+k; echo $?; cat ~/.config/hypr/skills.lua; echo; ls $XDG_RUNTIME_DIR/hypr | wc -l; hyprctl binds -j | grep -c modmask')
+        # asked from outside the session, as here, where nothing names the Hyprland to ask
+        status, output = user('kavat-ask skills new "Night key" "" "display.night_light true"; kavat-ask skills key night-key Super+B 2>&1; '
+                              'grep -c "^key" ~/.config/kavat/skills/night-key.toml; kavat-ask skills key night-key Ctrl+Alt+k; echo $?; cat ~/.config/hypr/skills.lua')
         machine.screen.press('ctrl', 'alt', 'k')
         time.sleep(3)
         _, after = user(here + 'kavat-ask log --json 1 | grep -o \'"skill":"[a-z-]*"\'; kavat-ask skills delete night-key; grep -c night-key ~/.config/hypr/skills.lua; '

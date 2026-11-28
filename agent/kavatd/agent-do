@@ -139,6 +139,11 @@ def allowed(path):
 
 
 def files(arguments):
+    # kavatd hands a tool's words over one to an argument: they are one text again here
+    if arguments[:1] == ['search']:
+        inside = [word for word in arguments[1:] if word in ('contents=true', 'contents=false')]
+        said = ' '.join(word for word in arguments[1:] if word not in inside)
+        arguments = ['search', said, *inside[-1:]] if said else ['search']
     match arguments:
         case ['search', words] | ['search', words, 'contents=false']:
             found = out(['plocate', '--ignore-case', '--limit', '40', '--', *words.split()]).stdout.splitlines()
@@ -269,12 +274,13 @@ def memory(arguments):
             if ended.returncode != 0:
                 stop('it could not be kept: the notes did not take it')
             print(f'kept: {text.strip()}')
-        case ['recall'] | ['recall', _]:
-            words = arguments[1].split() if len(arguments) > 1 else []
+        case ['recall', *said]:
+            # kavatd hands the words over one to an argument
+            words = ' '.join(said).split()
             found = kept(words)
             print('\n'.join(text for _, text in found[:20]) or ('nothing is kept about that' if words else 'nothing is kept yet'))
-        case ['forget', words] if words.strip():
-            found = kept(words.split())
+        case ['forget', *said] if ' '.join(said).strip():
+            found = kept(' '.join(said).split())
             if len(found) != 1:
                 stop('nothing is kept about that' if not found else 'more than one thing has those words: ' + ' | '.join(text[:60] for _, text in found[:5]))
             ended = subprocess.run(['nb', 'delete', f'kavat:{found[0][0]}', '--force'], stdin=subprocess.DEVNULL, capture_output=True, text=True)
