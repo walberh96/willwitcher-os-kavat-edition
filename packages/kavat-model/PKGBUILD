@@ -9,12 +9,12 @@
 # the model's files are installed under /usr/share/kavat/agent/models, and a file for
 # systemd-tmpfiles links each one into Ollama's folder, beside whatever else is pulled there.
 pkgname=kavat-model
-_model=qwen3.5:4b-q4_K_M
-pkgver=1
+_model=qwen3:4b-instruct
+pkgver=2
 pkgrel=1
 pkgdesc="Willwitcher-OS Kavat Edition: the agent's language model, served by Ollama on this machine"
 arch=('any')
-url='https://ollama.com/library/qwen3.5'
+url='https://ollama.com/library/qwen3'
 license=('Apache-2.0')
 depends=('ollama')
 makedepends=('ollama' 'curl')

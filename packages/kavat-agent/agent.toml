@@ -10,7 +10,7 @@ host = "http://127.0.0.1:11434"
 
 [intelligence]
 # the model, as Ollama names it; the Agent & voice page of the settings changes it
-default_model = "qwen3.5:4b-q4_K_M"
+default_model = "qwen3:4b-instruct"
 temperature = 0.2
 max_tokens = 1024
 

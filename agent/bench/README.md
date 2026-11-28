@@ -1,6 +1,6 @@
 # The test of Kavat's model
 
-The design says how the agent's model is confirmed: "with a test of our own of about 160 cases in English, four times per candidate, measuring correct answers, latency and memory with a game open". This folder is that test. Nothing here has been run against a model yet.
+The design says how the agent's model is confirmed: "with a test of our own of about 160 cases in English, four times per candidate, measuring correct answers, latency and memory with a game open". This folder is that test. It was run on the processor on 28 November 2026 and chose Qwen3 4B Instruct; the numbers are in the design document.
 
 | File | What it is |
 | --- | --- |

@@ -1077,7 +1077,7 @@ The agent is a small model served by Ollama that does not touch the system direc
 Parts:
 
 - **`kavatd`**: daemon that exposes the tools (over D-Bus or MCP). `kav`, `kavat-theme` and `hyprctl` are the first ones. The model never gets a free shell.
-- **Model**: a Modelfile on top of Qwen3.5 4B, served by Ollama on the GPU. It is the starting point, not a closed choice: it is confirmed or changed with a test of our own against real system tasks, and fine-tuning is left for a second round. You speak to it in English. It does not have to program or do heavy tasks: Claude in the editor is there for that. Its job is to operate the system. The model is configurable: it can be swapped for another from the panel.
+- **Model**: Qwen3 4B Instruct, served by Ollama on the GPU. It was chosen on 28 November 2026 with a test of our own against real system tasks, over Qwen3.5 4B, the starting point; fine-tuning is left for a second round. You speak to it in English. It does not have to program or do heavy tasks: Claude in the editor is there for that. Its job is to operate the system. The model is configurable: it can be swapped for another from the panel.
 - **4 GB limit**: the agent takes at most 4 GB of GPU memory, so that it can coexist with a game without having to close it. The language model runs on the GPU, which is where speed is noticed. The voice runs on the CPU: its lightweight engines are CPU engines, and there they already recognize several times faster than real time. It uses between 1 and 2.5 GB of RAM, which do not count toward the limit, and its models are only loaded when the voice is active. The model stays loaded while you are in Coder, so that it answers instantly, and leaves memory in Gamer; the setting can be changed in the panel.
 - **Voice through OpenJarvis' speech layer** (D53): what you say is transcribed by faster-whisper, goes to the model, and the answer is spoken by Supertonic-3 with a voice of Kavat's own, F2, added to that layer as one of its backends. Both run on this machine, on the CPU, and use no GPU memory. VoiceStudio, which the design had first, is left out, and with it voice cloning.
 - **Interface**: panel in Kavat Shell with `Super+Space`, and `kavat ask "..."` in the terminal.
@@ -1085,19 +1085,19 @@ Parts:
 - **Log**: each call to a tool is kept in a readable log with what it asked for, what it did and how to undo it.
 - **No network**: the agent works offline and sends nothing out. Any tool that uses the network is enabled separately.
 
-**Model and memory.** Decided in November 2026, after comparing Ollama's small models for this job. No model has been run on the real machine yet, so the memory figures are estimates. The full report, with its sources, is in [`reports/local-model-for-the-kavat-agent.md`](../reports/local-model-for-the-kavat-agent.md); since the limit is on GPU memory, its section "If the limit counted only VRAM" is the one that applies.
+**Model and memory.** The candidates were decided in November 2026, after comparing Ollama's small models for this job, and the model among them on 28 November, with the test in `agent/bench/`. The test ran on the processor, so the model's memory on the card is not measured. The full report, with its sources, is in [`reports/local-model-for-the-kavat-agent.md`](../reports/local-model-for-the-kavat-agent.md); since the limit is on GPU memory, its section "If the limit counted only VRAM" is the one that applies.
 
 | Part | Choice | Where it runs | Memory |
 | --- | --- | --- | --- |
-| Language model | Qwen3.5 4B (`qwen3.5:4b-q4_K_M`) | GPU | 3.3 GB download; loaded, close to 4 GB of VRAM, not measured |
+| Language model | Qwen3 4B Instruct (`qwen3:4b-instruct`) | GPU | 2.5 GB download; loaded, not measured on the card |
 | Speech recognition | faster-whisper, in OpenJarvis' speech layer | CPU | 1 to 1.5 GB of RAM, estimated |
 | Speech synthesis | Supertonic-3, voice F2, as a backend of that layer | CPU | 0.4 to 0.5 GB of RAM, estimated |
 
-- **Why Qwen3.5 4B**: it is the small model with the best independent tests: 87% on the Home Assistant benchmark, which is the project most similar to this one, and 97.5% on another test of 40 cases.
-- **It just fits**: its loaded memory is not measured. Of its 3.3 GB, 0.7 are a vision projector that the agent does not use, and it is not known whether Ollama loads it. If it does not fit in 4 GB, the context is shortened or an alternative is used.
-- **Alternatives, in order**: Ministral 3 3B (80% on the same benchmark), Qwen3 4B Instruct (75%; it is the one Home Assistant uses by default) and LFM3 1.7B, which takes 1.5 GB but only has scores from its maker.
+- **Why Qwen3 4B Instruct**: it won our test. Of 176 cases, run once on the processor, it got 91.5 % right; LFM3 1.7B and Qwen3.5 4B 82.4 %, Qwen3.5 2B 69.3 % and Ministral 3 3B 67.6 %. It was the only one that always answered a plain question without calling a tool and always said so when no tool fitted, and it made two wrong calls that would change the system, against three of Qwen3.5 4B and six of LFM3. It was also the quicker of the two 4B models, 8.7 s against 14.2 s a reply on the processor.
+- **The starting point lost**: Qwen3.5 4B, which the independent tests put first, called the right tool most often, 93 %, but never said that no tool fitted and refused little of what it should; on the card, before the test was moved to the processor, it got 84 % three times, with 3.14 GiB of VRAM.
+- **Not measured yet**: Qwen3 4B Instruct's memory and speed on the card, since the build PC went down twice with a model on it; it is a smaller download than Qwen3.5 4B, which fitted.
 - **English only**: you speak to the agent in English. That shortens the test and allows English-only voice engines, lighter than those in the table; they are chosen by measuring.
-- **How it is confirmed**: with a test of our own of about 160 cases in English, four times per candidate, measuring correct answers, latency and memory with a game open.
+- **How it was confirmed**: with a test of our own of 176 cases in English, measuring correct answers and latency; four runs per candidate and the memory with a game open wait for the card.
 
 **How it is helped to get things right.** A small model is not reliable on its own with many tools, so the design takes work off it:
 
@@ -1436,7 +1436,7 @@ The decisions in this table are made; those that the analysis of other distros l
 | Office | OnlyOffice, as an unchecked box in the installer |
 | Printing and scanning | Optional, in the installer |
 | Password dialog | Drawn by the shell, with the theme, saying who is asking for permission and what for |
-| Agent model | Qwen3.5 4B as the starting point, on the GPU and configurable; it stays loaded in Coder and is confirmed with a test of our own |
+| Agent model | Qwen3 4B Instruct, chosen with a test of our own, on the GPU and configurable; it stays loaded in Coder |
 | How the agent gets things right | It sees five to eight tools per request, with names in English, and each skill is a single call |
 | Agent language | You speak to it in English; the system stays in English or Spanish |
 | Configuration | The configuration file is the truth and the street runs both ways: the panel reads it and edits it, and a button opens it in Neovim from anywhere |

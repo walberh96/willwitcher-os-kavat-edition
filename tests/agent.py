@@ -60,7 +60,7 @@ class Model(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(said)
     def do_GET(self):
-        self.answer({"models": [{"name": "qwen3.5:4b-q4_K_M", "model": "qwen3.5:4b-q4_K_M"}]})
+        self.answer({"models": [{"name": "qwen3:4b-instruct", "model": "qwen3:4b-instruct"}]})
     def do_POST(self):
         asked = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         tools = [tool["function"]["name"] for tool in asked.get("tools", [])]

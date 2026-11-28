@@ -1,6 +1,6 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 16:20 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 16:40 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
@@ -11,7 +11,7 @@ This page is kept for reading on a phone: where the work stands, what was decide
 **Next, in order:**
 
 1. ~~A USB stick in NTFS mounts by itself~~ — done, see P2.
-2. The model's test, on the processor (see "Problems" below), and the model chosen. *Four of five done; numbers below.*
+2. ~~The model's test, on the processor, and the model chosen~~ — Qwen3 4B Instruct, see R20.
 3. ~~Ollama and the model inside the system~~ — written, in the next ISO.
 4. ~~The voice built and tried~~ — built; it speaks and understands in the virtual machine. To be heard on the PC.
 5. Every package built, the ISO, the whole of the tests, the new ISO on the stick. *Built once; being run again after the fixes.*
@@ -48,6 +48,7 @@ Each is built on. Say no to one and it is redone.
 | R17 | The terminal's help is **`Ctrl+Shift+X`** in Kitty: Kavat is given what the last command wrote, with no tools, and says what went wrong. | The key was free in Kitty; with no tools it can change nothing. |
 | R18 | Kavat's answer arrives whole, not word by word. | OpenJarvis' server does not send an agent's words as they come; changing that is its own piece of work. |
 | R19 | Kavat's brain starts **with the desktop**, not at login before it. | Started before, its tools had no Hyprland to speak to: the fault the tests found. |
+| R20 | **The model is Qwen3 4B Instruct**, not Qwen3.5 4B, the starting point. | It won the test by sixteen cases of 176, was the only one to always answer a plain question plainly and to say when no tool fits, and is quicker. The design said the test decides. The Agent & voice page still lets you put another. |
 | R9 | `tests/kav.py` now accepts `--noconfirm` in what `kav undo` shows. | It is what pacman really wrote down when nobody is at a terminal. |
 
 ## Phase 4, the agent
@@ -65,7 +66,7 @@ Each is built on. Say no to one and it is redone.
 | The Skills page of the settings | Built, tried by hand; its automatic test has not run yet |
 | The Agent & voice page | Its first half: the switch, the model, what Kavat did with Undo |
 | `kav` asking for the password through the desktop | Built, tested |
-| The model chosen by the test | **Not yet**, one result missing. On the processor, of 176 cases: Qwen3 4B instruct 91.5 % (2 wrong calls that would do harm), LFM3 1.7B 82.4 % (6), Qwen3.5 2B 69.3 % (0), Ministral 3 3B 67.6 % (2). Qwen3.5 4B, the one in the system now, got 84 % on the card before the PC went down; its run on the processor is the one missing |
+| The model chosen by the test | **Qwen3 4B Instruct** (R20). Of 176 cases on the processor: Qwen3 4B Instruct 91.5 % (2 wrong calls that would do harm), Qwen3.5 4B 82.4 % (3), LFM3 1.7B 82.4 % (6), Qwen3.5 2B 69.3 % (0), Ministral 3 3B 67.6 % (2). Three more runs of the winner are running to confirm it. Its memory on the card waits for P1 |
 | Ollama and the model in the system | Built, in the new ISO: Ollama lists the model with no network |
 | The voice | Built. In the virtual machine it speaks a sentence in 3 s and understands it in 2.5 s. **Not heard on a real machine yet** |
 | The voice's island under the bar | Built, tried by hand |
@@ -85,6 +86,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
+- **28 Nov, 16:40.** The model's test ended on the processor and chose Qwen3 4B Instruct; the package, the settings, the design and the mockup say so.
 - **28 Nov, 16:20.** Everything built and the ISO made; its first run of the tests found: Kavat's daemon started before the desktop and could not reach Hyprland (real, fixed, R19); the tests' own machine closes badly on this PC under load, the disk watcher got in the way of the NTFS check, and two checks of the agent's test read their answer wrongly (the tests', fixed). Memory, alerts and the terminal's help merged in.
 - **28 Nov, 14:00.** The voice works in the virtual machine; the island; the talk key; the model's package and Ollama in the installer; the new tools tried, three small faults fixed.
 - **28 Nov, 13:45.** NTFS sticks that were not ejected now mount (`packages/kavat-files/mount_options.conf`); NTFS and exFAT tools in the system. The new stick written with the last tested ISO.
