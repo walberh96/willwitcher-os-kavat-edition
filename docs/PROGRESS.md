@@ -1,12 +1,12 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 17:00 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 17:35 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
 
-**Working on:** the second ISO of today is built and its tests ran: boot, install, theme, startup, kav, find, editor, files, notes, settings, modes, desktop (with the NTFS stick), backup and snapshots pass. The agent's test passed 48 checks and found one more real fault (memory on an account that never took a note: fixed). The packages are building again with everything below; then the third ISO, the whole of the tests, and the stick.
+**Working on:** the third ISO of today is being built, then the whole of the tests on it. The agent's test, run on the new packages, passes everything, the new pieces among them.
 
 **Next, in order:**
 
@@ -85,15 +85,16 @@ Each is built on. Say no to one and it is redone.
 | The voice | Built. In the virtual machine it speaks a sentence in 3 s and understands it in 2.5 s. **Not heard on a real machine yet** |
 | The voice's island under the bar | Built, tried by hand |
 | The talk key, `Super+A` held | Built, tried |
-| Memory | Built; one fault found by its test, fixed, test to run again |
+| Memory | Built, tested |
 | Alerts, with the AUR packages you asked for | Built, tested |
 | Help in the terminal, `Ctrl+Shift+X` | Built, tested |
-| A skill's own key | Built, tried by hand; its test to run again |
+| A skill's own key | Built, tested |
 | What launches a skill by itself: login, a mode, an hour | Built, tested |
-| A skill's packages, Save as a skill | Tried by hand; being built |
-| git's fetch, pull and push, behind a switch | Being built |
-| Opening and showing a file; the browser's tabs, pages and commands | Being built |
-| Kavat in Incognito keeps nothing | Being built |
+| A skill's packages | Built, tested |
+| Save as a skill, in Kavat's panel | Built, tried by hand |
+| git's fetch, pull and push, behind a switch | Built, tested |
+| Opening and showing a file; the browser's tabs, pages and commands | Built; the files' tested, the browser's to be tried |
+| Kavat in Incognito keeps nothing | Built, tested |
 | The wake word, the lights, recording | Wait for you |
 
 ## Phase 3, still open
@@ -107,6 +108,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
+- **28 Nov, 17:35.** The agent's test on the new packages found two more real faults, both fixed: `kavat-ask` run outside the desktop's session could not see the desktop's shortcuts and gave the system's own keys out a second time; and a tool given two words ("office server") handed them to its helper as two arguments, which memory, the file search and the windows' tools did not take. The third ISO is building.
 - **28 Nov, 17:00.** The second ISO: every test of the desktop passes, the NTFS stick among them. The agent's test found memory failing for somebody who never took a note (fixed) and two faults of its own. New, merged and building: a skill's packages, Save as a skill, git over the network behind a switch, six tools for files and the browser, nothing kept in Incognito, the AUR alert.
 - **28 Nov, 16:10.** Memory, alerts and the terminal's help tried in the virtual machine, two faults of memory fixed. New: a skill's own key and its triggers (login, a mode, an hour).
 - **28 Nov, 15:55.** The model's test ended on the processor and chose Qwen3 4B Instruct; the package, the settings, the design and the mockup say so.
