@@ -69,6 +69,12 @@ def dispatch(what):
 
 
 def windows(arguments):
+    # kavatd hands an app's words over one to an argument: they are one name again here
+    match arguments:
+        case ['focus' | 'close' as what, first, *rest]:
+            arguments = [what, ' '.join([first, *rest])]
+        case ['move', first, *rest, workspace] if workspace.isdigit():
+            arguments = ['move', ' '.join([first, *rest]), workspace]
     match arguments:
         case ['focus', app]:
             found = window(app)
