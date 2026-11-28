@@ -3146,12 +3146,12 @@ end
 
 -- Agent & voice: Kavat's brain, its model, and what it did. The voice, the permissions
 -- of each level and the memory it may take are not here yet.
-local agent = { state = "", model = "", starts = nil, log = {} }
+local agent = { state = "", model = "", starts = nil, log = {}, alerts = nil, kept = 0 }
 local agent_model = nil
 
 local function read_agent()
   read_conf("agent")
-  noctalia.runAsync("kavat-ask status; systemctl --user is-enabled --quiet kavat-agent.service 2> /dev/null && echo enabled || echo no; kavat-ask log --json 8 2> /dev/null",
+  noctalia.runAsync("kavat-ask status; systemctl --user is-enabled --quiet kavat-agent.service 2> /dev/null && echo enabled || echo no; kavat-ask log --json 8 2> /dev/null || echo; systemctl --user is-enabled --quiet kavat-alerts.timer 2> /dev/null && echo enabled || echo no; ls \"${NB_DIR:-$HOME/Notes}\"/kavat/*.md 2> /dev/null | wc -l",
     function(result)
       local lines = {}
       for line in (result.stdout or ""):gmatch("[^\n]+") do
@@ -3162,6 +3162,8 @@ local function read_agent()
       agent.starts = lines[2] == "enabled"
       local log = noctalia.json.decode(lines[3] or "")
       agent.log = type(log) == "table" and log or {}
+      agent.alerts = lines[4] == "enabled"
+      agent.kept = tonumber(lines[5] or "") or 0
       render()
     end)
 end
@@ -3271,7 +3273,25 @@ local function pages_agent()
       panel.close()
     end }),
   })
-  right[#right + 1] = note("Not on this page yet: the wake word, what each level of permission asks, and the memory Kavat may take of the graphics card.")
+  right[#right + 1] = section("Alerts")
+  right[#right + 1] = row("Tell me what needs me", ui.row({ justify = "end", flexGrow = 1 }, {
+    ui.toggle({ checked = agent.alerts == true, enabled = not busy and agent.alerts ~= nil, onChange = function(checked)
+      local on = checked == "true"
+      agent_does("systemctl --user " .. (on and "enable" or "disable") .. " --now kavat-alerts.timer", "Agent: alerts " .. (on and "on" or "off"))
+    end }),
+  }))
+  right[#right + 1] = note("Every ten minutes: a unit that failed, a disk almost full, a backup that failed, a program that will not let go of the processor. Each once a day, with what mends it. Nothing in Gamer mode.")
+  right[#right + 1] = section("Memory")
+  right[#right + 1] = row(agent.kept == 1 and "1 thing remembered" or (tostring(agent.kept or 0) .. " things remembered"), ui.row({ justify = "end", flexGrow = 1 }, {
+    ui.button({ text = "Open them", variant = "outline", controlSize = "sm", onClick = function()
+      noctalia.runInTerminal("nb kavat:list --no-color; exec zsh")
+      panel.close()
+    end }),
+  }))
+  right[#right + 1] = note("What you tell Kavat to remember is a note in the notebook kavat: yours to read, change and delete. Nothing is kept in Incognito mode.")
+  right[#right + 1] = section("What it asks before")
+  right[#right + 1] = note("Reading the system: nothing. What can be put back, like the theme or the volume: nothing, and it stays in the log with its Undo. Packages, turning the machine off, deleting: your yes first, on the exact command. What needs your password: not given to Kavat at all.")
+  right[#right + 1] = note("Not on this page yet: the wake word and the lights that follow the voice.")
   return { title = "Agent & voice", sub = "Kavat · runs on this machine", left = left, right = right, file = "~/.config/kavat/agent.toml" }
 end
 
