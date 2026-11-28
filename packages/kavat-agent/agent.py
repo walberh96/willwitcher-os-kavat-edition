@@ -50,6 +50,7 @@ ALIKE = {
     "mic": "microphone", "sleep": "suspend", "restart": "reboot", "poweroff": "shutdown",
     "upgrade": "update", "health": "doctor", "errors": "logs", "journal": "logs", "log": "logs",
     "cpu": "processes", "ram": "processes", "capture": "screenshot", "preferences": "settings",
+    "remember": "memory", "recall": "memory", "forget": "memory", "remembered": "memory", "know": "memory",
     "wrong": "doctor", "problem": "doctor", "problems": "doctor", "broken": "doctor", "healthy": "doctor",
 }
 

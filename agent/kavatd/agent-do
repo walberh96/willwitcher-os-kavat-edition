@@ -10,6 +10,9 @@ usage: /usr/lib/kavat/agent-do window focus|close <app>
        /usr/lib/kavat/agent-do git <project> <git's own arguments ...>
        /usr/lib/kavat/agent-do compose <project> up|down
        /usr/lib/kavat/agent-do port <port>                stop what listens on it, if it is yours
+       /usr/lib/kavat/agent-do memory remember <text>     keep something for later
+       /usr/lib/kavat/agent-do memory recall [words]      what was kept that has those words, or all of it
+       /usr/lib/kavat/agent-do memory forget <words>      the one thing kept that has those words
 
 kavatd runs this with arguments it has already checked against the tool, and with no
 shell. Each part does one thing and says what it did in a line.
@@ -183,6 +186,49 @@ def port(number):
         print(f'stopped {name} ({pid}), which listened on port {number}')
 
 
+def memory(arguments):
+    """What Kavat was asked to remember: notes like any others, in a notebook of their own.
+
+    The person can read them, change them and delete them as notes, and their history is
+    the notes'. Nothing is kept in Incognito mode.
+    """
+    folder = os.path.join(os.environ.get('NB_DIR') or f'{HOME}/Notes', 'kavat')
+
+    def kept(words):
+        found = []
+        for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            if not name.endswith('.md'):
+                continue
+            with open(os.path.join(folder, name), errors='replace') as file:
+                text = ' '.join(line.strip().lstrip('# ') for line in file if line.strip() and not line.startswith('---'))
+            if all(word.lower() in text.lower() for word in words):
+                found.append((name, text))
+        return found
+
+    match arguments:
+        case ['remember', text] if text.strip():
+            if out(['kavat-mode']).split()[:1] == ['incognito']:
+                stop('nothing is kept in Incognito mode')
+            ended = out(['kavat-notes', 'add', '--to', 'kavat', text.strip()])
+            if not ended.strip():
+                stop('it could not be kept: the notes did not take it')
+            print(f'kept: {text.strip()}')
+        case ['recall'] | ['recall', _]:
+            words = arguments[1].split() if len(arguments) > 1 else []
+            found = kept(words)
+            print('\n'.join(text for _, text in found[:20]) or ('nothing is kept about that' if words else 'nothing is kept yet'))
+        case ['forget', words] if words.strip():
+            found = kept(words.split())
+            if len(found) != 1:
+                stop('nothing is kept about that' if not found else 'more than one thing has those words: ' + ' | '.join(text[:60] for _, text in found[:5]))
+            ended = subprocess.run(['nb', 'delete', f'kavat:{found[0][0]}', '--force'], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+            if ended.returncode != 0:
+                stop(ended.stderr.strip() or 'it could not be forgotten')
+            print(f'forgotten: {found[0][1]}')
+        case _:
+            stop(__doc__)
+
+
 def main():
     match sys.argv[1:]:
         case ['window', *rest]:
@@ -199,6 +245,8 @@ def main():
             compose(project, what)
         case ['port', number]:
             port(number)
+        case ['memory', *rest]:
+            memory(rest)
         case _:
             stop(__doc__)
 

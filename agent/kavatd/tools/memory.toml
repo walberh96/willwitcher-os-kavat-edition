@@ -1,0 +1,48 @@
+# What Kavat is asked to remember. It is a notebook of your notes, `kavat`: you read it,
+# change it and delete from it as any notes, and nothing is kept in Incognito mode.
+
+[[tool]]
+name = "memory.remember"
+description = "Remember something the person says to keep for later: a fact, a preference, where something is"
+level = "reversible"
+timeout = 15
+command = ["/usr/lib/kavat/agent-do", "memory", "remember", "{text}"]
+
+[tool.undo]
+say = "ask Kavat to forget it, or delete the note in the notebook kavat"
+
+[tool.params.text]
+type = "string"
+form = "text"
+description = "What to remember, as one sentence"
+max = 400
+
+[[tool]]
+name = "memory.recall"
+description = "What was remembered before: the things kept that have some words, or all of them"
+level = "read"
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "memory", "recall", ["{about}"]]
+
+[tool.params.about]
+type = "string"
+form = "words"
+description = "A word or two of what is looked for"
+max = 80
+optional = true
+
+[[tool]]
+name = "memory.forget"
+description = "Forget one thing that was remembered"
+level = "reversible"
+timeout = 15
+command = ["/usr/lib/kavat/agent-do", "memory", "forget", "{about}"]
+
+[tool.undo]
+say = "the notes keep their history: kavat-history brings it back"
+
+[tool.params.about]
+type = "string"
+form = "words"
+description = "Words of the one thing to forget"
+max = 80

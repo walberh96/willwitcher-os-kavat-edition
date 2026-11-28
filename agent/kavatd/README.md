@@ -25,7 +25,7 @@ its own, and stop at the first that fails. Its level is the highest of its steps
 of them would wait for a yes, the whole skill waits, once, before any step runs, and the
 question shows every command. Pressing a skill, or saying its phrase, does not use the model.
 
-There are seventy-nine tools, in the areas `apps`, `packages`, `theme`, `windows`, `workspaces`,
+There are eighty-two tools, in the areas `apps`, `packages`, `theme`, `windows`, `workspaces`,
 `mode`, `wallpaper`, `volume`, `microphone`, `notes`, `reminders`, `system`, `ports`,
 `session`, `settings`, `screenshot`, `network`, `wifi`, `bluetooth`, `remote`,
 `display`, `brightness`, `files`, `git`, `containers`, `compose` and `skills`; `kavat-ask tools` lists them. Their names and parameters are those of
