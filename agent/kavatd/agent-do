@@ -8,6 +8,7 @@ usage: /usr/lib/kavat/agent-do window focus|close <app>
        /usr/lib/kavat/agent-do files search <words> [contents=true]
        /usr/lib/kavat/agent-do files read <path>
        /usr/lib/kavat/agent-do git <project> <git's own arguments ...>
+       /usr/lib/kavat/agent-do git-network <project> fetch|pull|push   when the tools that reach the network are on
        /usr/lib/kavat/agent-do compose <project> up|down
        /usr/lib/kavat/agent-do port <port>                stop what listens on it, if it is yours
        /usr/lib/kavat/agent-do memory remember <text>     keep something for later
@@ -166,6 +167,21 @@ def git(project, arguments):
     sys.exit(ended.returncode)
 
 
+def git_network(project, what):
+    """What takes a project to the network or brings it from there. Off until the person
+    turns the tools that reach the network on; a pull only moves forward, and no push is forced."""
+    try:
+        with open(os.path.join(os.environ.get('XDG_CONFIG_HOME') or f'{HOME}/.config', 'kavat', 'tools.json')) as file:
+            on = json.load(file).get('network') is True
+    except (OSError, ValueError, AttributeError):
+        on = False
+    if not on:
+        stop('the tools that reach the network are off: the Agent & voice page of the settings turns them on')
+    # no question of a password or of a new machine's key: there is nobody to answer it
+    os.environ['GIT_SSH_COMMAND'] = 'ssh -o BatchMode=yes'
+    git(project, {'fetch': ['fetch', '--prune'], 'pull': ['pull', '--ff-only'], 'push': ['push']}[what])
+
+
 def compose(project, what):
     folder = folder_of(project)
     command = {'up': ['up', '--detach'], 'down': ['down']}.get(what) or stop(__doc__)
@@ -245,6 +261,8 @@ def main():
             files(rest)
         case ['git', project, *rest] if rest:
             git(project, rest)
+        case ['git-network', project, 'fetch' | 'pull' | 'push' as what]:
+            git_network(project, what)
         case ['compose', project, what]:
             compose(project, what)
         case ['port', number]:

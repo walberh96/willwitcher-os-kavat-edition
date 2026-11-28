@@ -279,6 +279,10 @@ def main():
         checks.report(len(lines) == 5 and lines[0].startswith('kept:') and '10.0.0.7' in lines[1] and lines[2] == '1' and lines[3].startswith('forgotten:') and lines[4] == 'nothing is kept yet',
                       'what Kavat is told to remember is a note in a notebook of its own, found again and forgotten when asked', output)
 
+        status, output = user('kavat-ask call git.fetch project=nothing 2>&1 | grep -c "reach the network are off"; kavat-conf set tools network true; '
+                              'kavat-ask call git.fetch project=nothing 2>&1 | grep -c "reach the network are off"; kavat-conf set tools network false')
+        checks.report(output.split() == ['1', '0'], 'git does not reach the network until the tools that do are turned on', output)
+
         print('the terminal and the alerts', flush=True)
         before = len(heard())
         status, output = user('printf "error: target not found: htopp\n" | kavat-explain 2>&1 | cat', 120)

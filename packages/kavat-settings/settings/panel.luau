@@ -3151,7 +3151,7 @@ local agent_model = nil
 
 local function read_agent()
   read_conf("agent")
-  noctalia.runAsync("kavat-ask status; systemctl --user is-enabled --quiet kavat-agent.service 2> /dev/null && echo enabled || echo no; kavat-ask log --json 8 2> /dev/null || echo []; systemctl --user is-enabled --quiet kavat-alerts.timer 2> /dev/null && echo enabled || echo no; ls \"${NB_DIR:-$HOME/Notes}\"/kavat/*.md 2> /dev/null | wc -l",
+  noctalia.runAsync("kavat-ask status; systemctl --user is-enabled --quiet kavat-agent.service 2> /dev/null && echo enabled || echo no; kavat-ask log --json 8 2> /dev/null || echo []; systemctl --user is-enabled --quiet kavat-alerts.timer 2> /dev/null && echo enabled || echo no; ls \"${NB_DIR:-$HOME/Notes}\"/kavat/*.md 2> /dev/null | wc -l; kavat-conf show tools | grep -c 'network.*true'",
     function(result)
       local lines = {}
       for line in (result.stdout or ""):gmatch("[^\n]+") do
@@ -3164,6 +3164,7 @@ local function read_agent()
       agent.log = type(log) == "table" and log or {}
       agent.alerts = lines[4] == "enabled"
       agent.kept = tonumber(lines[5] or "") or 0
+      agent.network = lines[6] == "1"
       render()
     end)
 end
@@ -3289,6 +3290,13 @@ local function pages_agent()
     end }),
   }))
   right[#right + 1] = note("What you tell Kavat to remember is a note in the notebook kavat: yours to read, change and delete. Nothing is kept in Incognito mode.")
+  right[#right + 1] = section("Beyond this machine")
+  right[#right + 1] = row("Tools that reach the network", ui.row({ justify = "end", flexGrow = 1 }, {
+    ui.toggle({ checked = agent.network == true, enabled = not busy, onChange = function(checked)
+      agent_does("kavat-conf set tools network " .. (checked == "true" and "true" or "false"), "Agent: the tools that reach the network " .. (checked == "true" and "on" or "off"))
+    end }),
+  }))
+  right[#right + 1] = note("Off, Kavat's tools change this machine only. On, it can fetch, pull and push a project with git: a pull only moves a branch forward, a push asks first and is never forced.")
   right[#right + 1] = section("What it asks before")
   right[#right + 1] = note("Reading the system: nothing. What can be put back, like the theme or the volume: nothing, and it stays in the log with its Undo. Packages, turning the machine off, deleting: your yes first, on the exact command. What needs your password: not given to Kavat at all.")
   right[#right + 1] = note("Not on this page yet: the wake word and the lights that follow the voice.")
