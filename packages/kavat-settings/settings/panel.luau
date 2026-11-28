@@ -3151,7 +3151,7 @@ local agent_model = nil
 
 local function read_agent()
   read_conf("agent")
-  noctalia.runAsync("kavat-ask status; systemctl --user is-enabled --quiet kavat-agent.service 2> /dev/null && echo enabled || echo no; kavat-ask log --json 8 2> /dev/null || echo; systemctl --user is-enabled --quiet kavat-alerts.timer 2> /dev/null && echo enabled || echo no; ls \"${NB_DIR:-$HOME/Notes}\"/kavat/*.md 2> /dev/null | wc -l",
+  noctalia.runAsync("kavat-ask status; systemctl --user is-enabled --quiet kavat-agent.service 2> /dev/null && echo enabled || echo no; kavat-ask log --json 8 2> /dev/null || echo []; systemctl --user is-enabled --quiet kavat-alerts.timer 2> /dev/null && echo enabled || echo no; ls \"${NB_DIR:-$HOME/Notes}\"/kavat/*.md 2> /dev/null | wc -l",
     function(result)
       local lines = {}
       for line in (result.stdout or ""):gmatch("[^\n]+") do
