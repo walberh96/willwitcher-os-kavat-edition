@@ -324,6 +324,13 @@ def main():
         lines = output.splitlines()
         checks.report(lines[:3] == ['quiet-night', 'pinned":false', 'Quiet night: done.'] and 'no tool called shell.run' in lines[3] and 'no skill of yours' in lines[4] and lines[-1] == '0',
                       'a skill of your own is made, taken off the panel, run and deleted; one that is wrong is not made, and the system\'s are not yours to delete', output)
+        # a package it needs: there, nothing is asked; missing, installing it is the first step, which asks
+        write(f'{HOME}/.config/kavat/skills/needy.toml', 'name = "Needy"\nsteps = ["display.night_light false"]\nneeds = ["bash"]\n')
+        write(ANSWER, 'no')
+        status, output = user(f'{person} kavat-ask skill needy < /dev/null 2>&1; sed -i "s/bash/kavat-not-a-package/" ~/.config/kavat/skills/needy.toml; '
+                              f'{person} kavat-ask skill needy < /dev/null 2>&1; kavat-ask skills --json | grep -o \'"id":"needy".*\' | grep -c "kavat-not-a-package"; rm ~/.config/kavat/skills/needy.toml')
+        checks.report(output.splitlines() == ['Needy: done.', 'kavat-ask: Needy was not run: you said no', '1'],
+                      'a skill that needs a package runs when it is there, and asks to install it first when it is missing', output)
         # a key of its own: one the desktop has is refused, a free one runs the skill when pressed
         here = 'export HYPRLAND_INSTANCE_SIGNATURE=$(ls $XDG_RUNTIME_DIR/hypr | head -n 1); '
         status, output = user(here + 'kavat-ask skills new "Night key" "" "display.night_light true"; kavat-ask skills key night-key Super+B 2>&1; '

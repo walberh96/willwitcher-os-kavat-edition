@@ -3432,7 +3432,23 @@ local function pages_skills()
       right[#right + 1] = ui.label({ text = skills.wrote, fontFamily = "JetBrains Mono", fontSize = 11, color = "on_surface_variant", maxWidth = 440 })
     end
     right[#right + 1] = section("How it runs")
-    right[#right + 1] = row("Shortcut", ui.label({ text = chosen.key ~= "" and tostring(chosen.key) or "—", color = "on_surface_variant" }))
+    local when = type(chosen.when) == "table" and table.concat(chosen.when, ", ") or ""
+    if chosen.own then
+      -- a key and a trigger are lines of your own skill's file, which these write
+      right[#right + 1] = row("Shortcut", ui.input({ key = "skill-key-" .. chosen.id, controlSize = "sm", flexGrow = 1, value = tostring(chosen.key or ""), placeholder = "Super+F9",
+        onSubmit = function(text)
+          skills_do({ "kavat-ask", "skills", "key", chosen.id, trim(text) }, "Skills: " .. chosen.name .. (trim(text) ~= "" and " on " .. trim(text) or " with no key"))
+        end }))
+      right[#right + 1] = row("By itself", ui.input({ key = "skill-when-" .. chosen.id, controlSize = "sm", flexGrow = 1, value = when, placeholder = "login · mode gamer · 08:30",
+        onSubmit = function(text)
+          skills_do({ "kavat-ask", "skills", "at", chosen.id, trim(text) }, "Skills: " .. chosen.name .. (trim(text) ~= "" and " at " .. trim(text) or " not by itself"))
+        end }))
+    else
+      right[#right + 1] = row("Shortcut", ui.label({ text = chosen.key ~= "" and tostring(chosen.key) or "—", color = "on_surface_variant" }))
+      if when ~= "" then
+        right[#right + 1] = row("By itself", ui.label({ text = when, color = "on_surface_variant" }))
+      end
+    end
     local phrases = {}
     for _, phrase in ipairs(type(chosen.phrases) == "table" and chosen.phrases or {}) do
       phrases[#phrases + 1] = "“" .. phrase .. "”"
@@ -3445,10 +3461,11 @@ local function pages_skills()
     }))
     right[#right + 1] = row("Asks before running", ui.label({ text = chosen.level == "with-snapshot" and "Yes: a step changes the system" or "No", color = "on_surface_variant" }))
     if type(chosen.needs) == "table" and #chosen.needs > 0 then
-      right[#right + 1] = row("Needs", ui.label({ text = table.concat(chosen.needs, ", "), color = "on_surface_variant" }))
+      right[#right + 1] = row("Needs", ui.label({ text = table.concat(chosen.needs, ", ") .. " · installed first, on a yes", color = "on_surface_variant" }))
     end
     right[#right + 1] = note((chosen.own and "Yours: ~/.config/kavat/skills/" .. chosen.id .. ".toml. " or "It comes with the system; a file of the same name in ~/.config/kavat/skills/ stands in for it. ")
-      .. "Not yet: a key of its own for a skill, running by itself at a time or on a mode, and saving what Kavat just did as one.")
+      .. (chosen.own and "Enter in Shortcut gives it a key the desktop does not have yet; in By itself, login, a mode or an hour of every day launches it."
+        or "What Kavat did for you in several steps is saved as a skill of yours from its panel."))
   end
   return { title = "Skills", sub = "what Kavat can do with one click or one phrase", left = left, right = right, file = "~/.config/kavat/skills/" }
 end

@@ -84,8 +84,10 @@ design's and does not move.
    the model; the Skills page of the settings lists them, tries one, pins it, and makes or
    deletes one of your own. A skill of yours has a key of its own, `kavat-ask skills key`, which Hyprland is
    given and which is never one the desktop has, and `when`: login, a mode or an hour
-   launches it, the hour as a timer of the session. Not yet: its packages through `kav`,
-   saving what Kavat just did as one, and a skill as one tool the model can choose.*
+   launches it, the hour as a timer of the session. The packages a skill
+   needs are installed first, through `kav` and on a yes; the panel saves what Kavat did
+   in several calls as a skill; the Skills page sets a skill's key and trigger. Not yet:
+   a skill as one tool the model can choose.*
 9. **The voice**: push to talk, Supertonic, the island with the whiskers. *Built:
    Supertonic is a backend of OpenJarvis' speech layer (`voice.py`), faster-whisper
    listens, both models come in the package and its check says a sentence and hears it
@@ -99,7 +101,8 @@ design's and does not move.
     doctor finds, a full home disk, a failed backup and a busy process, quiet in Gamer;
     `kavat-explain`, on `Ctrl+Shift+X` in Kitty, says what the last command's output
     means, with no tools; the page has the alerts' switch, the memory's count and what is
-    asked before. Not yet: the alert of a pending AUR review.*
+    asked before. The packages of the AUR asked
+    for and not read are among the alerts.*
 
 ## Where it stands, 19 November 2026
 

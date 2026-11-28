@@ -1070,7 +1070,10 @@ The agent is a small model served by Ollama that does not touch the system direc
 - **Alerts**, `kavat-alerts`: every ten minutes a timer of the session looks at what the system's doctor finds, a home disk over 90 %, a backup that failed and a process that has had the processor for minutes; each is told once a day, as a notification with what mends it and a button that adds it to your tasks, and never in Gamer mode. The Agent & voice page turns them off, counts what Kavat remembers and says what it asks before doing.
 - **Kavat's answer comes whole**, not word by word: OpenJarvis' server does not send an agent's words as they come.
 - **A skill's key and what launches it by itself**: `kavat-ask skills key <name> Super+F9` gives one of yours a key of the desktop's, kept in its file and handed to Hyprland through `~/.config/hypr/skills.lua`; a key the desktop already has is refused. `kavat-ask skills at <name>` and `login`, `"mode gamer"` or an hour, `08:30`, written in the file as `when`, launches it at login, on entering that mode, or every day at that hour, which is a timer of the session. A skill that a mode launches cannot change the mode.
-- **Not yet:** a skill's packages, saving what Kavat did as a skill, the wake word and the lights, and an alert for a pending AUR review.
+- **A skill's packages**, `needs`: launched with one of them missing, its first steps install them through `kav`, so the whole skill asks first, with `kav install` and the package in the question.
+- **Save as a skill**: when Kavat did what you asked in more than one call and all went well, its panel offers to keep them as a skill of yours, named as what you typed, which typed again word for word runs without the model. The Skills page gives a skill of yours its key and what launches it.
+- **An AUR package you asked for** and have not read is among the alerts.
+- **Not yet:** the wake word and the lights.
 
 | Level | What it can do | Confirmation |
 | --- | --- | --- |

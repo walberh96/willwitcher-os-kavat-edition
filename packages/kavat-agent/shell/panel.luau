@@ -53,6 +53,27 @@ local function written(call)
   return (call.tool or "?") .. "(" .. table.concat(parts, ", ") .. ")"
 end
 
+-- A call as a skill's step is written: the tool, then each argument as name=value. Nothing
+-- when a value has what a step cannot carry.
+local function step_of(call)
+  local parts = { tostring(call.tool) }
+  if type(call.args) == "table" then
+    local names = {}
+    for name in pairs(call.args) do
+      names[#names + 1] = name
+    end
+    table.sort(names)
+    for _, name in ipairs(names) do
+      local value = tostring(call.args[name])
+      if value == "" or value:find("[;\n]") then
+        return nil
+      end
+      parts[#parts + 1] = name .. "=" .. value
+    end
+  end
+  return table.concat(parts, " ")
+end
+
 local render
 
 local function read_state()
@@ -123,14 +144,20 @@ local function send(text, arguments)
     if type(answer) ~= "table" then
       said[#said + 1] = { who = "problem", text = "Kavat did not answer." }
     else
+      local steps = {}
       for _, call in ipairs(type(answer.calls) == "table" and answer.calls or {}) do
         said[#said + 1] = { who = "call", call = call }
+        steps[#steps + 1] = call.result == "ran" and call.exit == 0 and step_of(call) or nil
       end
       if type(answer.error) == "string" and answer.error ~= "" then
         said[#said + 1] = { who = "problem", text = answer.error }
         read_state()
       elseif trim(answer.answer or "") ~= "" then
         said[#said + 1] = { who = "kavat", text = trim(answer.answer) }
+      end
+      -- what took several steps, all of which went well, can be kept to do the same again
+      if arguments == quoted(text) and #steps > 1 and #steps == #(answer.calls or {}) and #text <= 60 then
+        said[#said + 1] = { who = "save", name = text, steps = table.concat(steps, "; ") }
       end
     end
     render()
@@ -227,6 +254,23 @@ local function bubble(entry, index)
         ui.label({ text = level[1], fontSize = 10, color = level[2] }),
       }),
       ui.label({ text = ended, fontSize = 11, color = "error" }),
+    })
+  end
+  if entry.who == "save" then
+    -- kept under what you typed: typed again word for word, it runs without the model
+    return ui.row({ key = "said-" .. index, paddingH = 4 }, {
+      ui.button({ text = "Save as a skill", controlSize = "sm", onClick = function()
+        noctalia.runAsync({ "kavat-ask", "skills", "new", entry.name, entry.name, entry.steps }, function(result)
+          local id = trim(result.stdout or "")
+          if id ~= "" then
+            said[index] = { who = "kavat", text = "Saved as the skill " .. id .. ": its button is above, and typed again word for word it runs at once. The Skills page of the settings changes it." }
+            read_skills()
+          else
+            said[index] = { who = "problem", text = trim(result.stderr or "") ~= "" and trim(result.stderr) or "It could not be saved." }
+          end
+          render()
+        end)
+      end }),
     })
   end
   return ui.row({ key = "said-" .. index, justify = "start" }, {

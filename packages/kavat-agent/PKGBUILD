@@ -14,7 +14,7 @@ pkgname=kavat-agent
 _commit=c3ed63f1d2a2c0c1f7dabbc69050e1968a11dc10
 # OpenJarvis' own version at that commit
 pkgver=1.0.2
-pkgrel=12
+pkgrel=13
 pkgdesc="Willwitcher-OS Kavat Edition: the agent's brain, OpenJarvis, with kavatd as its only tools"
 arch=('x86_64')
 url='https://github.com/open-jarvis/OpenJarvis'
