@@ -176,7 +176,7 @@ With the network:
 ## 13. Projects, the palette and the rest
 
 - [ ] **A project**: in a terminal, inside a folder of yours, `kavat project new <name>`; then `kavat project open <name>`: an empty workspace gets a terminal and the editor in that folder. Go to another workspace and open it again: it only takes you there. On the Projects page of the settings it is listed.
-- [ ] **The palette**: `Super+D`, then `/s dis` (Displays), `/f` and part of a file's name, `/pr`, `/m gamer`, `/k htop`, `/n` and a few words, `/sk dark` (Enter runs the skill Dark theme). Enter on each does what it says. *The typing in the launcher was not tried by the tests: note any of the six that shows nothing.*
+- [ ] **The palette**: `Super+D`, then `/s dis` (Displays), `/f` and part of a file's name, `/pr`, `/m gamer`, `/k htop`, `/n` and a few words, `/sk dark` (Enter runs the skill Dark theme), `/a what mode is on` (Kavat's panel opens and answers). Enter on each does what it says. *The typing in the launcher was not tried by the tests: note any of the six that shows nothing.*
 - [ ] **`kavat`** and Tab, in a terminal: it offers its words; `kavat mode` and Tab offers the modes.
 - [ ] **The screen's text**: `Shift+Print`, drag over some text on the screen, paste it somewhere: it is the text. Try it on Spanish text too.
 - [ ] **On the bar**: start a call or a recording: a mark shows that the microphone is in use. `Alt+Shift` changes the keyboard, and the bar says which.

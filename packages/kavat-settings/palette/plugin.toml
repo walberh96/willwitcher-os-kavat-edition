@@ -6,7 +6,7 @@ plugin_api  = 43
 author      = "kavat"
 license     = "LicenseRef-AllRightsReserved"
 icon        = "command"
-description = "Settings pages, files, projects, modes, packages, notes, the browser's tabs and Kavat's skills in the launcher: /s, /f, /pr, /m, /k, /n, /t and /sk."
+description = "Settings pages, files, projects, modes, packages, notes, the browser's tabs, Kavat's skills and a question for Kavat in the launcher: /s, /f, /pr, /m, /k, /n, /t, /sk and /a."
 
 [[launcher_provider]]
 id     = "settings"
@@ -49,6 +49,12 @@ id     = "skills"
 entry  = "skills.luau"
 prefix = "sk"
 glyph  = "bolt"
+
+[[launcher_provider]]
+id     = "ask"
+entry  = "ask.luau"
+prefix = "a"
+glyph  = "sparkles"
 
 [[launcher_provider]]
 id     = "tabs"

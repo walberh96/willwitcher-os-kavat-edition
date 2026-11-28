@@ -351,10 +351,14 @@ function render()
   panel.render(ui.column({ gap = 0, flexGrow = 1 }, parts))
 end
 
-function onOpen()
+function onOpen(context)
   -- the line is ready to type in each time the panel opens
   asked = asked + 1
   open = true
+  -- opened with something to ask, as the launcher's /a does: it is asked at once
+  if type(context) == "string" and trim(context) ~= "" and not busy then
+    send(trim(context), quoted(trim(context)))
+  end
   if question then
     noctalia.runAsync({ "kavat-ask", "answer", "seen" }, function() end)
   end
