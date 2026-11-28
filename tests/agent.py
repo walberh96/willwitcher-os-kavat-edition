@@ -120,9 +120,11 @@ def main():
         log_in(machine, PASSWORD)
         check_desktop(machine, checks, USER)
 
-        if machine.run('pacman -Q kavatd kavat-agent')[0] != 0:
+        # KAVAT_PUT="kavatd kavat-agent" puts the newest build of those packages over the
+        # installed ones first: to try a change without a new ISO
+        if os.environ.get('KAVAT_PUT') or machine.run('pacman -Q kavatd kavat-agent')[0] != 0:
             print('putting the agent in', flush=True)
-            for name in ('kav', 'kavat-shell-config', 'kavatd', 'kavat-agent'):
+            for name in os.environ.get('KAVAT_PUT', '').split() or ('kav', 'kavat-shell-config', 'kavatd', 'kavat-agent'):
                 found = sorted(glob.glob(f'{ROOT}/out/repo/{name}-[0-9]*.pkg.tar.zst'), key=os.path.getmtime)
                 if not found:
                     sys.exit(f'out/repo has no {name}: tools/build-repo.sh')
