@@ -67,6 +67,10 @@ fn run(arguments: &[&str]) -> Result<(), String> {
         return Ok(());
     }
     let log = Log::at(Log::default_path()?);
+    let log = match Log::of_the_session() {
+        Some((mark, meanwhile)) => log.apart_while(mark, meanwhile),
+        None => log,
+    };
     log.ready()?;
     let path = serve::socket_path()?;
     let listener = serve::listen(&path)?;

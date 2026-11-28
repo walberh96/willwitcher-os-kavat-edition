@@ -54,6 +54,7 @@ Each is built on. Say no to one and it is redone.
 | R23 | A skill that needs a package that is missing installs it as its first step, asking once for the whole skill. | "Its packages through `kav`", with the same question as any change of the system. |
 | R24 | "Save as a skill" names the skill as what you typed, and that is its phrase. | Typed again, it does the same without the model; no window to fill in. |
 | R25 | git's fetch, pull and push are tools now, **off** until you turn "Tools that reach the network" on, on the Agent & voice page. A pull only moves a branch forward, a push asks first, and there is no forced push at all. | The design's "off until the network tools are turned on", with the switch it did not name. |
+| R26 | In Incognito, what Kavat is asked and does is kept in memory only, and deleted on leaving the mode; it still shows what it did, with its Undo, while the mode lasts. | The design's "active, without saving history". |
 | R9 | `tests/kav.py` now accepts `--noconfirm` in what `kav undo` shows. | It is what pacman really wrote down when nobody is at a terminal. |
 
 ## Phase 4, the agent

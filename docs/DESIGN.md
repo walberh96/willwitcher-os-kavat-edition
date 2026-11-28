@@ -1073,6 +1073,7 @@ The agent is a small model served by Ollama that does not touch the system direc
 - **A skill's packages**, `needs`: launched with one of them missing, its first steps install them through `kav`, so the whole skill asks first, with `kav install` and the package in the question.
 - **Save as a skill**: when Kavat did what you asked in more than one call and all went well, its panel offers to keep them as a skill of yours, named as what you typed, which typed again word for word runs without the model. The Skills page gives a skill of yours its key and what launches it.
 - **An AUR package you asked for** and have not read is among the alerts.
+- **In Incognito Kavat keeps nothing**: the daemon writes its calls to a file of the session's, which is memory, and the brain is started again with its own folder there; both are deleted on leaving the mode. Its memory takes nothing in.
 - **Not yet:** the wake word and the lights.
 
 | Level | What it can do | Confirmation |

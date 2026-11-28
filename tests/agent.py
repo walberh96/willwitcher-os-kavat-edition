@@ -290,6 +290,12 @@ def main():
         checks.report(lines[:3] == ['1', '1', '1'] and 'shown in its folder' in output and lines[-1] not in ('', '0'),
                       'a file is opened and shown only when it is yours and holds no keys, and shown, it is in the file manager; what is not an address is not opened', output)
 
+        # as in Incognito: with the mode's mark there, what Kavat does is shown, and none of it is kept
+        status, output = user('touch $XDG_RUNTIME_DIR/kavat-no-history; kavat-ask call notes.search query=kavat-private-word > /dev/null 2>&1; kavat-ask log 1 | grep -c kavat-private-word; '
+                              'grep -c kavat-private-word ~/.local/state/kavat/agent/log.jsonl; rm $XDG_RUNTIME_DIR/kavat-no-history; kavat-ask log 1 | grep -c kavat-private-word; '
+                              'rm -f $XDG_RUNTIME_DIR/kavat-agent-private.jsonl')
+        checks.report(output.split() == ['1', '0', '0'], 'while a mode keeps no history, Kavat\'s calls are written in memory only', output)
+
         print('the terminal and the alerts', flush=True)
         before = len(heard())
         status, output = user('printf "error: target not found: htopp\n" | kavat-explain 2>&1 | cat', 120)

@@ -207,6 +207,8 @@ def enter(word, mode):
     if mode.get('history') is False:
         open(NO_HISTORY, 'w').close()
         undo['history'] = True
+        # Kavat's brain starts again, keeping what it is asked in memory only; its daemon sees the mark by itself
+        run('systemctl', '--user', 'try-restart', 'kavat-agent.service')
         # the files opened in the mode are not added to the list of recent ones that apps keep
         recent = run('gsettings', 'get', 'org.gnome.desktop.privacy', 'remember-recent-files')
         if recent == 'true' and run('gsettings', 'set', 'org.gnome.desktop.privacy', 'remember-recent-files', 'false') is not None:
@@ -234,6 +236,13 @@ def leave(undo):
     if undo.get('history'):
         try:
             os.remove(NO_HISTORY)
+        except OSError:
+            pass
+        # what Kavat was asked and did in the mode goes with it
+        run('systemctl', '--user', 'try-restart', 'kavat-agent.service')
+        shutil.rmtree(f'{RUNTIME}/kavat-agent-private', ignore_errors=True)
+        try:
+            os.remove(f'{RUNTIME}/kavat-agent-private.jsonl')
         except OSError:
             pass
         # What was copied in the mode does not stay behind. The shell keeps the clipboard
