@@ -1,0 +1,8 @@
+[Unit]
+Description=Kavat looks at what of the system needs you
+
+[Service]
+Type=oneshot
+# a notification waits for its button after this has ended
+KillMode=process
+ExecStart=/usr/bin/kavat-alerts

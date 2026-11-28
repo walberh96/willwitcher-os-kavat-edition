@@ -14,17 +14,19 @@ pkgname=kavat-agent
 _commit=c3ed63f1d2a2c0c1f7dabbc69050e1968a11dc10
 # OpenJarvis' own version at that commit
 pkgver=1.0.2
-pkgrel=10
+pkgrel=11
 pkgdesc="Willwitcher-OS Kavat Edition: the agent's brain, OpenJarvis, with kavatd as its only tools"
 arch=('x86_64')
 url='https://github.com/open-jarvis/OpenJarvis'
 license=('Apache-2.0')
-depends=('kavatd' 'gcc-libs' 'zlib' 'openssl' 'sqlite' 'libffi' 'bzip2' 'xz' 'pipewire' 'ollama')
+depends=('kavatd' 'gcc-libs' 'zlib' 'openssl' 'sqlite' 'libffi' 'bzip2' 'xz' 'pipewire' 'ollama' 'python' 'libnotify' 'wl-clipboard' 'kavat-notes')
 makedepends=('uv')
 source=("openjarvis-$_commit.tar.gz::https://github.com/open-jarvis/OpenJarvis/archive/$_commit.tar.gz"
-        'kavat.py' 'agent.py' 'voice.py' 'agent.toml' 'system-prompt.md' 'kavat-agent' 'kavat-voice' 'kavat-agent.service' 'settings.py')
+        'kavat.py' 'agent.py' 'voice.py' 'agent.toml' 'system-prompt.md' 'kavat-agent' 'kavat-voice' 'kavat-agent.service' 'settings.py'
+        'kavat-alerts' 'kavat-alerts.service' 'kavat-alerts.timer' 'kavat-explain')
 sha256sums=('7596eedb9fd0b4bd428481644110e341a7984c430fd6c912943c8a53af227a41'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP')
 # a Python and its packages, already built: nothing to strip, no symbols to take apart
 options=('!strip' '!debug')
 _home=/usr/lib/kavat-agent
@@ -118,6 +120,11 @@ package() {
 
   install -Dm755 "$srcdir/kavat-agent" "$pkgdir/usr/bin/kavat-agent"
   install -Dm755 "$srcdir/kavat-voice" "$pkgdir/usr/bin/kavat-voice"
+  # what needs the person, told every ten minutes, and the terminal's help
+  install -Dm755 -t "$pkgdir/usr/bin" "$srcdir/kavat-alerts" "$srcdir/kavat-explain"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user" "$srcdir/kavat-alerts.service" "$srcdir/kavat-alerts.timer"
+  install -d "$pkgdir/etc/skel/.config/systemd/user/timers.target.wants"
+  ln -s /usr/lib/systemd/user/kavat-alerts.timer "$pkgdir/etc/skel/.config/systemd/user/timers.target.wants/kavat-alerts.timer"
   install -Dm644 "$srcdir/settings.py" "$pkgdir$_home/settings.py"
   # the settings it starts from, the system's; a person's own, beside their other settings, win
   install -Dm644 "$srcdir/agent.toml" "$pkgdir/usr/share/kavat/agent/agent.toml"

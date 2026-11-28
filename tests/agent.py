@@ -120,9 +120,11 @@ def main():
         log_in(machine, PASSWORD)
         check_desktop(machine, checks, USER)
 
-        if machine.run('pacman -Q kavatd kavat-agent')[0] != 0:
+        # KAVAT_PUT="kavatd kavat-agent" puts the newest build of those packages over the
+        # installed ones first: to try a change without a new ISO
+        if os.environ.get('KAVAT_PUT') or machine.run('pacman -Q kavatd kavat-agent')[0] != 0:
             print('putting the agent in', flush=True)
-            for name in ('kav', 'kavat-shell-config', 'kavatd', 'kavat-agent'):
+            for name in os.environ.get('KAVAT_PUT', '').split() or ('kav', 'kavat-shell-config', 'kavatd', 'kavat-agent'):
                 found = sorted(glob.glob(f'{ROOT}/out/repo/{name}-[0-9]*.pkg.tar.zst'), key=os.path.getmtime)
                 if not found:
                     sys.exit(f'out/repo has no {name}: tools/build-repo.sh')
@@ -269,6 +271,32 @@ def main():
         status, output = user('kavat-voice state; journalctl --user -b --no-pager | grep -c "kavat-voice.*Traceback"')
         checks.report('"state": "idle"' in output and output.split()[-1] == '0',
                       'the talk key, tapped, starts and ends listening and leaves nothing running', output)
+
+        print('memory', flush=True)
+        status, output = user('kavat-ask call memory.remember text="The server at the office is at 10.0.0.7" | tail -n 1; kavat-ask call memory.recall about=server; '
+                              'ls ~/Notes/kavat/*.md | wc -l; kavat-ask call memory.forget about="office server" | tail -n 1; kavat-ask call memory.recall')
+        lines = output.splitlines()
+        checks.report(len(lines) == 5 and lines[0].startswith('kept:') and '10.0.0.7' in lines[1] and lines[2] == '1' and lines[3].startswith('forgotten:') and lines[4] == 'nothing is kept yet',
+                      'what Kavat is told to remember is a note in a notebook of its own, found again and forgotten when asked', output)
+
+        print('the terminal and the alerts', flush=True)
+        before = len(heard())
+        status, output = user('printf "error: target not found: htopp\n" | kavat-explain 2>&1 | cat', 120)
+        asked = heard()[before:]
+        checks.report('There is no tool for that.' in output and len(asked) == 1 and asked[0]['tools'] == [] and 'htopp' in asked[0]['words'],
+                      'the terminal\'s help gives the model what the last command wrote, and no tools at all', f'{output}\n{asked}')
+        status, output = user('grep -c "kavat-explain" /etc/xdg/kitty/kitty.conf; systemctl --user is-enabled kavat-alerts.timer')
+        checks.report(output.split() == ['1', 'enabled'], 'Kitty has its key, and the alerts\' timer is on for a new person', output)
+        machine.run('systemd-run --quiet --unit kavat-test-broken false; sleep 1')
+        status, output = user('kavat-alerts forget; kavat-alerts list; kavat-alerts; sleep 2; pgrep -a -x notify-send | grep -c "kavat-test-broken"; '
+                              'kavat-alerts; sleep 2; pgrep -a -x notify-send | grep -c "kavat-test-broken"', 90)
+        lines = output.splitlines()
+        checks.report(any('kavat-test-broken' in line and 'kav fix service' in line for line in lines) and lines[-2:] == ['1', '1'],
+                      'a unit that failed is told once, as a notification, with what mends it', output)
+        status, output = user('pkill -x notify-send; kavat-alerts forget; kavat-mode gamer > /dev/null 2>&1; kavat-alerts; sleep 2; pgrep -c -x notify-send; '
+                              'kavat-mode coder > /dev/null 2>&1; sleep 2; kavat-alerts; sleep 2; pgrep -c -x notify-send; pkill -x notify-send', 90)
+        checks.report(output.split() == ['0', '1'], 'in Gamer mode nothing is told, and it is told after', output)
+        machine.run('systemctl reset-failed kavat-test-broken; systemctl --user -M tester@ restart kavat-agent 2> /dev/null')
 
         print('skills', flush=True)
         person = f'KAVATD_ASK_PERSON={HOME}/.config/kavat/test-person'
