@@ -48,7 +48,7 @@ def address():
 
 
 def state(now, **more):
-    kept = {'state': now, 'heard': '', 'answer': ''}
+    kept = {'state': now, 'heard': '', 'answer': '', 'lasts': 0}
     if more.pop('keep', False):
         try:
             with open(STATE) as file:
@@ -60,6 +60,12 @@ def state(now, **more):
     with open(STATE + '.new', 'w') as file:
         json.dump(kept, file)
     os.replace(STATE + '.new', STATE)
+    # the island under the bar draws it; with no shell there, nobody is told
+    try:
+        subprocess.run(['kavat-shell', 'msg', 'plugin', 'kavat/agent:voice', 'all', 'state', json.dumps(kept)],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def stopped(pid_file, how=signal.SIGTERM):
@@ -112,7 +118,12 @@ def say(text):
         return
     with open(SAID, 'wb') as file:
         file.write(asked('/v1/speech/synthesize', json.dumps({'text': text}).encode(), 'application/json'))
-    state('speaking', keep=True, answer=text)
+    try:
+        with wave.open(SAID) as said:
+            lasts = said.getnframes() / said.getframerate()
+    except (OSError, wave.Error, EOFError):
+        lasts = 0
+    state('speaking', keep=True, answer=text, lasts=round(lasts, 2))
     player = subprocess.Popen(['pw-play', SAID], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     with open(PLAYER, 'w') as file:
         file.write(str(player.pid))

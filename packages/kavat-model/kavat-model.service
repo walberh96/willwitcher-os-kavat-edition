@@ -1,0 +1,13 @@
+# Stands for "Kavat's model may be on the graphics card". Starting it does nothing; stopping
+# it, which Gamer mode does, takes the model off the card at once.
+[Unit]
+Description=Kavat's model, on the graphics card when asked
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true
+ExecStop=/usr/lib/kavat/model unload
+
+[Install]
+WantedBy=default.target

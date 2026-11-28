@@ -130,6 +130,20 @@ def main():
             status, output = machine.run('pacman -U --noconfirm /var/tmp/*.pkg.tar.zst 2>&1', 300)
             checks.report(status == 0, "the agent's packages go in", output[-600:])
 
+        print('the model', flush=True)
+        status, output = machine.run('systemctl is-enabled ollama.service; for n in $(seq 30); do ollama list > /dev/null 2>&1 && break; sleep 1; done; '
+                                     'ollama list | tail -n +2; cat /usr/share/kavat/agent/models/name; grep default_model /usr/share/kavat/agent/agent.toml')
+        lines = output.splitlines()
+        model = lines[-2] if len(lines) > 2 else ''
+        checks.report(lines[:1] == ['enabled'] and model and any(line.startswith(model) for line in lines[1:-2]) and f'"{model}"' in lines[-1],
+                      'Ollama is on and has the model the system brings, with no network, and it is the one Kavat asks for', output)
+        status, output = user('systemctl --user is-enabled kavatd kavat-agent kavat-model | tr "\n" " "; kavat-mode gamer > /dev/null 2>&1; sleep 2; '
+                              'systemctl --user is-active kavat-agent kavat-model | tr "\n" " "; kavat-mode coder > /dev/null 2>&1; sleep 2; systemctl --user is-active kavat-model')
+        checks.report(output.split() == ['enabled', 'enabled', 'enabled', 'inactive', 'inactive', 'active'],
+                      'Kavat is on for a new person, and Gamer mode takes its brain and its model off the machine', output)
+        # from here a small program stands in for the model, where Ollama listens
+        machine.run('systemctl stop ollama.service')
+
         print('the brain', flush=True)
         machine.run(f'install -d -o {USER} -g {USER} {HOME}/.config/kavat {HOME}/.config/systemd/user/kavat-agent.service.d')
         write(f'{HOME}/.config/kavat/test-model.py', MODEL)
@@ -138,7 +152,7 @@ def main():
         write(f'{HOME}/.config/systemd/user/kavat-agent.service.d/test.conf',
               f'[Service]\nEnvironment=KAVATD_ASK_PERSON={HOME}/.config/kavat/test-person')
         user(f'systemd-run --user --quiet --unit kavat-test-model python3 {HOME}/.config/kavat/test-model.py {HEARD}; '
-             'systemctl --user daemon-reload; systemctl --user start kavatd kavat-agent')
+             'systemctl --user daemon-reload; systemctl --user start kavatd; systemctl --user restart kavat-agent')
         status, output = machine.wait_until('curl -s -m 3 http://127.0.0.1:8765/health', 120)
         checks.report(status == 0, 'its service starts, with the model answering', output)
         status, output = machine.run("ss -Hltn 'sport = :8765' | awk '{print $4}'")
@@ -244,6 +258,17 @@ def main():
         time.sleep(2)
         machine.screen.picture(f'{pictures}/agent-panel-allowed.png')
         machine.screen.press('super', 'space')
+
+        print('the voice', flush=True)
+        status, output = user('curl -s -m 120 -H "Content-Type: application/json" -d \'{"text": "Switch the system to gamer mode."}\' '
+                              'http://127.0.0.1:8765/v1/speech/synthesize -o /tmp/said.wav; file -b /tmp/said.wav | cut -c1-40; kavat-voice hear /tmp/said.wav', 240)
+        checks.report('WAVE audio' in output and 'gamer mode' in output.lower(),
+                      'Kavat speaks a sentence with its own voice and understands it back, with no network', output)
+        machine.screen.press('super', 'a')
+        time.sleep(3)
+        status, output = user('kavat-voice state; journalctl --user -b --no-pager | grep -c "kavat-voice.*Traceback"')
+        checks.report('"state": "idle"' in output and output.split()[-1] == '0',
+                      'the talk key, tapped, starts and ends listening and leaves nothing running', output)
 
         print('skills', flush=True)
         person = f'KAVATD_ASK_PERSON={HOME}/.config/kavat/test-person'

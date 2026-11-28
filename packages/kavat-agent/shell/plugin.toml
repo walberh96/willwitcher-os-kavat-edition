@@ -16,3 +16,19 @@ height         = 820
 placement      = "floating"
 position       = "center"
 keyboard_focus = "exclusive"
+
+# The voice: what Kavat is doing while it listens, thinks and speaks, told by `kavat-voice`
+# to the service, which shows the island under the bar and hides it again.
+[[service]]
+id    = "voice"
+entry = "voice.luau"
+
+[[layer]]
+id            = "island"
+entry         = "island.luau"
+layer         = "overlay"
+anchors       = ["top"]
+width         = 600
+margins       = { top = 52 }
+click_through = true
+output        = "focused"

@@ -84,6 +84,9 @@ kavat-nvim
 # services are not turned on yet: the system does not bring a model
 kavatd
 kavat-agent
+kavat-model
+ollama
+ollama-vulkan
 
 # Compressed files, which the file manager opens as folders; NTFS disks; headsets
 7zip

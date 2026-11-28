@@ -14,4 +14,6 @@ stop = ["docker.service", "docker.socket", "plocate-updatedb.timer", "snapper-ti
 # true: a video that plays as the background is stopped where it is
 pause_wallpaper = true
 # the user's own units, the same way
-stop_user = []
+# Kavat's brain and its model leave the graphics card to the game; the skills, which need
+# neither, still work
+stop_user = ["kavat-agent.service", "kavat-model.service"]

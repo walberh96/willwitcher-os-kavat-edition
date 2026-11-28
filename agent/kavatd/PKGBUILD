@@ -1,6 +1,6 @@
 pkgname=kavatd
 pkgver=0.1.0
-pkgrel=9
+pkgrel=10
 pkgdesc="Willwitcher-OS Kavat Edition: the daemon that runs the agent's typed tools, each at its permission level"
 arch=('x86_64')
 url='https://github.com/walberh96/willwitcher-os-kavat-edition'
@@ -38,4 +38,7 @@ package() {
   install -Dm644 -t "$pkgdir/usr/share/kavat/agent/tools" "$startdir"/tools/*.toml
   # the session's service; it is not turned on here: the agent's phase decides when
   install -Dm644 -t "$pkgdir/usr/lib/systemd/user" "$startdir/kavatd.service"
+  # on for each new person, who can turn it off like any unit of theirs
+  install -d "$pkgdir/etc/skel/.config/systemd/user/graphical-session.target.wants"
+  ln -s /usr/lib/systemd/user/kavatd.service "$pkgdir/etc/skel/.config/systemd/user/graphical-session.target.wants/kavatd.service"
 }

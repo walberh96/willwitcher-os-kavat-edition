@@ -1,0 +1,70 @@
+# Kavat's model: the language model the agent thinks with, as files of the system's.
+#
+# It is fetched from Ollama's library when this is built, and installed where Ollama, which
+# serves it, finds it: nothing is downloaded when Kavat is first asked something, and it
+# works with no network. Which model it is was chosen by the test in agent/bench/; changing
+# it is changing _model here and default_model in packages/kavat-agent/agent.toml.
+#
+# Ollama keeps its models in /var/lib/ollama, which is the machine's and not a package's:
+# the model's files are installed under /usr/share/kavat/agent/models, and a file for
+# systemd-tmpfiles links each one into Ollama's folder, beside whatever else is pulled there.
+pkgname=kavat-model
+_model=qwen3.5:4b-q4_K_M
+pkgver=1
+pkgrel=1
+pkgdesc="Willwitcher-OS Kavat Edition: the agent's language model, served by Ollama on this machine"
+arch=('any')
+url='https://ollama.com/library/qwen3.5'
+license=('Apache-2.0')
+depends=('ollama')
+makedepends=('ollama' 'curl')
+source=('kavat-model.service' 'kavat-model')
+sha256sums=('SKIP' 'SKIP')
+options=('!strip' '!debug')
+_share=/usr/share/kavat/agent/models
+
+build() {
+  # an Ollama of the build's own, on a port of its own, with its models in this folder
+  export OLLAMA_MODELS="$srcdir/models" OLLAMA_HOST=127.0.0.1:11599 HOME="$srcdir"
+  rm -rf "$OLLAMA_MODELS"
+  ollama serve > "$srcdir/ollama.log" 2>&1 &
+  local server=$!
+  trap 'kill $server 2> /dev/null' EXIT
+  local tries
+  for tries in $(seq 30); do curl -sf "http://$OLLAMA_HOST/api/version" > /dev/null && break; sleep 1; done
+  ollama pull "$_model"
+  ollama list | grep -q "^$_model"
+  kill $server
+  wait $server 2> /dev/null || true
+  trap - EXIT
+}
+
+package() {
+  install -d "$pkgdir$_share"
+  cp -r "$srcdir/models/blobs" "$srcdir/models/manifests" "$pkgdir$_share/"
+  chmod -R u=rwX,go=rX "$pkgdir$_share"
+  # each file of the model, linked into Ollama's own folder when the machine starts and
+  # when this is installed; the manifest is copied, since Ollama writes its own beside it
+  local list="$pkgdir/usr/lib/tmpfiles.d/kavat-model.conf" file
+  install -d "$(dirname "$list")"
+  {
+    echo "# Kavat's model, where Ollama looks for its models."
+    echo "d /var/lib/ollama/blobs 0755 ollama ollama -"
+    for file in "$pkgdir$_share"/blobs/*; do
+      echo "L+ /var/lib/ollama/blobs/${file##*/} - - - - $_share/blobs/${file##*/}"
+    done
+    (cd "$pkgdir$_share/manifests" && find . -type d | sed 's|^\./||; /^\.$/d' | sort | while read -r file; do
+      echo "d /var/lib/ollama/manifests/$file 0755 ollama ollama -"
+    done)
+    echo "d /var/lib/ollama/manifests 0755 ollama ollama -"
+    (cd "$pkgdir$_share/manifests" && find . -type f | sed 's|^\./||' | sort | while read -r file; do
+      echo "C+ /var/lib/ollama/manifests/$file 0644 ollama ollama - $_share/manifests/$file"
+    done)
+  } > "$list"
+  echo "$_model" > "$pkgdir$_share/name"
+  # the model leaves the graphics card when asked to: Gamer mode stops this unit
+  install -Dm755 "$srcdir/kavat-model" "$pkgdir/usr/lib/kavat/model"
+  install -Dm644 "$srcdir/kavat-model.service" "$pkgdir/usr/lib/systemd/user/kavat-model.service"
+  install -d "$pkgdir/etc/skel/.config/systemd/user/default.target.wants"
+  ln -s /usr/lib/systemd/user/kavat-model.service "$pkgdir/etc/skel/.config/systemd/user/default.target.wants/kavat-model.service"
+}

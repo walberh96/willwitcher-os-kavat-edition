@@ -1,0 +1,19 @@
+#!/bin/bash
+# /usr/lib/kavat/model: what Kavat's model is doing on this machine.
+#
+# usage: /usr/lib/kavat/model unload     take every loaded model off the graphics card now
+#        /usr/lib/kavat/model status     the models that are loaded, and where
+#        /usr/lib/kavat/model name       the model the system brings
+#
+# Ollama keeps a model loaded for some minutes after it was last asked something. Gamer
+# mode does not wait: it stops the unit kavat-model, which runs `unload`.
+host=${OLLAMA_HOST:-127.0.0.1:11434}
+case ${1:-} in
+  unload)
+    ollama ps 2> /dev/null | awk 'NR > 1 { print $1 }' | while read -r model; do
+      curl -s -m 20 "http://$host/api/generate" -d "{\"model\": \"$model\", \"keep_alive\": 0}" > /dev/null
+    done ;;
+  status) ollama ps ;;
+  name) cat /usr/share/kavat/agent/models/name ;;
+  *) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac
