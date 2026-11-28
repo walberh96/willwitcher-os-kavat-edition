@@ -320,7 +320,7 @@ def main():
                       'a skill of your own runs its steps in order, and one that names no tool is not a skill', output)
         status, output = user('kavat-ask skills new "Quiet night" "quiet night" "display.night_light true; display.night_light false"; kavat-ask skills pin quiet-night off; '
                               'kavat-ask skills --json | grep -o \'"id":"quiet-night"[^}]*"pinned":[a-z]*\' | grep -o "pinned.*"; kavat ask "Quiet night" < /dev/null; '
-                              'kavat-ask skills new "Bad one" "" "shell.run id" 2>&1; kavat-ask skills delete quiet-night; kavat-ask skills delete lock 2>&1; kavat-ask skills | grep -c -e "^quiet" -e "^bad"')
+                              'kavat-ask skills new "Bad one" "" "shell.run id" 2>&1; kavat-ask skills delete quiet-night; kavat-ask skills delete lock 2>&1; kavat-ask skills 2> /dev/null | grep -c -e "^quiet" -e "^bad"')
         lines = output.splitlines()
         checks.report(lines[:3] == ['quiet-night', 'pinned":false', 'Quiet night: done.'] and 'no tool called shell.run' in lines[3] and 'no skill of yours' in lines[4] and lines[-1] == '0',
                       'a skill of your own is made, taken off the panel, run and deleted; one that is wrong is not made, and the system\'s are not yours to delete', output)

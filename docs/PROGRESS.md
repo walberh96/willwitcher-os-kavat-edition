@@ -1,21 +1,21 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 14:00 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 16:20 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
 
-**Working on:** every package built again, the ISO and the whole of the tests, with the model's test running beside on the processor.
+**Working on:** the first full run of the tests on the new ISO found one real fault and four of the tests' own (see the log). They are fixed; the agent's packages are building again with memory, alerts and the terminal's help in them, then the ISO and the whole of the tests once more.
 
 **Next, in order:**
 
 1. ~~A USB stick in NTFS mounts by itself~~ — done, see P2.
-2. The model's test, on the processor (see "Problems" below), and the model chosen. *Running.*
+2. The model's test, on the processor (see "Problems" below), and the model chosen. *Four of five done; numbers below.*
 3. ~~Ollama and the model inside the system~~ — written, in the next ISO.
 4. ~~The voice built and tried~~ — built; it speaks and understands in the virtual machine. To be heard on the PC.
-5. Every package built, the ISO, the whole of the tests, the new ISO on the stick. *Next.*
-6. The rest of phase 4: memory, alerts, help in the terminal, the rest of the Agent & voice page, the wake word.
+5. Every package built, the ISO, the whole of the tests, the new ISO on the stick. *Built once; being run again after the fixes.*
+6. ~~Memory, alerts, help in the terminal, the rest of the Agent & voice page~~ — written, in this build. Then the wake word and the rest.
 
 ## Problems that need your eyes
 
@@ -43,6 +43,11 @@ Each is built on. Say no to one and it is redone.
 | R12 | **Gamer mode stops Kavat's brain** and takes the model off the card. Skills still work. | The card is the game's. |
 | R13 | NTFS disks are mounted by the kernel's driver told to go ahead with a volume marked dirty, not by the older ntfs-3g. | It is faster, and Windows checks the disk itself next time. |
 | R14 | The island's cat is a glyph and its whiskers are bars that move, not the mockup's drawn head and wavy lines. | What a plugin of the shell can draw today; the mockup stays the target. |
+| R15 | Kavat's **memory is a notebook of your notes**, `kavat`: what it is told to remember is a note you can read, change and delete like any other. Nothing is kept in Incognito. | No second store to look after, and nothing it knows that you cannot see. |
+| R16 | **Alerts** look every ten minutes at what the system's doctor finds, a home disk over 90 %, a backup that failed and a process that has the processor; each is told once a day, as a notification with what mends it, and never in Gamer mode. | The design's alerts, with nothing running all the time. |
+| R17 | The terminal's help is **`Ctrl+Shift+X`** in Kitty: Kavat is given what the last command wrote, with no tools, and says what went wrong. | The key was free in Kitty; with no tools it can change nothing. |
+| R18 | Kavat's answer arrives whole, not word by word. | OpenJarvis' server does not send an agent's words as they come; changing that is its own piece of work. |
+| R19 | Kavat's brain starts **with the desktop**, not at login before it. | Started before, its tools had no Hyprland to speak to: the fault the tests found. |
 | R9 | `tests/kav.py` now accepts `--noconfirm` in what `kav undo` shows. | It is what pacman really wrote down when nobody is at a terminal. |
 
 ## Phase 4, the agent
@@ -60,14 +65,14 @@ Each is built on. Say no to one and it is redone.
 | The Skills page of the settings | Built, tried by hand; its automatic test has not run yet |
 | The Agent & voice page | Its first half: the switch, the model, what Kavat did with Undo |
 | `kav` asking for the password through the desktop | Built, tested |
-| The model chosen by the test | **Not yet.** Qwen3.5 4B got 148, 146 and 148 of 176 (84 %) and 3.14 GiB of the card before the PC went down |
-| Ollama and the model in the system | Written; its package is not built yet |
+| The model chosen by the test | **Not yet**, one result missing. On the processor, of 176 cases: Qwen3 4B instruct 91.5 % (2 wrong calls that would do harm), LFM3 1.7B 82.4 % (6), Qwen3.5 2B 69.3 % (0), Ministral 3 3B 67.6 % (2). Qwen3.5 4B, the one in the system now, got 84 % on the card before the PC went down; its run on the processor is the one missing |
+| Ollama and the model in the system | Built, in the new ISO: Ollama lists the model with no network |
 | The voice | Built. In the virtual machine it speaks a sentence in 3 s and understands it in 2.5 s. **Not heard on a real machine yet** |
 | The voice's island under the bar | Built, tried by hand |
 | The talk key, `Super+A` held | Built, tried |
-| Memory | Not yet |
-| Alerts | Not yet |
-| Help in the terminal | Not yet |
+| Memory | Written; being built and tested |
+| Alerts | Written; being built and tested |
+| Help in the terminal | Written; being built and tested |
 
 ## Phase 3, still open
 
@@ -80,6 +85,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
+- **28 Nov, 16:20.** Everything built and the ISO made; its first run of the tests found: Kavat's daemon started before the desktop and could not reach Hyprland (real, fixed, R19); the tests' own machine closes badly on this PC under load, the disk watcher got in the way of the NTFS check, and two checks of the agent's test read their answer wrongly (the tests', fixed). Memory, alerts and the terminal's help merged in.
 - **28 Nov, 14:00.** The voice works in the virtual machine; the island; the talk key; the model's package and Ollama in the installer; the new tools tried, three small faults fixed.
 - **28 Nov, 13:45.** NTFS sticks that were not ejected now mount (`packages/kavat-files/mount_options.conf`); NTFS and exFAT tools in the system. The new stick written with the last tested ISO.
 - **28 Nov, 13:20.** This page. Everything up to here pushed.
