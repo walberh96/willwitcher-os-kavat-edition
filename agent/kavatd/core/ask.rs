@@ -402,14 +402,20 @@ fn desktop_keys(written: &str) -> Option<(String, u64, String)> {
 fn skill_keys(stream: &mut UnixStream) -> Result<Vec<String>, String> {
     let binds = Command::new("hyprctl").args(["binds", "-j"]).stderr(Stdio::null()).output().map(|ended| ended.stdout).unwrap_or_default();
     let binds: Value = serde_json::from_slice(&binds).unwrap_or(Value::Null);
-    // what is bound to a skill is this file's own doing, and is decided again here
-    let mut taken: Vec<(u64, String)> = binds
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|bind| !text(&bind["arg"]).starts_with("kavat-ask skill "))
-        .map(|bind| (bind["modmask"].as_u64().unwrap_or(0), text(&bind["key"]).to_lowercase()))
-        .collect();
+    let mut taken: Vec<(u64, String)> =
+        binds.as_array().into_iter().flatten().map(|bind| (bind["modmask"].as_u64().unwrap_or(0), text(&bind["key"]).to_lowercase())).collect();
+    let home = std::env::var("HOME").unwrap_or_default();
+    let config = std::env::var("XDG_CONFIG_HOME").ok().filter(|folder| !folder.is_empty()).unwrap_or(format!("{home}/.config"));
+    let file = std::path::PathBuf::from(config).join("hypr/skills.lua");
+    let before = std::fs::read_to_string(&file).unwrap_or_default();
+    // the keys this file gave a skill the last time are the desktop's through it, and free here
+    for keys in before.lines().filter_map(|line| line.trim_start().strip_prefix("[\"")?.split_once("\"]").map(|(keys, _)| keys)) {
+        if let Some((_, mask, key)) = desktop_keys(keys) {
+            if let Some(at) = taken.iter().position(|held| *held == (mask, key.clone())) {
+                taken.remove(at);
+            }
+        }
+    }
     let (mut lines, mut refused) = (Vec::new(), Vec::new());
     for skill in known_skills(stream)?.0 {
         let (id, written) = (text(&skill["id"]), text(&skill["key"]));
@@ -427,10 +433,7 @@ fn skill_keys(stream: &mut UnixStream) -> Result<Vec<String>, String> {
         }
     }
     let wanted = format!("-- Written by kavat-ask: the keys of the skills. Change a skill's own file, not this one.\nreturn {{\n{}}}\n", lines.concat());
-    let home = std::env::var("HOME").unwrap_or_default();
-    let config = std::env::var("XDG_CONFIG_HOME").ok().filter(|folder| !folder.is_empty()).unwrap_or(format!("{home}/.config"));
-    let file = std::path::PathBuf::from(config).join("hypr/skills.lua");
-    if std::fs::read_to_string(&file).unwrap_or_default() != wanted && !(lines.is_empty() && !file.exists()) {
+    if before != wanted && !(lines.is_empty() && !file.exists()) {
         let problem = |error: std::io::Error| format!("{}: {error}", file.display());
         std::fs::create_dir_all(file.parent().unwrap_or(&file)).map_err(problem)?;
         std::fs::write(&file, wanted).map_err(problem)?;
@@ -455,7 +458,12 @@ fn skill_key(stream: &mut UnixStream, name: &str, keys: &str) -> Result<(), Stri
     }
     std::fs::write(&file, lines.join("\n") + "\n").map_err(|error| format!("{}: {error}", file.display()))?;
     match skill_keys(stream)?.into_iter().find(|refused| refused.ends_with(&format!(": {name} is not given it"))) {
-        Some(refused) => Err(refused),
+        Some(refused) => {
+            // keys it cannot have are not left written in its file
+            lines.pop();
+            let _ = std::fs::write(&file, lines.join("\n") + "\n");
+            Err(refused)
+        }
         None => Ok(()),
     }
 }

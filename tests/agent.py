@@ -324,6 +324,18 @@ def main():
         lines = output.splitlines()
         checks.report(lines[:3] == ['quiet-night', 'pinned":false', 'Quiet night: done.'] and 'no tool called shell.run' in lines[3] and 'no skill of yours' in lines[4] and lines[-1] == '0',
                       'a skill of your own is made, taken off the panel, run and deleted; one that is wrong is not made, and the system\'s are not yours to delete', output)
+        # a key of its own: one the desktop has is refused, a free one runs the skill when pressed
+        here = 'export HYPRLAND_INSTANCE_SIGNATURE=$(ls $XDG_RUNTIME_DIR/hypr | head -n 1); '
+        status, output = user(here + 'kavat-ask skills new "Night key" "" "display.night_light true"; kavat-ask skills key night-key Super+B 2>&1; '
+                              'grep -c "^key" ~/.config/kavat/skills/night-key.toml; kavat-ask skills key night-key Ctrl+Alt+k; echo $?; cat ~/.config/hypr/skills.lua')
+        machine.screen.press('ctrl', 'alt', 'k')
+        time.sleep(3)
+        _, after = user(here + 'kavat-ask log --json 1 | grep -o \'"skill":"[a-z-]*"\'; kavat-ask skills delete night-key; grep -c night-key ~/.config/hypr/skills.lua; '
+                        'kavat-ask call display.night_light on=false > /dev/null 2>&1')
+        lines = output.splitlines()
+        checks.report(lines[:1] == ['night-key'] and 'already a key of the desktop' in output and lines[2:4] == ['0', '0'] and '["CTRL + ALT + k"] = "night-key"' in output
+                      and after.split() == ['"skill":"night-key"', '0'],
+                      'a skill of your own is given a key, which runs it; a key the desktop has stays the desktop\'s; deleted, its key goes', f'{output}\n{after}')
         status, output = user('kavat-ask skill open-terminal; sleep 4; hyprctl --instance 0 clients | grep -c "class: kitty"; pkill -x kitty')
         checks.report(output.split()[-1:] == ['1'], 'a skill opens an app as the desktop\'s shortcut does', output)
         user('kavat-theme set mode dark')
