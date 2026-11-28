@@ -1,6 +1,6 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 16:40 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 15:55 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
@@ -86,8 +86,8 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
-- **28 Nov, 16:40.** The model's test ended on the processor and chose Qwen3 4B Instruct; the package, the settings, the design and the mockup say so.
-- **28 Nov, 16:20.** Everything built and the ISO made; its first run of the tests found: Kavat's daemon started before the desktop and could not reach Hyprland (real, fixed, R19); the tests' own machine closes badly on this PC under load, the disk watcher got in the way of the NTFS check, and two checks of the agent's test read their answer wrongly (the tests', fixed). Memory, alerts and the terminal's help merged in.
+- **28 Nov, 15:55.** The model's test ended on the processor and chose Qwen3 4B Instruct; the package, the settings, the design and the mockup say so.
+- **28 Nov, 15:50.** Everything built and the ISO made; its first run of the tests found: Kavat's daemon started before the desktop and could not reach Hyprland (real, fixed, R19); the tests' own machine closes badly on this PC under load, the disk watcher got in the way of the NTFS check, and two checks of the agent's test read their answer wrongly (the tests', fixed). Memory, alerts and the terminal's help merged in.
 - **28 Nov, 14:00.** The voice works in the virtual machine; the island; the talk key; the model's package and Ollama in the installer; the new tools tried, three small faults fixed.
 - **28 Nov, 13:45.** NTFS sticks that were not ejected now mount (`packages/kavat-files/mount_options.conf`); NTFS and exFAT tools in the system. The new stick written with the last tested ISO.
 - **28 Nov, 13:20.** This page. Everything up to here pushed.
