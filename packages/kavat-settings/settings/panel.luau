@@ -3461,7 +3461,7 @@ local function pages_skills()
     }))
     right[#right + 1] = row("Asks before running", ui.label({ text = chosen.level == "with-snapshot" and "Yes: a step changes the system" or "No", color = "on_surface_variant" }))
     if type(chosen.needs) == "table" and #chosen.needs > 0 then
-      right[#right + 1] = row("Needs", ui.label({ text = table.concat(chosen.needs, ", ") .. " · installed first, on a yes", color = "on_surface_variant" }))
+      right[#right + 1] = row("Needs", ui.label({ text = table.concat(chosen.needs, ", ") .. " · installed first, on a yes", color = "on_surface_variant", maxWidth = 280 }))
     end
     right[#right + 1] = note((chosen.own and "Yours: ~/.config/kavat/skills/" .. chosen.id .. ".toml. " or "It comes with the system; a file of the same name in ~/.config/kavat/skills/ stands in for it. ")
       .. (chosen.own and "Enter in Shortcut gives it a key the desktop does not have yet; in By itself, login, a mode or an hour of every day launches it."

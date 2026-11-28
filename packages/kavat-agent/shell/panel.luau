@@ -205,7 +205,7 @@ local function skills_part()
   for first = 1, #skills, 3 do
     local row = {}
     for at = first, first + 2 do
-      row[#row + 1] = skills[at] and skill_button(skills[at]) or ui.box({ key = "skill-none-" .. at, flexGrow = 1, width = 0 })
+      row[#row + 1] = skills[at] and skill_button(skills[at]) or ui.row({ key = "skill-none-" .. at, flexGrow = 1, width = 0 }, {})
     end
     rows[#rows + 1] = ui.row({ key = "skills-" .. first, gap = 8 }, row)
   end
