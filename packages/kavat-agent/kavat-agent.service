@@ -1,7 +1,10 @@
 # Part of kavat-agent: Kavat's brain, for the session. It is not turned on by this package.
 [Unit]
 Description=Kavat, the agent: its brain
-After=kavatd.service
+# It comes with the desktop and not before it: the tools it calls speak to Hyprland, which
+# has to be there, and known to the session's services, when kavatd starts.
+PartOf=graphical-session.target
+After=graphical-session.target kavatd.service
 Wants=kavatd.service
 
 [Service]
@@ -26,4 +29,4 @@ IPAddressDeny=any
 IPAddressAllow=localhost
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target

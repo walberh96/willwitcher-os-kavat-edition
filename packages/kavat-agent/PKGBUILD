@@ -14,7 +14,7 @@ pkgname=kavat-agent
 _commit=c3ed63f1d2a2c0c1f7dabbc69050e1968a11dc10
 # OpenJarvis' own version at that commit
 pkgver=1.0.2
-pkgrel=11
+pkgrel=12
 pkgdesc="Willwitcher-OS Kavat Edition: the agent's brain, OpenJarvis, with kavatd as its only tools"
 arch=('x86_64')
 url='https://github.com/open-jarvis/OpenJarvis'
@@ -135,8 +135,8 @@ package() {
   chmod -R u=rwX,go=rX "$pkgdir/usr/share/kavat/agent/voice"
   install -Dm644 "$srcdir/kavat-agent.service" "$pkgdir/usr/lib/systemd/user/kavat-agent.service"
   # on for each new person; the Agent & voice page of the settings turns it off and on
-  install -d "$pkgdir/etc/skel/.config/systemd/user/default.target.wants"
-  ln -s /usr/lib/systemd/user/kavat-agent.service "$pkgdir/etc/skel/.config/systemd/user/default.target.wants/kavat-agent.service"
+  install -d "$pkgdir/etc/skel/.config/systemd/user/graphical-session.target.wants"
+  ln -s /usr/lib/systemd/user/kavat-agent.service "$pkgdir/etc/skel/.config/systemd/user/graphical-session.target.wants/kavat-agent.service"
   # Kavat's panel, a plugin of the shell
   install -Dm644 -t "$pkgdir/usr/share/kavat/shell-plugins/agent" "$startdir"/shell/*
   install -Dm644 "$srcdir/OpenJarvis-$_commit/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"

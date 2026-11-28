@@ -133,7 +133,7 @@ def main():
             checks.report(status == 0, "the agent's packages go in", output[-600:])
 
         print('the model', flush=True)
-        status, output = machine.run('systemctl is-enabled ollama.service; for n in $(seq 30); do ollama list > /dev/null 2>&1 && break; sleep 1; done; '
+        status, output = machine.run('export HOME=/root; systemctl is-enabled ollama.service; for n in $(seq 30); do ollama list > /dev/null 2>&1 && break; sleep 1; done; '
                                      'ollama list | tail -n +2; cat /usr/share/kavat/agent/models/name; grep default_model /usr/share/kavat/agent/agent.toml')
         lines = output.splitlines()
         model = lines[-2] if len(lines) > 2 else ''
