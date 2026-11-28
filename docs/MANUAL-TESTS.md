@@ -351,7 +351,7 @@ What you found on 18 November 2026, each with what was done; the table is under 
 
 ## 23. Kavat, the agent: the first pieces of phase 4
 
-The model is not in the system yet, so this needs one put in by hand: `kav install ollama` (or `ollama-vulkan`, `ollama-cuda` for the graphics card), `sudo systemctl enable --now ollama`, and `ollama pull` of the model named in `/usr/share/kavat/agent/agent.toml`, or of another with that name changed in a copy at `~/.config/kavat/agent.toml`. Then `systemctl --user start kavatd kavat-agent`.
+The model comes with the system and Kavat is on from the first login: nothing is put in by hand. `ollama list` names the model, the one in `/usr/share/kavat/agent/agent.toml`; another is pulled with `ollama pull` and chosen on the Agent & voice page.
 
 - [ ] **The panel.** `Super+Space` opens Kavat's panel with the line ready to type in; a request there is answered in it, each call of a tool on a line with its level; `Super+Space` or `Esc` closes it and the conversation is still there when it opens again. With the brain stopped, the panel says so and Start Kavat starts it. *With a real model, look at how long an answer takes and whether the three dots are enough of a sign.*
 - [ ] **Its page.** Settings, Agent & voice: Start and Stop turn the brain on and off, and the page says which; "Start with the session" on, log out and in: it is running. Type another model's name and press Use it: `~/.config/kavat/agent.toml` has only that line, and the panel's header names the new model once the brain is back. Recent activity lists the last calls with the hour of this machine's clock, and Undo on a change of the theme puts it back.
@@ -366,6 +366,9 @@ The model is not in the system yet, so this needs one put in by hand: `kav insta
 - [ ] **The voice.** Hold `Super+A`: the island comes down under the bar and says Listening. Say "what system mode is on" and let go: it shows what it heard, then speaks the answer with the words lit as they are said. *The virtual machine has no microphone or loudspeaker: this is the first time it is really heard.* While it speaks, tap `Super+A`: it stops. `kavat-voice say "hello"` speaks a text.
 - [ ] **Its model.** With the network cable out: `ollama list` shows the model, and `kavat ask "what system mode is on?"` answers. *See P1 in `docs/PROGRESS.md` before the first try: this card took the build PC down under the model's test.* `ollama ps` while it answers says how much of the card it takes: under 4 GB.
 - [ ] **Gamer mode.** Enter it: `ollama ps` is empty and Kavat's panel says its brain is not running; a skill's button still works. Leave it: the brain is back.
+- [ ] **Memory.** `kavat ask "remember that my server is at 10.0.0.5"`, then, in another terminal, `kavat ask "where is my server?"`: it says so. `kavat-notes` shows the notebook `kavat` with that line, which you can change or delete. In Incognito, asked to remember, it says it keeps nothing.
+- [ ] **Help in the terminal.** In Kitty run `ls /nothing`, then press `Ctrl+Shift+X`: a window over the terminal says what went wrong, and closes with a key. It changes nothing.
+- [ ] **Alerts.** Fill the home disk over 90 %, or stop a service so that `kav doctor` complains, and wait ten minutes, or run `kavat-alerts`: one notification names it, with what mends it and "Add to my tasks". It does not come again that day, nor in Gamer mode. The Agent & voice page turns the alerts off.
 - [ ] **The sound.** `kavat ask "mute the sound"`, then unmute: the virtual machine has no sound card to see this on.
 - [ ] **Turning off asks.** `kavat ask "restart the computer"` waits for Allow; Deny leaves it on.
 

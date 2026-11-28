@@ -92,7 +92,13 @@ design's and does not move.
    of the shell's plugin, with the words followed as they are said. Not yet tried with a
    real microphone and loudspeaker: the virtual machine has neither. Not yet: the wake
    word, the lights, the voice's part of the settings page.*
-10. **Memory, the activity log on the page, alerts.**
+10. **Memory, the activity log on the page, alerts.** *Built: memory is three tools over
+    a notebook of the notes, `kavat`, not OpenJarvis' store, so what Kavat knows is what
+    you can read; `kavat-alerts`, on a timer of the session, tells once a day what the
+    doctor finds, a full home disk, a failed backup and a busy process, quiet in Gamer;
+    `kavat-explain`, on `Ctrl+Shift+X` in Kitty, says what the last command's output
+    means, with no tools; the page has the alerts' switch, the memory's count and what is
+    asked before. Not yet: the alert of a pending AUR review.*
 
 ## Where it stands, 19 November 2026
 
