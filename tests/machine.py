@@ -374,7 +374,11 @@ class Machine:
         # the request is lost now and then, and the machine stays up: it is made again
         deadline = time.time() + timeout
         while time.time() < deadline:
-            self.agent.send('guest-exec', path='/bin/sh', arg=['-c', 'systemctl poweroff'])
+            try:
+                self.agent.send('guest-exec', path='/bin/sh', arg=['-c', 'systemctl poweroff'])
+            except OSError:
+                # the machine is already on its way out and has closed the door: only the wait is left
+                pass
             try:
                 self.proc.wait(min(30, max(1, deadline - time.time())))
                 return True

@@ -141,6 +141,9 @@ def main():
         # an NTFS stick pulled out of Windows without ejecting it: its volume is marked as not
         # closed, which the kernel's driver refuses unless the system tells it to go ahead
         machine.run("cat > /var/tmp/dirty.py << 'END_DIRTY'\n" + DIRTY + "END_DIRTY")
+        # the watch is taken away meanwhile: a file standing in for a stick is a disk of the machine's
+        # to it, it asks for the password to open it, and no other mount goes through while it waits
+        machine.run('pkill -f "[u]diskie"; sleep 1')
         status, output = machine.run('cd /var/tmp && truncate -s 64M ntfs.img && mkfs.ntfs -q -F -L WINSTICK ntfs.img > /dev/null 2>&1 && python3 dirty.py ntfs.img && '
                                      'N=$(losetup --find --show ntfs.img) && sleep 2 && timeout 30 udisksctl mount --no-user-interaction -b $N; findmnt -no FSTYPE $N; '
                                      'echo kept > /run/media/root/WINSTICK/file.txt && cat /run/media/root/WINSTICK/file.txt; umount $N; '
@@ -148,6 +151,7 @@ def main():
                                      'timeout 30 udisksctl mount --no-user-interaction -b $E > /dev/null; findmnt -no FSTYPE $E; umount $E', 120)
         checks.report('dirty' in output and output.split()[-3:] == ['ntfs3', 'kept', 'exfat'],
                       'an NTFS disk that was not ejected from Windows mounts and can be written, and an exFAT one mounts', output)
+        user('losetup -D 2> /dev/null; setsid udiskie --config /usr/share/kavat/udiskie.yml > /dev/null 2>&1 &')
         status, output = machine.run('systemctl is-active kavat-firewall; nft list table inet kavat_firewall | grep -c -E "policy drop|established,related accept"; '
                                      'mkdir -p /etc/kavat/firewall.d && echo "add rule inet kavat_firewall in tcp dport 22 accept" > /etc/kavat/firewall.d/ssh.nft && '
                                      'systemctl restart kavat-firewall && nft list table inet kavat_firewall | grep -c "tcp dport 22 accept"')
