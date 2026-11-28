@@ -123,6 +123,14 @@ PAGES = {
             'speech.voice_speed': (['0.9', '1.0', '1.05', '1.15', '1.25'], '1.05'),
         },
     },
+    'tools': {
+        # what Kavat's tools may do beyond this machine; agent-do reads it at each call
+        'file': f'{CONFIG}/kavat/tools.json', 'style': 'json', 'reload': None,
+        'settings': {
+            # git's fetch, pull and push
+            'network': (['false', 'true'], 'false'),
+        },
+    },
     'lock': {
         'file': f'{CONFIG}/hypr/hypridle.conf', 'style': 'idle',
         'reload': ['sh', '-c', 'pkill -x hypridle; setsid -f hypridle > /dev/null 2>&1'],

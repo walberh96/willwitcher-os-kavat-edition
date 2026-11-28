@@ -172,3 +172,51 @@ type = "string"
 form = "name"
 description = "The project's name, as kavat-project has it"
 max = 60
+
+[[tool]]
+name = "git.fetch"
+description = "Bring what is new in a project's remote, without changing its files"
+level = "reversible"
+timeout = 120
+command = ["/usr/lib/kavat/agent-do", "git-network", "{project}", "fetch"]
+
+[tool.undo]
+say = "nothing of yours changed: only what is known of the remote"
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60
+
+[[tool]]
+name = "git.pull"
+description = "Bring a project's branch up to date from its remote, when that only moves it forward"
+level = "reversible"
+timeout = 120
+command = ["/usr/lib/kavat/agent-do", "git-network", "{project}", "pull"]
+
+[tool.undo]
+say = "git reset --keep ORIG_HEAD, in the project, goes back to before the pull"
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60
+
+[[tool]]
+name = "git.push"
+description = "Send a project's commits to its remote. It is never forced"
+level = "with-snapshot"
+timeout = 120
+command = ["/usr/lib/kavat/agent-do", "git-network", "{project}", "push"]
+
+[tool.undo]
+say = "what is pushed stays pushed: a new commit that undoes it, pushed too, is the way back"
+
+[tool.params.project]
+type = "string"
+form = "name"
+description = "The project's name, as kavat-project has it"
+max = 60

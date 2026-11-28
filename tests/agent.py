@@ -279,6 +279,23 @@ def main():
         checks.report(len(lines) == 5 and lines[0].startswith('kept:') and '10.0.0.7' in lines[1] and lines[2] == '1' and lines[3].startswith('forgotten:') and lines[4] == 'nothing is kept yet',
                       'what Kavat is told to remember is a note in a notebook of its own, found again and forgotten when asked', output)
 
+        status, output = user('kavat-ask call git.fetch project=nothing 2>&1 | grep -c "reach the network are off"; kavat-conf set tools network true; '
+                              'kavat-ask call git.fetch project=nothing 2>&1 | grep -c "reach the network are off"; kavat-conf set tools network false')
+        checks.report(output.split() == ['1', '0'], 'git does not reach the network until the tools that do are turned on', output)
+
+        status, output = user('kavat-ask call files.open path=/etc/passwd 2>&1 | grep -c "outside your home"; kavat-ask call files.show path=$HOME/.ssh/id_ed25519 2>&1 | grep -c "keys or passwords"; '
+                              'kavat-ask call browser.open address="javascript:alert(1) x" 2>&1 | grep -c "not the address"; echo here > ~/shown.txt; '
+                              'kavat-ask call files.show path=$HOME/shown.txt; sleep 4; hyprctl --instance 0 clients | grep -c -i "yazi"; pkill -x yazi')
+        lines = output.split('\n')
+        checks.report(lines[:3] == ['1', '1', '1'] and 'shown in its folder' in output and lines[-1] not in ('', '0'),
+                      'a file is opened and shown only when it is yours and holds no keys, and shown, it is in the file manager; what is not an address is not opened', output)
+
+        # as in Incognito: with the mode's mark there, what Kavat does is shown, and none of it is kept
+        status, output = user('touch $XDG_RUNTIME_DIR/kavat-no-history; kavat-ask call notes.search query=kavat-private-word > /dev/null 2>&1; kavat-ask log 1 | grep -c kavat-private-word; '
+                              'grep -c kavat-private-word ~/.local/state/kavat/agent/log.jsonl; rm $XDG_RUNTIME_DIR/kavat-no-history; kavat-ask log 1 | grep -c kavat-private-word; '
+                              'rm -f $XDG_RUNTIME_DIR/kavat-agent-private.jsonl')
+        checks.report(output.split() == ['1', '0', '0'], 'while a mode keeps no history, Kavat\'s calls are written in memory only', output)
+
         print('the terminal and the alerts', flush=True)
         before = len(heard())
         status, output = user('printf "error: target not found: htopp\n" | kavat-explain 2>&1 | cat', 120)
@@ -324,6 +341,13 @@ def main():
         lines = output.splitlines()
         checks.report(lines[:3] == ['quiet-night', 'pinned":false', 'Quiet night: done.'] and 'no tool called shell.run' in lines[3] and 'no skill of yours' in lines[4] and lines[-1] == '0',
                       'a skill of your own is made, taken off the panel, run and deleted; one that is wrong is not made, and the system\'s are not yours to delete', output)
+        # a package it needs: there, nothing is asked; missing, installing it is the first step, which asks
+        write(f'{HOME}/.config/kavat/skills/needy.toml', 'name = "Needy"\nsteps = ["display.night_light false"]\nneeds = ["bash"]\n')
+        write(ANSWER, 'no')
+        status, output = user(f'{person} kavat-ask skill needy < /dev/null 2>&1; sed -i "s/bash/kavat-not-a-package/" ~/.config/kavat/skills/needy.toml; '
+                              f'{person} kavat-ask skill needy < /dev/null 2>&1; kavat-ask skills --json | grep -o \'"id":"needy".*\' | grep -c "kavat-not-a-package"; rm ~/.config/kavat/skills/needy.toml')
+        checks.report(output.splitlines() == ['Needy: done.', 'kavat-ask: Needy was not run: you said no', '1'],
+                      'a skill that needs a package runs when it is there, and asks to install it first when it is missing', output)
         # a key of its own: one the desktop has is refused, a free one runs the skill when pressed
         here = 'export HYPRLAND_INSTANCE_SIGNATURE=$(ls $XDG_RUNTIME_DIR/hypr | head -n 1); '
         status, output = user(here + 'kavat-ask skills new "Night key" "" "display.night_light true"; kavat-ask skills key night-key Super+B 2>&1; '

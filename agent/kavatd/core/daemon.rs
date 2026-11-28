@@ -185,18 +185,22 @@ impl Daemon {
     /// A skill, by its name or by a phrase of its own said word for word. It runs at
     /// once, or waits for one yes when a step of it would.
     fn skill(&self, name: Option<&str>, phrase: Option<&str>, client: &str) -> Value {
-        let (skills, _) = skills::load(&self.skill_folders, &self.registry);
+        let (mut skills, _) = skills::load(&self.skill_folders, &self.registry);
         let found = match (name, phrase) {
-            (Some(name), _) => skills.iter().find(|skill| skill.id == name),
+            (Some(name), _) => skills.iter().position(|skill| skill.id == name),
             (None, Some(phrase)) => {
                 let said = skills::plain(phrase);
-                skills.iter().find(|skill| skill.phrases.iter().any(|phrase| skills::plain(phrase) == said))
+                skills.iter().position(|skill| skill.phrases.iter().any(|phrase| skills::plain(phrase) == said))
             }
             (None, None) => None,
         };
-        let Some(skill) = found else {
+        let Some(found) = found else {
             return json!({ "ok": false, "status": "no skill", "error": "there is no skill called that" });
         };
+        // a package it needs that is missing is installed first, which makes it ask
+        let skill = skills.swap_remove(found);
+        let missing = skills::missing(&skill.needs);
+        let skill = &skill.needing(&missing, &self.registry);
         if !skill.level.asks() {
             return self.run_skill(skill, client, false);
         }
@@ -240,10 +244,17 @@ impl Daemon {
     }
 
     fn confirm_skill(&self, call: Waiting, tool: &str, client: &str) -> Value {
-        let (skills, _) = skills::load(&self.skill_folders, &self.registry);
-        match skills.iter().find(|skill| format!("skill:{}", skill.id) == tool) {
-            Some(skill) if call.tool == tool && call.arguments == skill.print() => self.run_skill(skill, client, true),
-            _ => refused("that confirmation is for another skill, or the skill changed: ask for it again"),
+        let (mut skills, _) = skills::load(&self.skill_folders, &self.registry);
+        let Some(found) = skills.iter().position(|skill| format!("skill:{}", skill.id) == tool) else {
+            return refused("that confirmation is for another skill, or the skill changed: ask for it again");
+        };
+        let skill = skills.swap_remove(found);
+        let missing = skills::missing(&skill.needs);
+        let skill = skill.needing(&missing, &self.registry);
+        if call.tool == tool && call.arguments == skill.print() {
+            self.run_skill(&skill, client, true)
+        } else {
+            refused("that confirmation is for another skill, or the skill changed: ask for it again")
         }
     }
 

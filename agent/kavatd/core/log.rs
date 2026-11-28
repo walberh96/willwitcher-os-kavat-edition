@@ -3,6 +3,10 @@
 //! It is ~/.local/state/kavat/agent/log.jsonl. A line says when, who asked, the tool and
 //! its arguments, the level, whether the person confirmed it, the command that ran, how it
 //! ended, the first lines of what it wrote, and how to undo it when the tool says how.
+//!
+//! While a mode that keeps no history is on, Incognito, the calls are written to a file of
+//! the session's own folder, which is memory, and read from there: what Kavat does is
+//! shown and can be undone as always, and none of it is left when the mode is.
 
 use serde_json::Value;
 use std::io::Write;
@@ -17,6 +21,8 @@ const BYTES: usize = 2000;
 
 pub struct Log {
     path: PathBuf,
+    // a file that is there while nothing is to be kept, and where the calls go meanwhile
+    apart: Option<(PathBuf, PathBuf)>,
     // one line is written at a time, whole
     writing: Mutex<()>,
 }
@@ -51,7 +57,27 @@ pub fn first_lines(text: &str) -> String {
 
 impl Log {
     pub fn at(path: PathBuf) -> Log {
-        Log { path, writing: Mutex::new(()) }
+        Log { path, apart: None, writing: Mutex::new(()) }
+    }
+
+    /// The same log, which writes to `meanwhile` for as long as the file `mark` is there.
+    pub fn apart_while(mut self, mark: PathBuf, meanwhile: PathBuf) -> Log {
+        self.apart = Some((mark, meanwhile));
+        self
+    }
+
+    /// The session's own files for it: the mark kavat-mode leaves, and the log in memory.
+    pub fn of_the_session() -> Option<(PathBuf, PathBuf)> {
+        let runtime = std::env::var_os("XDG_RUNTIME_DIR").filter(|folder| !folder.is_empty()).map(PathBuf::from)?;
+        Some((runtime.join("kavat-no-history"), runtime.join("kavat-agent-private.jsonl")))
+    }
+
+    /// The file that is written and read now.
+    fn now(&self) -> &PathBuf {
+        match &self.apart {
+            Some((mark, meanwhile)) if mark.exists() => meanwhile,
+            _ => &self.path,
+        }
     }
 
     /// Where the log is when nothing else is said.
@@ -65,12 +91,13 @@ impl Log {
     }
 
     fn open(&self) -> Result<std::fs::File, String> {
-        let problem = |error: std::io::Error| format!("{}: {error}", self.path.display());
-        if let Some(folder) = self.path.parent() {
+        let path = self.now();
+        let problem = |error: std::io::Error| format!("{}: {error}", path.display());
+        if let Some(folder) = path.parent() {
             std::fs::DirBuilder::new().recursive(true).mode(0o700).create(folder).map_err(problem)?;
         }
         // what was asked of the agent is the person's own business
-        std::fs::OpenOptions::new().create(true).append(true).mode(0o600).open(&self.path).map_err(problem)
+        std::fs::OpenOptions::new().create(true).append(true).mode(0o600).open(path).map_err(problem)
     }
 
     /// Whether a line can be written. It is asked before a tool runs: what cannot be
@@ -82,15 +109,17 @@ impl Log {
     pub fn append(&self, entry: &Value) -> Result<(), String> {
         let _writing = self.writing.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let mut file = self.open()?;
-        file.write_all(format!("{entry}\n").as_bytes()).map_err(|error| format!("{}: {error}", self.path.display()))
+        let path = self.now();
+        file.write_all(format!("{entry}\n").as_bytes()).map_err(|error| format!("{}: {error}", path.display()))
     }
 
     /// The last `count` lines, the oldest first. A line that is not JSON is left out.
     pub fn last(&self, count: usize) -> Result<Vec<Value>, String> {
-        let text = match std::fs::read_to_string(&self.path) {
+        let path = self.now();
+        let text = match std::fs::read_to_string(path) {
             Ok(text) => text,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(error) => return Err(format!("{}: {error}", self.path.display())),
+            Err(error) => return Err(format!("{}: {error}", path.display())),
         };
         let lines: Vec<&str> = text.lines().collect();
         Ok(lines[lines.len().saturating_sub(count)..].iter().filter_map(|line| serde_json::from_str(line).ok()).collect())
@@ -107,6 +136,23 @@ mod tests {
         assert_eq!(stamp(UNIX_EPOCH), "1970-01-01T00:00:00Z");
         assert_eq!(stamp(UNIX_EPOCH + Duration::from_secs(1_794_821_400)), "2026-11-16T09:30:00Z");
         assert_eq!(stamp(UNIX_EPOCH + Duration::from_secs(1_709_251_199)), "2024-02-29T23:59:59Z");
+    }
+
+    #[test]
+    fn nothing_is_kept_while_the_mark_is_there() {
+        let folder = std::env::temp_dir().join(format!("kavatd-log-apart-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        let (kept, mark, meanwhile) = (folder.join("log.jsonl"), folder.join("mark"), folder.join("private.jsonl"));
+        let log = Log::at(kept.clone()).apart_while(mark.clone(), meanwhile.clone());
+        log.append(&serde_json::json!({ "tool": "before" })).unwrap();
+        std::fs::write(&mark, "").unwrap();
+        log.append(&serde_json::json!({ "tool": "private" })).unwrap();
+        assert_eq!(log.last(5).unwrap(), [serde_json::json!({ "tool": "private" })]);
+        assert!(!std::fs::read_to_string(&kept).unwrap().contains("private"));
+        std::fs::remove_file(&mark).unwrap();
+        assert_eq!(log.last(5).unwrap(), [serde_json::json!({ "tool": "before" })]);
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]

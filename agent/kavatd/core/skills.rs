@@ -23,7 +23,9 @@
 //! of the desktop's that does, and `when` what launches it by itself: `login`, `mode` and
 //! a mode's name for when that mode is entered, or an hour of every day, as `08:30`; one,
 //! or a list of them. `kavat-ask` gives the keys to Hyprland and the hours to timers of
-//! the session. `needs` is kept and shown, and not acted on yet. `pinned` puts its button on Kavat's panel;
+//! the session. `needs` names the packages it cannot do without: launched with one of
+//! them missing, its first steps are `packages.install` for each, so it asks first, with
+//! `kav install` and the package in the question. `pinned` puts its button on Kavat's panel;
 //! the person's `~/.config/kavat/skills.toml`, beside their folder of skills, says
 //! otherwise for any skill, the system's too: `[pinned]`, then `open-browser = false`.
 
@@ -175,6 +177,10 @@ impl Skill {
         if phrases.iter().any(|phrase| plain(phrase).is_empty()) {
             return Err("a phrase has words".into());
         }
+        let package = |name: &String| !name.is_empty() && name.len() <= 80 && !name.starts_with('-') && name.chars().all(|c| c.is_ascii_alphanumeric() || "@._+-".contains(c));
+        if declared.needs.len() > 8 || !declared.needs.iter().all(package) {
+            return Err("needs is up to 8 names of packages".into());
+        }
         let when = match declared.when {
             Phrases::One(one) => vec![one],
             Phrases::Many(many) => many,
@@ -185,6 +191,24 @@ impl Skill {
             return Err("a skill that a mode launches cannot change the mode".into());
         }
         Ok(Skill { id: id.into(), name: declared.name.trim().into(), description: declared.description, steps, level, phrases, key: declared.key, when, needs: declared.needs, pinned: declared.pinned, own })
+    }
+
+    /// The skill with a step before its own for each package it needs that is not
+    /// installed: it is asked about as a whole, with those among its commands.
+    pub fn needing(mut self, missing: &[String], registry: &Registry) -> Skill {
+        let Ok(install) = registry.get("packages.install") else {
+            return self;
+        };
+        let steps: Vec<Step> = missing
+            .iter()
+            .filter_map(|package| install.check(&Map::from_iter([("name".to_string(), Value::from(package.as_str()))])).ok())
+            .map(|arguments| Step { tool: install.name.clone(), arguments })
+            .collect();
+        if !steps.is_empty() {
+            self.level = self.level.max(install.level);
+            self.steps.splice(0..0, steps);
+        }
+        self
     }
 
     /// The steps as data: what is compared between a question and its yes, so that a
@@ -206,6 +230,16 @@ impl Skill {
             "phrases": self.phrases, "key": self.key, "when": self.when, "needs": self.needs, "pinned": self.pinned, "own": self.own,
         })
     }
+}
+
+/// The packages among some that are not installed, by pacman's word; where pacman cannot
+/// be asked, none is said to be missing.
+pub fn missing(needs: &[String]) -> Vec<String> {
+    let installed = |package: &String| {
+        let asked = std::process::Command::new("pacman").args(["-Qq", "--", package]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
+        asked.map_or(true, |ended| ended.success())
+    };
+    needs.iter().filter(|package| !installed(package)).cloned().collect()
 }
 
 /// The skills of some folders, each folder with whether it is the person's own, in the
@@ -278,6 +312,22 @@ mod tests {
         let skill = Skill::parse("hello", "name = \"Say hello\"\nsteps = [\"test.say hello\"]\nwhen = [\"login\", \"7:30\"]", true, &registry).unwrap();
         assert_eq!(skill.when, ["login", "07:30"]);
         assert!(Skill::parse("hello", "name = \"Say hello\"\nsteps = [\"test.say hello\"]\nwhen = \"sometimes\"", true, &registry).is_err());
+    }
+
+    #[test]
+    fn the_packages_a_skill_needs() {
+        let folder = Folder::new("skill-needs");
+        let registry = registry(&folder);
+        let written = |needs: &str| format!("name = \"Say hello\"\nsteps = [\"test.say hello\"]\nneeds = {needs}");
+        let skill = Skill::parse("hello", &written("[\"obs-studio\", \"lib32-mesa\"]"), true, &registry).unwrap();
+        assert_eq!(skill.needs, ["obs-studio", "lib32-mesa"]);
+        for wrong in ["[\"--asdeps\"]", "[\"a b\"]", "[\"\"]", "[\"a;rm\"]"] {
+            assert!(Skill::parse("hello", &written(wrong), true, &registry).is_err(), "{wrong}");
+        }
+        // with no tool that installs, it stays as it is written
+        let same = skill.needing(&["obs-studio".to_string()], &registry);
+        assert_eq!((same.steps.len(), same.level), (1, Level::Read));
+        assert!(missing(&[]).is_empty());
     }
 
     #[test]

@@ -6,7 +6,8 @@ usage: kavat-alerts            look, and tell what is new as a notification
        kavat-alerts forget     tell again what was already told
 
 A timer of your session runs it every ten minutes. It looks at what `kav doctor` checks,
-at how full your home folder is, at how the last backup went, and for a program that has
+at how full your home folder is, at how the last backup went, at the packages of the AUR
+you asked for and have not read, and for a program that has
 kept a whole processor core busy for a quarter of an hour. Each thing is told once a day,
 with what mends it, and a button puts it among your tasks. No model is asked: this works
 with Kavat's brain stopped. In Gamer mode it tells nothing, and tells it after.
@@ -80,6 +81,15 @@ def backup():
     return [(f'the backup of {last.group(1)} failed', 'kavat-backup now tries again and says why')] if last else []
 
 
+def reviews():
+    """The packages of the AUR that were asked for and not read yet."""
+    asked = [line.split()[0] for line in out(['kav', 'list', '--aur']).splitlines() if 'asked for; kav review' in line and line.split()]
+    if not asked:
+        return []
+    what = f'{asked[0]}, of the AUR, waits' if len(asked) == 1 else f'{len(asked)} packages of the AUR wait'
+    return [(f'{what} for you to read and approve', f'kav review {asked[0]} reads it')]
+
+
 def busy(state):
     """A program that was using a whole core each of the last times this looked."""
     def ticks():
@@ -124,7 +134,7 @@ def main():
             sys.exit(__doc__)
     listing = sys.argv[1:] == ['list']
     state = kept()
-    found = doctor() + home() + backup() + ([] if listing else busy(state))
+    found = doctor() + home() + backup() + reviews() + ([] if listing else busy(state))
     if listing:
         for what, mends in found:
             print(f'{what}\t{mends}')

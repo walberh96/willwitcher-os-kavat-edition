@@ -3151,7 +3151,7 @@ local agent_model = nil
 
 local function read_agent()
   read_conf("agent")
-  noctalia.runAsync("kavat-ask status; systemctl --user is-enabled --quiet kavat-agent.service 2> /dev/null && echo enabled || echo no; kavat-ask log --json 8 2> /dev/null || echo []; systemctl --user is-enabled --quiet kavat-alerts.timer 2> /dev/null && echo enabled || echo no; ls \"${NB_DIR:-$HOME/Notes}\"/kavat/*.md 2> /dev/null | wc -l",
+  noctalia.runAsync("kavat-ask status; systemctl --user is-enabled --quiet kavat-agent.service 2> /dev/null && echo enabled || echo no; kavat-ask log --json 8 2> /dev/null || echo []; systemctl --user is-enabled --quiet kavat-alerts.timer 2> /dev/null && echo enabled || echo no; ls \"${NB_DIR:-$HOME/Notes}\"/kavat/*.md 2> /dev/null | wc -l; kavat-conf show tools | grep -c 'network.*true'",
     function(result)
       local lines = {}
       for line in (result.stdout or ""):gmatch("[^\n]+") do
@@ -3164,6 +3164,7 @@ local function read_agent()
       agent.log = type(log) == "table" and log or {}
       agent.alerts = lines[4] == "enabled"
       agent.kept = tonumber(lines[5] or "") or 0
+      agent.network = lines[6] == "1"
       render()
     end)
 end
@@ -3289,6 +3290,13 @@ local function pages_agent()
     end }),
   }))
   right[#right + 1] = note("What you tell Kavat to remember is a note in the notebook kavat: yours to read, change and delete. Nothing is kept in Incognito mode.")
+  right[#right + 1] = section("Beyond this machine")
+  right[#right + 1] = row("Tools that reach the network", ui.row({ justify = "end", flexGrow = 1 }, {
+    ui.toggle({ checked = agent.network == true, enabled = not busy, onChange = function(checked)
+      agent_does("kavat-conf set tools network " .. (checked == "true" and "true" or "false"), "Agent: the tools that reach the network " .. (checked == "true" and "on" or "off"))
+    end }),
+  }))
+  right[#right + 1] = note("Off, Kavat's tools change this machine only. On, it can fetch, pull and push a project with git: a pull only moves a branch forward, a push asks first and is never forced.")
   right[#right + 1] = section("What it asks before")
   right[#right + 1] = note("Reading the system: nothing. What can be put back, like the theme or the volume: nothing, and it stays in the log with its Undo. Packages, turning the machine off, deleting: your yes first, on the exact command. What needs your password: not given to Kavat at all.")
   right[#right + 1] = note("Not on this page yet: the wake word and the lights that follow the voice.")
@@ -3432,7 +3440,23 @@ local function pages_skills()
       right[#right + 1] = ui.label({ text = skills.wrote, fontFamily = "JetBrains Mono", fontSize = 11, color = "on_surface_variant", maxWidth = 440 })
     end
     right[#right + 1] = section("How it runs")
-    right[#right + 1] = row("Shortcut", ui.label({ text = chosen.key ~= "" and tostring(chosen.key) or "—", color = "on_surface_variant" }))
+    local when = type(chosen.when) == "table" and table.concat(chosen.when, ", ") or ""
+    if chosen.own then
+      -- a key and a trigger are lines of your own skill's file, which these write
+      right[#right + 1] = row("Shortcut", ui.input({ key = "skill-key-" .. chosen.id, controlSize = "sm", flexGrow = 1, value = tostring(chosen.key or ""), placeholder = "Super+F9",
+        onSubmit = function(text)
+          skills_do({ "kavat-ask", "skills", "key", chosen.id, trim(text) }, "Skills: " .. chosen.name .. (trim(text) ~= "" and " on " .. trim(text) or " with no key"))
+        end }))
+      right[#right + 1] = row("By itself", ui.input({ key = "skill-when-" .. chosen.id, controlSize = "sm", flexGrow = 1, value = when, placeholder = "login · mode gamer · 08:30",
+        onSubmit = function(text)
+          skills_do({ "kavat-ask", "skills", "at", chosen.id, trim(text) }, "Skills: " .. chosen.name .. (trim(text) ~= "" and " at " .. trim(text) or " not by itself"))
+        end }))
+    else
+      right[#right + 1] = row("Shortcut", ui.label({ text = chosen.key ~= "" and tostring(chosen.key) or "—", color = "on_surface_variant" }))
+      if when ~= "" then
+        right[#right + 1] = row("By itself", ui.label({ text = when, color = "on_surface_variant" }))
+      end
+    end
     local phrases = {}
     for _, phrase in ipairs(type(chosen.phrases) == "table" and chosen.phrases or {}) do
       phrases[#phrases + 1] = "“" .. phrase .. "”"
@@ -3445,10 +3469,11 @@ local function pages_skills()
     }))
     right[#right + 1] = row("Asks before running", ui.label({ text = chosen.level == "with-snapshot" and "Yes: a step changes the system" or "No", color = "on_surface_variant" }))
     if type(chosen.needs) == "table" and #chosen.needs > 0 then
-      right[#right + 1] = row("Needs", ui.label({ text = table.concat(chosen.needs, ", "), color = "on_surface_variant" }))
+      right[#right + 1] = row("Needs", ui.label({ text = table.concat(chosen.needs, ", ") .. " · installed first, on a yes", color = "on_surface_variant", maxWidth = 280 }))
     end
     right[#right + 1] = note((chosen.own and "Yours: ~/.config/kavat/skills/" .. chosen.id .. ".toml. " or "It comes with the system; a file of the same name in ~/.config/kavat/skills/ stands in for it. ")
-      .. "Not yet: a key of its own for a skill, running by itself at a time or on a mode, and saving what Kavat just did as one.")
+      .. (chosen.own and "Enter in Shortcut gives it a key the desktop does not have yet; in By itself, login, a mode or an hour of every day launches it."
+        or "What Kavat did for you in several steps is saved as a skill of yours from its panel."))
   end
   return { title = "Skills", sub = "what Kavat can do with one click or one phrase", left = left, right = right, file = "~/.config/kavat/skills/" }
 end

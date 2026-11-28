@@ -367,6 +367,11 @@ The model comes with the system and Kavat is on from the first login: nothing is
 - [ ] **Its model.** With the network cable out: `ollama list` shows the model, and `kavat ask "what system mode is on?"` answers. *See P1 in `docs/PROGRESS.md` before the first try: this card took the build PC down under the model's test.* `ollama ps` while it answers says how much of the card it takes: under 4 GB.
 - [ ] **Gamer mode.** Enter it: `ollama ps` is empty and Kavat's panel says its brain is not running; a skill's button still works. Leave it: the brain is back.
 - [ ] **A skill's key and hour.** `kavat-ask skills new "Night" "" "display.night_light true"`, then `kavat-ask skills key night Super+F9`: pressing `Super+F9` turns the night light on. `kavat-ask skills key night Super+B` is refused: that is the browser's. `kavat-ask skills at night 22:00`: `systemctl --user list-timers` shows it for ten at night. `kavat-ask skills at night "mode gamer"`: entering Gamer runs it.
+- [ ] **Save as a skill.** In Kavat's panel ask for something that takes two calls, as "make it dark and mute the sound": under the answer, Save as a skill. Press it: its button appears above, and the same words typed again run at once, with no "…" of the model thinking. On the Skills page, type `Super+F10` in its Shortcut and press Enter: the key runs it.
+- [ ] **A skill's packages.** Write `needs = ["cowsay"]` in a skill of yours and run it: it asks first, with `kav install cowsay` among its commands; Allow installs it and goes on.
+- [ ] **git and the network.** In a project with a remote, `kavat ask "pull the project <name>"`: it says the tools that reach the network are off. Turn them on, on the Agent & voice page, and ask again: it pulls. `kavat ask "push the project <name>"` waits for Allow.
+- [ ] **Files and the browser.** `kavat ask "find my file about <something>"` lists files; "open the first one" opens it with its app, "show it in its folder" opens Yazi on it. `kavat ask "open archlinux.org"` opens a tab; "what tabs are open?" lists them; "zen mode in the browser" hides its bars.
+- [ ] **Kavat in Incognito.** Enter Incognito, ask Kavat something, see its call in `kavat-ask log`. Leave the mode: `kavat-ask log` no longer has it.
 - [ ] **Memory.** `kavat ask "remember that my server is at 10.0.0.5"`, then, in another terminal, `kavat ask "where is my server?"`: it says so. `kavat-notes` shows the notebook `kavat` with that line, which you can change or delete. In Incognito, asked to remember, it says it keeps nothing.
 - [ ] **Help in the terminal.** In Kitty run `ls /nothing`, then press `Ctrl+Shift+X`: a window over the terminal says what went wrong, and closes with a key. It changes nothing.
 - [ ] **Alerts.** Fill the home disk over 90 %, or stop a service so that `kav doctor` complains, and wait ten minutes, or run `kavat-alerts`: one notification names it, with what mends it and "Add to my tasks". It does not come again that day, nor in Gamer mode. The Agent & voice page turns the alerts off.
@@ -439,7 +444,6 @@ These are not failures: they are listed in the design document as left for later
 
 - The settings panel has its thirty-five pages built. Of the shell's own settings, its lists of actions, the keys of its own panels and its store of plugins are not drawn in the panel: they are in its file.
 - Remote access was never tried on real machines: section 20 has its lines.
-- In the modes: what waits for the agent. 
 - Wallpaper: the login showing a video's still frame, and the lock showing each display's own background.
 - In the browser: the agent's panel.
 - More of your aliases and functions from Endgame, when you go over them: `port-kill` and `y` are in.

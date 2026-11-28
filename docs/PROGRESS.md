@@ -51,6 +51,10 @@ Each is built on. Say no to one and it is redone.
 | R20 | **The model is Qwen3 4B Instruct**, not Qwen3.5 4B, the starting point. | It won the test by sixteen cases of 176, was the only one to always answer a plain question plainly and to say when no tool fits, and is quicker. The design said the test decides. The Agent & voice page still lets you put another. |
 | R21 | A skill's key is refused when the desktop already has those keys; the four skills of the system's that name a key (`Super+B`…) only say which shortcut does the same. | One key, one thing. |
 | R22 | What launches a skill by itself is written `when = "login"`, `"mode gamer"` or `"08:30"`; an hour is every day. A skill that a mode launches cannot change the mode. | The three triggers the design names, and no loop. |
+| R23 | A skill that needs a package that is missing installs it as its first step, asking once for the whole skill. | "Its packages through `kav`", with the same question as any change of the system. |
+| R24 | "Save as a skill" names the skill as what you typed, and that is its phrase. | Typed again, it does the same without the model; no window to fill in. |
+| R25 | git's fetch, pull and push are tools now, **off** until you turn "Tools that reach the network" on, on the Agent & voice page. A pull only moves a branch forward, a push asks first, and there is no forced push at all. | The design's "off until the network tools are turned on", with the switch it did not name. |
+| R26 | In Incognito, what Kavat is asked and does is kept in memory only, and deleted on leaving the mode; it still shows what it did, with its Undo, while the mode lasts. | The design's "active, without saving history". |
 | R9 | `tests/kav.py` now accepts `--noconfirm` in what `kav undo` shows. | It is what pacman really wrote down when nobody is at a terminal. |
 
 ## Phase 4, the agent
@@ -77,6 +81,7 @@ Each is built on. Say no to one and it is redone.
 | Alerts | Built, tried by hand |
 | Help in the terminal, `Ctrl+Shift+X` | Built, tried by hand |
 | A skill's own key, and what launches it by itself | Written, tried by hand; being built |
+| A skill's packages, Save as a skill, the AUR alert, key and trigger on the Skills page | Written; not built yet |
 
 ## Phase 3, still open
 
