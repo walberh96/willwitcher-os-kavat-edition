@@ -306,6 +306,21 @@ bind(mod .. " + A", hl.dsp.exec_cmd("kavat-voice up"), { release = true })
 bind(mod .. " + U", hl.dsp.exec_cmd("kitty --class kavat-kav -o remember_window_size=no kav"))
 -- The cheat sheet: every shortcut of this file, on the Keybindings page of the settings
 bind(mod .. " + slash", hl.dsp.exec_cmd("kavat-shell msg panel-open kavat/settings:panel keys"))
+
+-- A skill of Kavat's can have a key of its own: `kavat-ask skills key`, which keeps them in
+-- ~/.config/hypr/skills.lua, each key with its skill, and leaves out the ones that are
+-- already a shortcut here.
+do
+    local home = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
+    local read, kept = pcall(dofile, home .. "/hypr/skills.lua")
+    if read and type(kept) == "table" then
+        for keys, skill in pairs(kept) do
+            if type(keys) == "string" and type(skill) == "string" and skill:match("^[a-z0-9-]+$") then
+                pcall(hl.bind, keys, hl.dsp.exec_cmd("kavat-ask skill " .. skill))
+            end
+        end
+    end
+end
 hl.window_rule({
     name   = "kav",
     match  = { class = "^kavat-kav$" },

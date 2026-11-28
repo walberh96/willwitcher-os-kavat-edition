@@ -207,10 +207,13 @@ def memory(arguments):
 
     match arguments:
         case ['remember', text] if text.strip():
-            if out(['kavat-mode']).split()[:1] == ['incognito']:
+            if out(['kavat-mode']).stdout.split()[:1] == ['incognito']:
                 stop('nothing is kept in Incognito mode')
+            if not os.path.isdir(folder):
+                # the first thing it is told to keep makes its notebook
+                out(['nb', 'notebooks', 'add', 'kavat'])
             ended = out(['kavat-notes', 'add', '--to', 'kavat', text.strip()])
-            if not ended.strip():
+            if ended.returncode != 0:
                 stop('it could not be kept: the notes did not take it')
             print(f'kept: {text.strip()}')
         case ['recall'] | ['recall', _]:
@@ -222,7 +225,8 @@ def memory(arguments):
             if len(found) != 1:
                 stop('nothing is kept about that' if not found else 'more than one thing has those words: ' + ' | '.join(text[:60] for _, text in found[:5]))
             ended = subprocess.run(['nb', 'delete', f'kavat:{found[0][0]}', '--force'], stdin=subprocess.DEVNULL, capture_output=True, text=True)
-            if ended.returncode != 0:
+            # nb answers with a failure even when the note went: the file says which it was
+            if os.path.exists(os.path.join(folder, found[0][0])):
                 stop(ended.stderr.strip() or 'it could not be forgotten')
             print(f'forgotten: {found[0][1]}')
         case _:

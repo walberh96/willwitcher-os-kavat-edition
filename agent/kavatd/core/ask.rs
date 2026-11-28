@@ -28,6 +28,11 @@ usage: kavat-ask tools [words]            the tools, or the ones that fit some w
                                           ~/.config/kavat/skills; a step is a tool and its
                                           arguments, as in: mode.set gamer; volume.mute true
        kavat-ask skills delete <name>     delete one of your own
+       kavat-ask skills key <name> <keys>  a key of the desktop's for one of your own, as in
+                                          Super+F9; with \"\" it has none. A key the desktop
+                                          already has is not taken from it
+       kavat-ask skills keys              give the desktop the skills' keys again, after
+                                          changing a skill's file by hand
        kavat-ask status                   whether Kavat is listening, and the model it has
        kavat-ask answer allow|deny        answer the question Kavat is waiting on; `seen` says
                                           it is being shown here, `later` that it no longer is";
@@ -364,6 +369,97 @@ fn delete_skill(name: &str) -> Result<(), String> {
     std::fs::remove_file(&file).map_err(|_| format!("there is no skill of yours called {name}"))
 }
 
+/// The keys of a skill as Hyprland names them, and as its list of shortcuts counts them:
+/// "Super+F9" is "SUPER + F9", with 64 for Super. Nothing when they are not keys.
+fn desktop_keys(written: &str) -> Option<(String, u64, String)> {
+    let mut parts: Vec<&str> = written.split('+').map(str::trim).collect();
+    let key = parts.pop().filter(|key| !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))?;
+    let key = match key.to_lowercase().as_str() {
+        "enter" => "Return".to_string(),
+        "esc" => "Escape".to_string(),
+        _ => key.to_string(),
+    };
+    let (mut names, mut mask) = (Vec::new(), 0);
+    for part in parts {
+        let (name, bit) = match part.to_lowercase().as_str() {
+            "super" => ("SUPER", 64),
+            "shift" => ("SHIFT", 1),
+            "ctrl" | "control" => ("CTRL", 4),
+            "alt" => ("ALT", 8),
+            _ => return None,
+        };
+        names.push(name);
+        mask |= bit;
+    }
+    names.push(&key);
+    Some((names.join(" + "), mask, key.to_lowercase()))
+}
+
+/// `kavat-ask skills keys`: the keys of the skills, written where Hyprland's configuration
+/// reads them, ~/.config/hypr/skills.lua, and read by it at once. A skill's key that the
+/// desktop already has stays the desktop's: the system's own skills name such keys only to
+/// say which shortcut does the same.
+fn skill_keys(stream: &mut UnixStream) -> Result<Vec<String>, String> {
+    let binds = Command::new("hyprctl").args(["binds", "-j"]).stderr(Stdio::null()).output().map(|ended| ended.stdout).unwrap_or_default();
+    let binds: Value = serde_json::from_slice(&binds).unwrap_or(Value::Null);
+    // what is bound to a skill is this file's own doing, and is decided again here
+    let mut taken: Vec<(u64, String)> = binds
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|bind| !text(&bind["arg"]).starts_with("kavat-ask skill "))
+        .map(|bind| (bind["modmask"].as_u64().unwrap_or(0), text(&bind["key"]).to_lowercase()))
+        .collect();
+    let (mut lines, mut refused) = (Vec::new(), Vec::new());
+    for skill in known_skills(stream)?.0 {
+        let (id, written) = (text(&skill["id"]), text(&skill["key"]));
+        if written.is_empty() || !id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') {
+            continue;
+        }
+        match desktop_keys(written) {
+            Some((keys, mask, key)) if !taken.contains(&(mask, key.clone())) => {
+                taken.push((mask, key));
+                lines.push(format!("    [\"{keys}\"] = \"{id}\",\n"));
+            }
+            Some(_) if skill["own"] == true => refused.push(format!("{written} is already a key of the desktop's: {id} is not given it")),
+            Some(_) => (),
+            None => refused.push(format!("{written} are not keys, as Super+F9 is: {id} has none")),
+        }
+    }
+    let wanted = format!("-- Written by kavat-ask: the keys of the skills. Change a skill's own file, not this one.\nreturn {{\n{}}}\n", lines.concat());
+    let home = std::env::var("HOME").unwrap_or_default();
+    let config = std::env::var("XDG_CONFIG_HOME").ok().filter(|folder| !folder.is_empty()).unwrap_or(format!("{home}/.config"));
+    let file = std::path::PathBuf::from(config).join("hypr/skills.lua");
+    if std::fs::read_to_string(&file).unwrap_or_default() != wanted && !(lines.is_empty() && !file.exists()) {
+        let problem = |error: std::io::Error| format!("{}: {error}", file.display());
+        std::fs::create_dir_all(file.parent().unwrap_or(&file)).map_err(problem)?;
+        std::fs::write(&file, wanted).map_err(problem)?;
+        let _ = Command::new("hyprctl").arg("reload").stdout(Stdio::null()).stderr(Stdio::null()).status();
+    }
+    Ok(refused)
+}
+
+/// `kavat-ask skills key <name> <keys>`: the key of one of your own, kept in its file.
+fn skill_key(stream: &mut UnixStream, name: &str, keys: &str) -> Result<(), String> {
+    let file = own_skills().join(format!("{name}.toml"));
+    let plain = !name.is_empty() && name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    let kept = std::fs::read_to_string(&file).ok().filter(|_| plain).ok_or(format!("there is no skill of yours called {name}"))?;
+    let keys = keys.trim();
+    if !keys.is_empty() && desktop_keys(keys).is_none() {
+        return Err(format!("{keys} are not keys, as Super+F9 is"));
+    }
+    // the file is the person's, with what they wrote in it: only its line for the key changes
+    let mut lines: Vec<String> = kept.lines().filter(|line| !line.trim_start().strip_prefix("key").is_some_and(|rest| rest.trim_start().starts_with('='))).map(str::to_string).collect();
+    if !keys.is_empty() {
+        lines.push(format!("key = \"{keys}\""));
+    }
+    std::fs::write(&file, lines.join("\n") + "\n").map_err(|error| format!("{}: {error}", file.display()))?;
+    match skill_keys(stream)?.into_iter().find(|refused| refused.ends_with(&format!(": {name} is not given it"))) {
+        Some(refused) => Err(refused),
+        None => Ok(()),
+    }
+}
+
 /// Whether the person agrees to a skill that waits: asked at the terminal when there is
 /// one, and otherwise by the system's question, where they are.
 fn person_agrees(held: &Value) -> bool {
@@ -521,7 +617,12 @@ fn run(arguments: &[String]) -> Result<i32, String> {
         ["skills", "--json"] => skills(&mut stream, true).map(|()| 0),
         ["skills", "pin", name, state] => pin(&mut stream, name, state).map(|()| 0),
         ["skills", "new", name, phrase, steps] => new_skill(&mut stream, name, phrase, steps).map(|()| 0),
-        ["skills", "delete", name] => delete_skill(name).map(|()| 0),
+        ["skills", "delete", name] => delete_skill(name).and_then(|()| skill_keys(&mut stream)).map(|_| 0),
+        ["skills", "key", name, keys] => skill_key(&mut stream, name, keys).map(|()| 0),
+        ["skills", "keys"] => skill_keys(&mut stream).map(|refused| {
+            refused.iter().for_each(|refused| eprintln!("kavat-ask: {refused}"));
+            0
+        }),
         ["log", "--json"] | ["log", "--json", _] => {
             let count = arguments.get(2).and_then(|count| count.parse().ok()).unwrap_or(20);
             println!("{}", Value::Array(logged(count)));
@@ -546,6 +647,16 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_skills_keys_are_the_desktops() {
+        assert_eq!(desktop_keys("Super+F9"), Some(("SUPER + F9".into(), 64, "f9".into())));
+        assert_eq!(desktop_keys("Ctrl + Shift + enter"), Some(("CTRL + SHIFT + Return".into(), 5, "return".into())));
+        assert_eq!(desktop_keys("Print"), Some(("Print".into(), 0, "print".into())));
+        assert_eq!(desktop_keys("Hyper+a"), None);
+        assert_eq!(desktop_keys("Super+"), None);
+        assert_eq!(desktop_keys("Super+a\"] = 1, [\""), None);
+    }
 
     #[test]
     fn an_answer_is_read_whole_or_in_pieces() {
