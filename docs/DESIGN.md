@@ -320,7 +320,7 @@ On entering Incognito, the normal browser windows already open are hidden in a s
 - **A mode that is not entered says why**: asked for from the bar, a shortcut or the launcher, where there is no terminal to say it in, a notification does. Incognito with no VPN on the machine says how one is added and opens the Network page.
 - **The network on the bar** is the system's own widget, in the place of the shell's: it shows whether the machine is connected and through what, a press opens the Network page, and a press with the right button the shell's own controls.
 - **The VPN on the bar**: while a VPN is up, its name stands beside the modes, in the accent; a press opens the Network page.
-- **Left for later**: what waits for the agent (the agent off or without history). 
+- **The agent in the modes**, since phase 4: Gamer stops Kavat's brain and takes its model off the graphics card; in Incognito it keeps what it is asked and does in memory only, deleted on leaving the mode. 
 
 ## Gaming and hardware
 
