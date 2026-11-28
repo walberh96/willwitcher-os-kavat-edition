@@ -1,16 +1,16 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 13:20 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 13:45 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
 
-**Working on:** the new USB stick, and NTFS sticks that would not mount.
+**Working on:** the model's test on the processor, then Ollama and the model inside the system.
 
 **Next, in order:**
 
-1. A USB stick in NTFS, exFAT or anything usual mounts by itself in the installed system.
+1. ~~A USB stick in NTFS mounts by itself~~ — done, see P2.
 2. The model's test, on the processor (see "Problems" below), and the model chosen.
 3. Ollama and the model inside the system.
 4. The voice built and tried: listening, speaking, the talk key.
@@ -22,7 +22,7 @@ This page is kept for reading on a phone: where the work stands, what was decide
 | | What | Where it stands |
 | --- | --- | --- |
 | P1 | **The build PC goes down when the model runs on the graphics card.** Twice on 19 November, each time some ten minutes into the model's test with Ollama on Vulkan (Radeon RX 6800): the machine stops dead, nothing in the log, 82 °C at the card's hottest point, far from its limit. | Nothing runs on the card while I work alone, since a stop leaves the PC off until you turn it on. The test runs on the processor instead. This has to be looked at with you present: it is the same card Kavat's model will use. |
-| P2 | **A stick in NTFS did not mount**, as you found. | Being fixed now. |
+| P2 | **A stick in NTFS did not mount**, as you found. | **Fixed, in the next ISO.** Found: a stick pulled out of Windows without ejecting is marked "dirty", and the kernel's NTFS driver refuses it unless told to go ahead; you only saw "error mounting". Reproduced in the virtual machine with that exact message, and now it mounts and can be written. The system also brings the tools to format and check NTFS and exFAT, which it lacked. `tests/desktop.py` tries it from now on. |
 
 ## Decisions I took, for your review
 
@@ -70,9 +70,10 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 ## What is where
 
 - The last ISO whose whole test suite passed: 18 November's packages, built on 19 November, with Kavat Chromium 157.
-- The old 8 GB stick has that ISO. The new stick is being written.
+- Both sticks have that ISO: the old 8 GB one and the new 29 GB Cruzer, written and compared byte by byte on 28 November. It does **not** have the NTFS fix yet: the next ISO will.
 
 ## Log
 
+- **28 Nov, 13:45.** NTFS sticks that were not ejected now mount (`packages/kavat-files/mount_options.conf`); NTFS and exFAT tools in the system. The new stick written with the last tested ISO.
 - **28 Nov, 13:20.** This page. Everything up to here pushed.
 - **19 Nov.** The whole suite passed on Arch's repositories of 18 November with Chromium 157. D52 to D57 approved and written into the design. The question inside the panel, skills, the Skills page, 79 tools, the voice as written. The PC went down twice under the model's test.

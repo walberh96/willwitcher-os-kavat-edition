@@ -1,6 +1,6 @@
 # Willwitcher-OS Kavat Edition — Design document
 
-Updated on 19 November 2026 · [Interactive mockup](mockup/index.html) · [Screenshots](screenshots/) · [README](../README.md)
+Updated on 28 November 2026 · [Interactive mockup](mockup/index.html) · [Screenshots](screenshots/) · [README](../README.md)
 
 ## Vision
 
@@ -348,7 +348,7 @@ The machine is a desktop with a Radeon RX 6800, and the system treats it as such
 - **`kavat-displays`**, in `packages/kavat-hyprland/`, sets a display's mode, scale, rotation and place, and keeps one arrangement for each set of displays in `~/.config/hypr/monitors.lua`, which Hyprland's configuration reads. A set is known by what its displays are, not by their sockets.
 - **A change is tried first**: it is worn at once, and undone by itself after ten seconds unless it is kept. The Displays page of the panel draws the displays to scale, changes the one that is pressed, and asks to keep or undo in a band across the page that counts the seconds left; the changes made while it counts are kept or undone together, and when they are undone the page says so.
 - **The workspaces of a display**: on the Displays page each display has the ten workspaces as buttons, and the ones pressed open on it. A workspace is on one display, so what one takes the others give up; the first of a display's is the one it starts on. They are kept with the arrangement, in `monitors.lua`, and Hyprland holds them as workspace rules; `kavat-displays workspaces <display> 1,2,3` does the same. The display that has workspace 1 is, in practice, the main one.
-- **A disk that is plugged in** is mounted by udiskie, which shows a notice with two buttons: one opens it in Yazi, the other takes it out safely.
+- **A disk that is plugged in** is mounted by udiskie, which shows a notice with two buttons: one opens it in Yazi, the other takes it out safely. A stick in NTFS that was pulled out of Windows without being ejected mounts too: the kernel's driver is told to go ahead with a volume marked as not closed, in `packages/kavat-files/mount_options.conf`, where without it the person only saw an error. The tools that format and check NTFS, exFAT and FAT come with the system.
 - **The microphone's noise suppression** is a file of PipeWire's, in `packages/kavat-base/`: it adds a microphone, "Microphone, noise removed", that listens to the real one through RNNoise and is offered first. It is on for every new user, and the Sound page of the panel turns it off and on.
 - **The GPU page** of the panel shows what the card says of itself, read from the kernel's files every two seconds while the page is in view: temperature, use, memory, fan and power. The fan curve and the power limit are LACT's, a program for exactly that, which the page opens. LACT comes with the system, with its service on, since 18 November 2026; MangoHud and gamescope, which a game's profile uses, too.
 - **The lights** take the theme's accent when OpenRGB is installed: the theme leaves the colour in a file and a helper hands it to OpenRGB, at each change of theme and when the session starts. OpenRGB is among the Games of the installer's Software page.

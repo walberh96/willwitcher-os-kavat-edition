@@ -33,6 +33,28 @@ IMAGES, LIVE = f'{HOME}/Pictures/Wallpapers/images', f'{HOME}/Pictures/Wallpaper
 PLAYING = 'kavat-wallpaper playing'
 
 
+# Marks an NTFS image as not cleanly closed: the dirty bit of its $Volume record.
+DIRTY = '''import struct, sys
+f = open(sys.argv[1], "r+b")
+boot = f.read(512)
+bps, spc = struct.unpack_from("<HB", boot, 0x0b)
+mft = struct.unpack_from("<Q", boot, 0x30)[0] * bps * spc
+f.seek(mft + 3 * 1024)
+rec = bytearray(f.read(1024))
+at = struct.unpack_from("<H", rec, 0x14)[0]
+while True:
+    kind, size = struct.unpack_from("<II", rec, at)
+    if kind == 0x70:
+        content = at + struct.unpack_from("<H", rec, at + 0x14)[0]
+        struct.pack_into("<H", rec, content + 10, struct.unpack_from("<H", rec, content + 10)[0] | 1)
+        f.seek(mft + 3 * 1024)
+        f.write(rec)
+        print("dirty")
+        break
+    at += size
+'''
+
+
 def main():
     if sys.argv[1:] not in ([], ['--encrypted']):
         sys.exit(__doc__)
@@ -116,6 +138,16 @@ def main():
         print('disks and the firewall', flush=True)
         status, output = user('pgrep -c -f "[u]diskie --config /usr/share/kavat/udiskie.yml"; grep -c "kitty yazi" /usr/lib/kavat/open-folder')
         checks.report(output.split() == ['1', '1'], 'the watch for disks that are plugged in is running, and opens them in Yazi', output)
+        # an NTFS stick pulled out of Windows without ejecting it: its volume is marked as not
+        # closed, which the kernel's driver refuses unless the system tells it to go ahead
+        machine.run("cat > /var/tmp/dirty.py << 'END_DIRTY'\n" + DIRTY + "END_DIRTY")
+        status, output = machine.run('cd /var/tmp && truncate -s 64M ntfs.img && mkfs.ntfs -q -F -L WINSTICK ntfs.img > /dev/null 2>&1 && python3 dirty.py ntfs.img && '
+                                     'N=$(losetup --find --show ntfs.img) && sleep 2 && timeout 30 udisksctl mount --no-user-interaction -b $N; findmnt -no FSTYPE $N; '
+                                     'echo kept > /run/media/root/WINSTICK/file.txt && cat /run/media/root/WINSTICK/file.txt; umount $N; '
+                                     'truncate -s 64M exfat.img && mkfs.exfat -L EXSTICK exfat.img > /dev/null 2>&1 && E=$(losetup --find --show exfat.img) && sleep 2 && '
+                                     'timeout 30 udisksctl mount --no-user-interaction -b $E > /dev/null; findmnt -no FSTYPE $E; umount $E', 120)
+        checks.report('dirty' in output and output.split()[-3:] == ['ntfs3', 'kept', 'exfat'],
+                      'an NTFS disk that was not ejected from Windows mounts and can be written, and an exFAT one mounts', output)
         status, output = machine.run('systemctl is-active kavat-firewall; nft list table inet kavat_firewall | grep -c -E "policy drop|established,related accept"; '
                                      'mkdir -p /etc/kavat/firewall.d && echo "add rule inet kavat_firewall in tcp dport 22 accept" > /etc/kavat/firewall.d/ssh.nft && '
                                      'systemctl restart kavat-firewall && nft list table inet kavat_firewall | grep -c "tcp dport 22 accept"')

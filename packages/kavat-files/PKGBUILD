@@ -1,6 +1,6 @@
 pkgname=kavat-files
 pkgver=0.1.0
-pkgrel=9
+pkgrel=10
 pkgdesc="Willwitcher-OS Kavat Edition: Yazi as the file manager of the whole system"
 arch=('any')
 url='https://github.com/walberh96/willwitcher-os-kavat-edition'
@@ -11,15 +11,15 @@ license=('LicenseRef-AllRightsReserved')
 depends=('yazi' 'kitty' 'imv' 'zathura' 'zathura-pdf-mupdf' 'mpv'
          'ffmpeg' 'poppler' 'imagemagick' 'resvg' '7zip' 'jq' 'mediainfo' 'file'
          'kavat-find' 'fd' 'ripgrep' 'fzf' 'zoxide' 'neovim'
-         'ouch' 'udisks2' 'udiskie' 'xdg-desktop-portal-gtk' 'wl-clipboard' 'xdg-utils'
+         'ouch' 'udisks2' 'udiskie' 'ntfs-3g' 'ntfsprogs' 'exfatprogs' 'dosfstools' 'xdg-desktop-portal-gtk' 'wl-clipboard' 'xdg-utils'
          'xdg-desktop-portal' 'xdg-desktop-portal-hyprland' 'xdg-desktop-portal-termfilechooser'
          'python' 'python-gobject')
 # Yazi's own plugins, at the commit they were tried at: the mount manager comes from them
 _plugins=1ef5fe02a6122f8f3bb47a41056aab3f4b8598bf
 source=('yazi.toml' 'keymap.toml' 'init.lua' 'file-picker' 'termfilechooser.conf' 'portals.conf'
-        'show-in-folder' 'org.freedesktop.FileManager1.service' 'open-folder' 'udiskie.yml'
+        'show-in-folder' 'org.freedesktop.FileManager1.service' 'open-folder' 'udiskie.yml' 'mount_options.conf'
         "yazi-plugins-$_plugins.tar.gz::https://github.com/yazi-rs/plugins/archive/$_plugins.tar.gz")
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'f2808f0ff5851cde839c3f36a3e038647449ad102b1c97b9b775a0670f186038')
 
 package() {
@@ -38,6 +38,8 @@ package() {
   install -Dm644 portals.conf "$pkgdir/etc/xdg/xdg-desktop-portal/hyprland-portals.conf"
   install -Dm755 open-folder "$pkgdir/usr/lib/kavat/open-folder"
   install -Dm644 udiskie.yml "$pkgdir/usr/share/kavat/udiskie.yml"
+  # how disks are mounted: an NTFS one that was not ejected from Windows mounts too
+  install -Dm644 mount_options.conf "$pkgdir/etc/udisks2/mount_options.conf"
   install -Dm755 show-in-folder "$pkgdir/usr/lib/kavat/show-in-folder"
   install -Dm644 org.freedesktop.FileManager1.service "$pkgdir/usr/share/dbus-1/services/org.freedesktop.FileManager1.service"
 }
