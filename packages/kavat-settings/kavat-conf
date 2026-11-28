@@ -118,6 +118,9 @@ PAGES = {
             # the model, as Ollama names it
             'intelligence.default_model': (re.compile(r'[A-Za-z0-9][\w.:/-]{0,79}'), ''),
             'agent.max_turns': (range(1, 13), '6'),
+            # the voice: one of Supertonic's ten, and how fast it speaks
+            'speech.voice_id': (['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3', 'M4', 'M5'], 'F2'),
+            'speech.voice_speed': (['0.9', '1.0', '1.05', '1.15', '1.25'], '1.05'),
         },
     },
     'lock': {
@@ -233,7 +236,7 @@ def write(page, name, value):
     elif page['style'] == 'toml':
         wanted, key = name.rsplit('.', 1)
         # a word is written in quotes; true, false and numbers are not
-        if value not in ('true', 'false') and not value.isdigit():
+        if value not in ('true', 'false') and not re.fullmatch(r'\d+(\.\d+)?', value):
             value = f'"{value}"'
         section, start, done = '', None, False
         for at, line in enumerate(lines):

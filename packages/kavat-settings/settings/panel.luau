@@ -3229,6 +3229,17 @@ local function pages_agent()
     })),
     row("Steps for a request", conf_select("agent", "agent.max_turns", { { "3", "3" }, { "6", "6" }, { "9", "9" }, { "12", "12" } })),
     note("The model is one Ollama has: `ollama list` shows them, and `ollama pull <name>` brings one. The steps are how many times it may call a tool and read the answer before it has to answer you."),
+    section("Voice"),
+    row("Talk key", ui.label({ text = "Super + A, held", color = "on_surface_variant" })),
+    row("Voice", conf_select("agent", "speech.voice_id", { { "F1", "F1" }, { "F2", "F2 · Kavat's" }, { "F3", "F3" }, { "F4", "F4" }, { "F5", "F5" },
+      { "M1", "M1" }, { "M2", "M2" }, { "M3", "M3" }, { "M4", "M4" }, { "M5", "M5" } })),
+    row("Speed", conf_select("agent", "speech.voice_speed", { { "0.9", "Slower" }, { "1.0", "Plain" }, { "1.05", "As it comes" }, { "1.15", "Faster" }, { "1.25", "Fastest" } })),
+    row("Hear it", ui.row({ justify = "end", flexGrow = 1 }, {
+      ui.button({ text = "Say something", variant = "outline", controlSize = "sm", enabled = not busy and up, onClick = function()
+        noctalia.runAsync({ "kavat-voice", "say", "This is my voice. Hold Super and A, say what you want, and let go." }, function() end)
+      end }),
+    })),
+    note("Hold the talk key, say it in English, and let go: Kavat answers aloud, and an island under the bar shows what it heard and what it says. A tap silences it. It listens and speaks on this machine."),
   }
   local right = { section("Recent activity") }
   if #agent.log == 0 then
@@ -3260,7 +3271,7 @@ local function pages_agent()
       panel.close()
     end }),
   })
-  right[#right + 1] = note("Not on this page yet: the voice, what each level of permission asks, and the memory Kavat may take of the graphics card.")
+  right[#right + 1] = note("Not on this page yet: the wake word, what each level of permission asks, and the memory Kavat may take of the graphics card.")
   return { title = "Agent & voice", sub = "Kavat · runs on this machine", left = left, right = right, file = "~/.config/kavat/agent.toml" }
 end
 
