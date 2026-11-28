@@ -273,8 +273,8 @@ def main():
                       'the talk key, tapped, starts and ends listening and leaves nothing running', output)
 
         print('memory', flush=True)
-        status, output = user('kavat-ask call memory.remember text="The server at the office is at 10.0.0.7" | tail -n 1; kavat-ask call memory.recall about=server; '
-                              'ls ~/Notes/kavat/*.md | wc -l; kavat-ask call memory.forget about="office server" | tail -n 1; kavat-ask call memory.recall')
+        status, output = user('kavat-ask call memory.remember text="The server at the office is at 10.0.0.7" 2> /dev/null | tail -n 1; kavat-ask call memory.recall about=server; '
+                              'ls ~/Notes/kavat/*.md | wc -l; kavat-ask call memory.forget about="office server" 2> /dev/null | tail -n 1; kavat-ask call memory.recall')
         lines = output.splitlines()
         checks.report(len(lines) == 5 and lines[0].startswith('kept:') and '10.0.0.7' in lines[1] and lines[2] == '1' and lines[3].startswith('forgotten:') and lines[4] == 'nothing is kept yet',
                       'what Kavat is told to remember is a note in a notebook of its own, found again and forgotten when asked', output)
