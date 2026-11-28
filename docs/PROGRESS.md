@@ -1,21 +1,29 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 16:10 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 17:00 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
 
-**Working on:** the first full run of the tests on the new ISO found one real fault and four of the tests' own (see the log). They are fixed; the agent's packages are building again with memory, alerts and the terminal's help in them, then the ISO and the whole of the tests once more.
+**Working on:** the second ISO of today is built and its tests ran: boot, install, theme, startup, kav, find, editor, files, notes, settings, modes, desktop (with the NTFS stick), backup and snapshots pass. The agent's test passed 48 checks and found one more real fault (memory on an account that never took a note: fixed). The packages are building again with everything below; then the third ISO, the whole of the tests, and the stick.
 
 **Next, in order:**
 
-1. ~~A USB stick in NTFS mounts by itself~~ — done, see P2.
-2. ~~The model's test, on the processor, and the model chosen~~ — Qwen3 4B Instruct, see R20.
-3. ~~Ollama and the model inside the system~~ — written, in the next ISO.
-4. ~~The voice built and tried~~ — built; it speaks and understands in the virtual machine. To be heard on the PC.
-5. Every package built, the ISO, the whole of the tests, the new ISO on the stick. *Built once; being run again after the fixes.*
-6. ~~Memory, alerts, help in the terminal, the rest of the Agent & voice page~~ — written, in this build. Then the wake word and the rest.
+1. The third ISO and the whole of the tests on it.
+2. That ISO on the 29 GB stick.
+3. What is left of phase 4 that does not need you (see "What waits for you" for what does).
+
+## What waits for you
+
+These I cannot do alone; none of them stops the rest.
+
+- **P1, the graphics card** (below): the model has never run on it since the PC went down twice. Until it does, Kavat's speed and memory on the card are not measured.
+- **Hearing Kavat**: the voice speaks and understands in the virtual machine, which has no loudspeaker or microphone.
+- **The wake word**: it needs a microphone to try, and a choice from you: the ready-made words are "hey Jarvis" and the like; one of Kavat's own has to be trained.
+- **The lights that pulse with the voice**: they need your keyboard and tower.
+- **Recording the screen**: the recorder of the design uses the graphics card.
+- **Phase 3's leftovers**: your last pass by hand, remote access tried on the PC, the six AUR packages of D44 (they need your signing key), Endgame's aliases.
 
 ## Problems that need your eyes
 
@@ -61,7 +69,7 @@ Each is built on. Say no to one and it is redone.
 
 | Part | State |
 | --- | --- |
-| `kavatd`, the daemon with the typed tools | Built, tested. 79 tools; the last 32 tried by hand in the virtual machine |
+| `kavatd`, the daemon with the typed tools | Built, tested. 91 tools |
 | `kavatd-mcp`, the tools as the brain's only ones | Built, tested |
 | The brain, OpenJarvis at one commit | Built, tested with a stand-in for the model |
 | Kavat's own agent: few tools at a time, calls written as text | Built, tested |
@@ -69,19 +77,24 @@ Each is built on. Say no to one and it is redone.
 | The panel, `Super+Space` | Built, tested |
 | The question inside the panel | Built, tested |
 | Skills: twenty of the system's, yours, buttons, phrases | Built, tested |
-| The Skills page of the settings | Built, tried by hand; its automatic test has not run yet |
-| The Agent & voice page | Its first half: the switch, the model, what Kavat did with Undo |
+| The Skills page of the settings | Built, tested; a skill's key and trigger on it tried by hand |
+| The Agent & voice page | Built: the switch, the model, the voice, what Kavat did with Undo, alerts, memory, the tools that reach the network |
 | `kav` asking for the password through the desktop | Built, tested |
 | The model chosen by the test | **Qwen3 4B Instruct** (R20). Of 176 cases on the processor: Qwen3 4B Instruct 91.5 % (2 wrong calls that would do harm), Qwen3.5 4B 82.4 % (3), LFM3 1.7B 82.4 % (6), Qwen3.5 2B 69.3 % (0), Ministral 3 3B 67.6 % (2). Three more runs of the winner are running to confirm it. Its memory on the card waits for P1 |
 | Ollama and the model in the system | Built, in the new ISO: Ollama lists the model with no network |
 | The voice | Built. In the virtual machine it speaks a sentence in 3 s and understands it in 2.5 s. **Not heard on a real machine yet** |
 | The voice's island under the bar | Built, tried by hand |
 | The talk key, `Super+A` held | Built, tried |
-| Memory | Built, tried by hand in the virtual machine |
-| Alerts | Built, tried by hand |
-| Help in the terminal, `Ctrl+Shift+X` | Built, tried by hand |
-| A skill's own key, and what launches it by itself | Written, tried by hand; being built |
-| A skill's packages, Save as a skill, the AUR alert, key and trigger on the Skills page | Written; not built yet |
+| Memory | Built; one fault found by its test, fixed, test to run again |
+| Alerts, with the AUR packages you asked for | Built, tested |
+| Help in the terminal, `Ctrl+Shift+X` | Built, tested |
+| A skill's own key | Built, tried by hand; its test to run again |
+| What launches a skill by itself: login, a mode, an hour | Built, tested |
+| A skill's packages, Save as a skill | Tried by hand; being built |
+| git's fetch, pull and push, behind a switch | Being built |
+| Opening and showing a file; the browser's tabs, pages and commands | Being built |
+| Kavat in Incognito keeps nothing | Being built |
+| The wake word, the lights, recording | Wait for you |
 
 ## Phase 3, still open
 
@@ -90,10 +103,11 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 ## What is where
 
 - The last ISO whose whole test suite passed: 18 November's packages, built on 19 November, with Kavat Chromium 157.
-- Both sticks have that ISO: the old 8 GB one and the new 29 GB Cruzer, written and compared byte by byte on 28 November. It does **not** have the NTFS fix yet: the next ISO will.
+- Both sticks have that ISO: the old 8 GB one and the new 29 GB Cruzer, written and compared byte by byte on 28 November. It does **not** have the NTFS fix or Kavat's model yet: today's third ISO will, once its tests pass.
 
 ## Log
 
+- **28 Nov, 17:00.** The second ISO: every test of the desktop passes, the NTFS stick among them. The agent's test found memory failing for somebody who never took a note (fixed) and two faults of its own. New, merged and building: a skill's packages, Save as a skill, git over the network behind a switch, six tools for files and the browser, nothing kept in Incognito, the AUR alert.
 - **28 Nov, 16:10.** Memory, alerts and the terminal's help tried in the virtual machine, two faults of memory fixed. New: a skill's own key and its triggers (login, a mode, an hour).
 - **28 Nov, 15:55.** The model's test ended on the processor and chose Qwen3 4B Instruct; the package, the settings, the design and the mockup say so.
 - **28 Nov, 15:50.** Everything built and the ISO made; its first run of the tests found: Kavat's daemon started before the desktop and could not reach Hyprland (real, fixed, R19); the tests' own machine closes badly on this PC under load, the disk watcher got in the way of the NTFS check, and two checks of the agent's test read their answer wrongly (the tests', fixed). Memory, alerts and the terminal's help merged in.
