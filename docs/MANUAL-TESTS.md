@@ -444,7 +444,6 @@ These are not failures: they are listed in the design document as left for later
 
 - The settings panel has its thirty-five pages built. Of the shell's own settings, its lists of actions, the keys of its own panels and its store of plugins are not drawn in the panel: they are in its file.
 - Remote access was never tried on real machines: section 20 has its lines.
-- In the modes: what waits for the agent. 
 - Wallpaper: the login showing a video's still frame, and the lock showing each display's own background.
 - In the browser: the agent's panel.
 - More of your aliases and functions from Endgame, when you go over them: `port-kill` and `y` are in.
