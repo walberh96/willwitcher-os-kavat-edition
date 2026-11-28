@@ -209,10 +209,12 @@ def memory(arguments):
         case ['remember', text] if text.strip():
             if out(['kavat-mode']).stdout.split()[:1] == ['incognito']:
                 stop('nothing is kept in Incognito mode')
-            if not os.path.isdir(folder):
-                # the first thing it is told to keep makes its notebook
-                out(['nb', 'notebooks', 'add', 'kavat'])
             ended = out(['kavat-notes', 'add', '--to', 'kavat', text.strip()])
+            if ended.returncode != 0 and not os.path.isdir(folder):
+                # the first thing it is told to keep makes its notebook; the notes themselves
+                # were made, for somebody who never took one, by the try before
+                out(['nb', 'notebooks', 'add', 'kavat'])
+                ended = out(['kavat-notes', 'add', '--to', 'kavat', text.strip()])
             if ended.returncode != 0:
                 stop('it could not be kept: the notes did not take it')
             print(f'kept: {text.strip()}')

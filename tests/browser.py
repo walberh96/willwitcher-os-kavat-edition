@@ -150,7 +150,13 @@ def main():
                       and '|#clip #reading #rust|' in lines[7] and '|worth a second look|' in lines[7],
                       "the system's side answers with the mode, the theme and your commands, and keeps a clipping as a note with its quote, "
                       'and a second one of the page adds its comment and its tags to it, each tag once', output)
-        before = user(OPEN + ' | grep -c "^page "')[1]
+        # the browser's own door does not always answer the first time it is knocked on
+        before = ''
+        for _ in range(10):
+            before = user(OPEN + ' 2> /dev/null | grep -c "^page "')[1].strip()
+            if before.isdigit() and before != '0':
+                break
+            time.sleep(1)
         # the host looks for what was asked once a second, and the tab takes a moment to be there
         status, output = user('kavat-browser command "new tab"; for n in 1 2 3 4 5 6 7 8 9 10; do sleep 1.5; [ "$(' + OPEN + ' | grep -c "^page ")" != "' + before + '" ] && break; done; '
                               + OPEN + ' | grep -c "^page "; ' + OPEN + f' | grep -c "^page chrome-extension://{KAVAT}/start.html\\|^page chrome://newtab"')
