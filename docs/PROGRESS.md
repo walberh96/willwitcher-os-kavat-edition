@@ -95,6 +95,7 @@ Each is built on. Say no to one and it is redone.
 | git's fetch, pull and push, behind a switch | Built, tested |
 | Opening and showing a file; the browser's tabs, pages and commands | Built; the files' tested, the browser's to be tried |
 | Kavat in Incognito keeps nothing | Built, tested |
+| Skills in the launcher (`/sk`), the way out of a mode in Kavat's panel, the tools that read the shortcuts and the commands | Written; not built yet |
 | The wake word, the lights, recording | Wait for you |
 
 ## Phase 3, still open

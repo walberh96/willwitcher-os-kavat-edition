@@ -14,6 +14,7 @@ usage: /usr/lib/kavat/agent-do window focus|close <app>
        /usr/lib/kavat/agent-do git-network <project> fetch|pull|push   when the tools that reach the network are on
        /usr/lib/kavat/agent-do compose <project> up|down
        /usr/lib/kavat/agent-do port <port>                stop what listens on it, if it is yours
+       /usr/lib/kavat/agent-do help shortcuts|commands [words]   the desktop's keys, or the system's commands, that have those words
        /usr/lib/kavat/agent-do memory remember <text>     keep something for later
        /usr/lib/kavat/agent-do memory recall [words]      what was kept that has those words, or all of it
        /usr/lib/kavat/agent-do memory forget <words>      the one thing kept that has those words
@@ -248,6 +249,23 @@ def port(number):
         print(f'stopped {name} ({pid}), which listened on port {number}')
 
 
+def help_with(arguments):
+    """What the system says of itself: the desktop's shortcuts as they are now, and its own commands."""
+    match arguments:
+        case ['shortcuts', *said]:
+            # the keys now, what they do, their group
+            lines = [' · '.join(line.split('\t')[:3]) for line in out(['kavat-keys']).stdout.splitlines() if line.strip()]
+            nothing = 'no shortcut has those words: the Keybindings page of the settings, Super+/, lists them all'
+        case ['commands', *said]:
+            lines = [line.strip() for line in out(['kavat']).stdout.splitlines() if line.startswith('  ') and line.strip()]
+            nothing = 'no command of the system\'s has those words: kavat, alone, lists them all'
+        case _:
+            stop(__doc__)
+    words = ' '.join(said).lower().split()
+    found = [line for line in lines if all(word in line.lower() for word in words)]
+    print('\n'.join(found[:60]) or nothing)
+
+
 def memory(arguments):
     """What Kavat was asked to remember: notes like any others, in a notebook of their own.
 
@@ -318,6 +336,8 @@ def main():
             compose(project, what)
         case ['port', number]:
             port(number)
+        case ['help', *rest]:
+            help_with(rest)
         case ['memory', *rest]:
             memory(rest)
         case _:

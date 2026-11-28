@@ -296,6 +296,10 @@ def main():
                               'rm -f $XDG_RUNTIME_DIR/kavat-agent-private.jsonl')
         checks.report(output.split() == ['1', '0', '0'], 'while a mode keeps no history, Kavat\'s calls are written in memory only', output)
 
+        status, output = user('kavat-ask call help.shortcuts about=browser | grep -c "Super+B"; kavat-ask call help.commands about=wallpaper | grep -c "kavat-wallpaper"; '
+                              'kavat-ask call help.shortcuts about="no such thing" | grep -c "no shortcut has those words"')
+        checks.report(output.split() == ['1', '1', '1'], 'asked how something is done here, Kavat reads the desktop\'s shortcuts and the system\'s commands', output)
+
         print('the terminal and the alerts', flush=True)
         before = len(heard())
         status, output = user('printf "error: target not found: htopp\n" | kavat-explain 2>&1 | cat', 120)

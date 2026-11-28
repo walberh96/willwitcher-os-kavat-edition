@@ -1,0 +1,29 @@
+# What the system says of itself, for a question about how something is done here.
+
+[[tool]]
+name = "help.shortcuts"
+description = "The keyboard shortcuts of the desktop, as they are set now: which keys do something, or what some keys do"
+level = "read"
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "help", "shortcuts", ["{about}"]]
+
+[tool.params.about]
+type = "string"
+form = "words"
+description = "A word or two of what is looked for: browser, screenshot, workspace, Super+E"
+optional = true
+max = 60
+
+[[tool]]
+name = "help.commands"
+description = "The system's own commands for a terminal, each with what it is for"
+level = "read"
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "help", "commands", ["{about}"]]
+
+[tool.params.about]
+type = "string"
+form = "words"
+description = "A word or two of what is looked for: theme, backup, wallpaper"
+optional = true
+max = 60

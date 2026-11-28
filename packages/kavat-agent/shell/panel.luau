@@ -15,6 +15,8 @@ local said = {}
 local busy = false
 -- "up" or "down", and the model's name
 local state, model = "", ""
+-- the system's mode, for what the panel proposes: leaving a mode that is not Coder
+local mode = ""
 -- the line is a new control after each request, which is how it is emptied
 local asked = 0
 local draft = ""
@@ -80,6 +82,10 @@ local function read_state()
   noctalia.runAsync({ "kavat-ask", "status" }, function(result)
     local now, name = (result.stdout or ""):match("^(%a+) (.-)%s*$")
     state, model = now or "down", name or ""
+    render()
+  end)
+  noctalia.runAsync({ "kavat-mode" }, function(result)
+    mode = (result.stdout or ""):match("^(%a+)") or ""
     render()
   end)
 end
@@ -318,6 +324,19 @@ function render()
   })
 
   local parts = { head, ui.box({ height = 1, fill = "outline_variant" }) }
+  if mode == "gamer" or mode == "incognito" then
+    -- what makes sense now: the way out of the mode, which needs no model
+    parts[#parts + 1] = ui.row({ key = "suggest", align = "center", gap = 10, paddingH = 20, paddingV = 8 }, {
+      ui.label({ text = mode == "gamer" and "Gamer mode is on: Kavat's brain is stopped, its skills are not." or "Incognito is on: Kavat keeps nothing of what it is asked.",
+        fontSize = 12, color = "on_surface_variant", flexGrow = 1 }),
+      ui.button({ text = mode == "gamer" and "Leave Gamer" or "Leave Incognito", controlSize = "sm", enabled = not busy, onClick = function()
+        send("Coder mode", "--skill 'coder-mode'")
+        -- the mode is read again once the skill has had the time to change it
+        noctalia.runAsync("sleep 3", function() read_state() end)
+      end }),
+    })
+    parts[#parts + 1] = ui.box({ height = 1, fill = "outline_variant" })
+  end
   if #skills > 0 then
     parts[#parts + 1] = skills_part()
     parts[#parts + 1] = ui.box({ height = 1, fill = "outline_variant" })
