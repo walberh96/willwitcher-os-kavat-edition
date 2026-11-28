@@ -1,0 +1,9 @@
+[Unit]
+Description=Kavat looks at what of the system needs you, every ten minutes
+
+[Timer]
+OnStartupSec=3min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target

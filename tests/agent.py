@@ -270,6 +270,25 @@ def main():
         checks.report('"state": "idle"' in output and output.split()[-1] == '0',
                       'the talk key, tapped, starts and ends listening and leaves nothing running', output)
 
+        print('the terminal and the alerts', flush=True)
+        before = len(heard())
+        status, output = user('printf "error: target not found: htopp\n" | kavat-explain 2>&1 | cat', 120)
+        asked = heard()[before:]
+        checks.report('There is no tool for that.' in output and len(asked) == 1 and asked[0]['tools'] == [] and 'htopp' in asked[0]['words'],
+                      'the terminal\'s help gives the model what the last command wrote, and no tools at all', f'{output}\n{asked}')
+        status, output = user('grep -c "kavat-explain" /etc/xdg/kitty/kitty.conf; systemctl --user is-enabled kavat-alerts.timer')
+        checks.report(output.split() == ['1', 'enabled'], 'Kitty has its key, and the alerts\' timer is on for a new person', output)
+        machine.run('systemd-run --quiet --unit kavat-test-broken false; sleep 1')
+        status, output = user('kavat-alerts forget; kavat-alerts list; kavat-alerts; sleep 2; pgrep -a -x notify-send | grep -c "kavat-test-broken"; '
+                              'kavat-alerts; sleep 2; pgrep -a -x notify-send | grep -c "kavat-test-broken"', 90)
+        lines = output.splitlines()
+        checks.report(any('kavat-test-broken' in line and 'kav fix service' in line for line in lines) and lines[-2:] == ['1', '1'],
+                      'a unit that failed is told once, as a notification, with what mends it', output)
+        status, output = user('pkill -x notify-send; kavat-alerts forget; kavat-mode gamer > /dev/null 2>&1; kavat-alerts; sleep 2; pgrep -c -x notify-send; '
+                              'kavat-mode coder > /dev/null 2>&1; sleep 2; kavat-alerts; sleep 2; pgrep -c -x notify-send; pkill -x notify-send', 90)
+        checks.report(output.split() == ['0', '1'], 'in Gamer mode nothing is told, and it is told after', output)
+        machine.run('systemctl reset-failed kavat-test-broken; systemctl --user -M tester@ restart kavat-agent 2> /dev/null')
+
         print('skills', flush=True)
         person = f'KAVATD_ASK_PERSON={HOME}/.config/kavat/test-person'
         before = len(heard())

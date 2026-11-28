@@ -1,0 +1,145 @@
+#!/usr/bin/python3
+"""kavat-alerts: Kavat says so when something of the system needs you.
+
+usage: kavat-alerts            look, and tell what is new as a notification
+       kavat-alerts list       what it finds now, one to a line, telling nothing
+       kavat-alerts forget     tell again what was already told
+
+A timer of your session runs it every ten minutes. It looks at what `kav doctor` checks,
+at how full your home folder is, at how the last backup went, and for a program that has
+kept a whole processor core busy for a quarter of an hour. Each thing is told once a day,
+with what mends it, and a button puts it among your tasks. No model is asked: this works
+with Kavat's brain stopped. In Gamer mode it tells nothing, and tells it after.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+STATE = os.path.join(os.environ.get('XDG_STATE_HOME') or os.path.expanduser('~/.local/state'), 'kavat', 'alerts.json')
+FULL = 90
+# a program that has used this much of one core each time it was looked at, this many times
+BUSY, TIMES = 90, 3
+# what `kav fix` takes for each of the doctor's checks, by a word of the check's own line
+FIXES = (('service', 'kav fix service <unit>'), ('nothing needs', 'kav fix orphans'), ('pacnew', 'kav fix merge <file>'),
+         ('cache', 'kav fix cache'), ('locked', 'kav fix lock'))
+
+
+def out(command, timeout=60):
+    try:
+        return subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ''
+
+
+def kept():
+    try:
+        with open(STATE) as file:
+            read = json.load(file)
+            return read if isinstance(read, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def keep(state):
+    os.makedirs(os.path.dirname(STATE), mode=0o700, exist_ok=True)
+    with open(STATE + '.new', 'w') as file:
+        json.dump(state, file)
+    os.replace(STATE + '.new', STATE)
+
+
+def doctor():
+    """What kav doctor found: each line under a check that failed, with what mends it."""
+    found, check = [], ''
+    for line in out(['kav', 'doctor']).splitlines():
+        if line.startswith('FAIL'):
+            check = line[4:].strip()
+        elif line.startswith('ok'):
+            check = ''
+        elif check and line.strip():
+            problem = line.strip()
+            mends = next((fix for word, fix in FIXES if word in check), '')
+            if 'service' in check:
+                # the doctor names the unit alone
+                problem, mends = f'the unit {problem} has failed', f'kav fix service {problem}'
+            found.append((problem, mends))
+    return found
+
+
+def home():
+    used = re.findall(r'(\d+)%', out(['df', '--output=pcent', os.path.expanduser('~')]))
+    if used and int(used[-1]) >= FULL:
+        return [(f'your home folder\'s disk is {used[-1]}% full', 'kavat-top, or the Backup & sync page, shows what takes the room')]
+    return []
+
+
+def backup():
+    last = re.search(r'^last: (\S+ \S+) failed', out(['kavat-backup']), re.M)
+    return [(f'the backup of {last.group(1)} failed', 'kavat-backup now tries again and says why')] if last else []
+
+
+def busy(state):
+    """A program that was using a whole core each of the last times this looked."""
+    def ticks():
+        seen = {}
+        for pid in filter(str.isdigit, os.listdir('/proc')):
+            try:
+                with open(f'/proc/{pid}/stat') as file:
+                    stat = file.read()
+                name = stat[stat.index('(') + 1:stat.rindex(')')]
+                fields = stat[stat.rindex(')') + 2:].split()
+                if os.stat(f'/proc/{pid}').st_uid == os.getuid():
+                    seen[f'{pid}:{fields[19]}'] = (name, int(fields[11]) + int(fields[12]))
+            except (OSError, ValueError, IndexError):
+                continue
+        return seen
+    before = ticks()
+    time.sleep(2)
+    after = ticks()
+    per_second = os.sysconf('SC_CLK_TCK')
+    hot = {key: name for key, (name, used) in after.items() if key in before and (used - before[key][1]) / per_second / 2 * 100 >= BUSY}
+    counts = {key: state.get('busy', {}).get(key, 0) + 1 for key in hot}
+    state['busy'] = counts
+    return [(f'{hot[key]} has kept a whole processor core busy for a quarter of an hour', 'kavat-top shows it, and stops it') for key, count in counts.items() if count == TIMES]
+
+
+def tell(what, mends):
+    """A notification, which waits for its button apart from this program."""
+    script = ('answer=$(notify-send --app-name Kavat --icon dialog-warning --wait --action task="Add to my tasks" "$1" "$2"); '
+              '[ "$answer" = task ] && note=$(kavat-notes add "$1") && kavat-notes todo "$note" > /dev/null')
+    summary = what[0].upper() + what[1:]
+    subprocess.Popen(['sh', '-c', script, 'kavat-alerts', summary, mends], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def main():
+    match sys.argv[1:]:
+        case ['forget']:
+            keep({})
+            return
+        case [] | ['list']:
+            pass
+        case _:
+            sys.exit(__doc__)
+    listing = sys.argv[1:] == ['list']
+    state = kept()
+    found = doctor() + home() + backup() + ([] if listing else busy(state))
+    if listing:
+        for what, mends in found:
+            print(f'{what}\t{mends}')
+        return
+    today = time.strftime('%Y-%m-%d')
+    told = {what: day for what, day in state.get('told', {}).items() if day == today}
+    # the game is not interrupted: what is found now is told when the mode is left
+    quiet = out(['kavat-mode']).split()[:1] == ['gamer']
+    for what, mends in found:
+        if what not in told and not quiet:
+            tell(what, mends)
+            told[what] = today
+    state['told'] = told
+    keep(state)
+
+
+if __name__ == '__main__':
+    main()
