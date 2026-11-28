@@ -7,6 +7,9 @@ usage: /usr/lib/kavat/agent-do window focus|close <app>
        /usr/lib/kavat/agent-do brightness to=<level>|by=<n>
        /usr/lib/kavat/agent-do files search <words> [contents=true]
        /usr/lib/kavat/agent-do files read <path>
+       /usr/lib/kavat/agent-do files open <path>          with the app that opens its kind
+       /usr/lib/kavat/agent-do files show <path>          in the file manager, in its folder
+       /usr/lib/kavat/agent-do browser open <address>     a tab in the browser, which is opened when it is not
        /usr/lib/kavat/agent-do git <project> <git's own arguments ...>
        /usr/lib/kavat/agent-do git-network <project> fetch|pull|push   when the tools that reach the network are on
        /usr/lib/kavat/agent-do compose <project> up|down
@@ -25,6 +28,7 @@ import signal
 import subprocess
 import sys
 import tomllib
+import urllib.parse
 
 HOME = os.path.expanduser('~')
 # what a tool that reads a file is never given, whoever asks
@@ -105,6 +109,24 @@ def brightness(level):
     print(f'brightness {now.group(1)}%' if now else ended.stdout.strip())
 
 
+def started(command):
+    """A program of the session's own, which goes on when the daemon that asked for it does not."""
+    ended = out(['systemd-run', '--user', '--quiet', '--collect', '--', *command])
+    if ended.returncode != 0:
+        stop(ended.stderr.strip() or f'{command[0]} could not be started')
+
+
+def browser(arguments):
+    match arguments:
+        case ['open', address] if re.fullmatch(r'(https?://)?[A-Za-z0-9][^\s"\'<>`]{0,1900}', address):
+            started(['kavat-browser', address])
+            print(f'opened {address} in the browser')
+        case ['open', address]:
+            stop(f'{address} is not the address of a page')
+        case _:
+            stop(__doc__)
+
+
 def allowed(path):
     """A file of the person's that a tool may read: inside the home folder, and not a secret."""
     real = os.path.realpath(os.path.expanduser(path))
@@ -128,6 +150,19 @@ def files(arguments):
             found = out(['rg', '--files-with-matches', '--ignore-case', '--fixed-strings', '--hidden', '--glob', '!.git', '--glob', '!.cache', '--glob', '!.env*',
                          *secret, '--max-filesize', '2M', '--max-count', '1', '--', words, HOME], timeout=25)
             print('\n'.join(found.stdout.splitlines()[:30]) or f'no file of yours has {words} inside')
+        case ['open' | 'show' as what, path]:
+            real = allowed(path)
+            if not os.path.exists(real):
+                stop(f'{path} is not there')
+            if what == 'open':
+                started(['xdg-open', real])
+                print(f'opened {real}')
+            else:
+                shown = out(['gdbus', 'call', '--session', '--dest', 'org.freedesktop.FileManager1', '--object-path', '/org/freedesktop/FileManager1',
+                             '--method', 'org.freedesktop.FileManager1.ShowItems', json.dumps(['file://' + urllib.parse.quote(real)]), ''])
+                if shown.returncode != 0:
+                    stop(shown.stderr.strip() or 'the file manager did not answer')
+                print(f'shown in its folder: {real}')
         case ['read', path]:
             real = allowed(path)
             if not os.path.isfile(real):
@@ -259,6 +294,8 @@ def main():
             brightness(level)
         case ['files', *rest]:
             files(rest)
+        case ['browser', *rest]:
+            browser(rest)
         case ['git', project, *rest] if rest:
             git(project, rest)
         case ['git-network', project, 'fetch' | 'pull' | 'push' as what]:

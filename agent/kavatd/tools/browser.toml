@@ -1,0 +1,56 @@
+# The browser, asked from outside as kavat-browser is: its tabs, a page, and the commands of
+# its console. What a page says is never read here.
+
+[[tool]]
+name = "browser.tabs"
+description = "The tabs that are open in the web browser: a number, a title and an address each"
+level = "read"
+timeout = 10
+command = ["/usr/bin/kavat-browser", "tabs"]
+
+[[tool]]
+name = "browser.tab"
+description = "Bring one of the browser's open tabs to the front, by its number in browser.tabs"
+level = "reversible"
+timeout = 10
+command = ["/usr/bin/kavat-browser", "tab", "{number}"]
+
+[tool.undo]
+say = "browser.tab with the number of the tab that was in front"
+
+[tool.params.number]
+type = "integer"
+description = "The tab's number, as browser.tabs gives it"
+min = 1
+max = 999
+
+[[tool]]
+name = "browser.open"
+description = "Open the address of a web page in the browser, in a new tab"
+level = "reversible"
+timeout = 15
+command = ["/usr/lib/kavat/agent-do", "browser", "open", "{address}"]
+
+[tool.undo]
+say = "close the tab it opened"
+
+[tool.params.address]
+type = "string"
+form = "text"
+description = "The page's address: example.com, or https://example.com/page"
+max = 500
+
+[[tool]]
+name = "browser.command"
+description = "Ask the open browser for one of its console's commands, on the tab in front: a new tab, zen mode, hiding a part of the window, putting the other tabs to sleep, saving the page"
+level = "reversible"
+timeout = 10
+command = ["/usr/bin/kavat-browser", "command", "{name}"]
+
+[tool.undo]
+say = "the same command again, for the ones that turn something on and off; show everything brings every part of the window back"
+
+[tool.params.name]
+type = "enum"
+description = "The command"
+values = ["new tab", "close other tabs", "duplicate tab", "pin tab", "mute tab", "zen mode", "hide tabs", "hide toolbar", "hide bookmarks", "hide side panel", "show everything", "sleep other tabs", "move tab to new window", "private window", "save to notes", "read later", "downloads", "history"]

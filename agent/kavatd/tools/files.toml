@@ -1,4 +1,4 @@
-# Your files: found and read, never written. What holds keys or passwords is not read.
+# Your files: found, read, opened and shown, never written. What holds keys or passwords is not read.
 
 [[tool]]
 name = "files.search"
@@ -26,6 +26,38 @@ description = "Read a text file of the home folder"
 level = "read"
 timeout = 10
 command = ["/usr/lib/kavat/agent-do", "files", "read", "{path}"]
+
+[tool.params.path]
+type = "string"
+form = "path"
+description = "The whole path of the file"
+max = 300
+
+[[tool]]
+name = "files.open"
+description = "Open a file of the home folder with the app that opens its kind"
+level = "reversible"
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "files", "open", "{path}"]
+
+[tool.undo]
+say = "close the window it opened"
+
+[tool.params.path]
+type = "string"
+form = "path"
+description = "The whole path of the file"
+max = 300
+
+[[tool]]
+name = "files.show"
+description = "Show a file of the home folder in the file manager, in its folder"
+level = "reversible"
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "files", "show", "{path}"]
+
+[tool.undo]
+say = "close the window it opened"
 
 [tool.params.path]
 type = "string"
