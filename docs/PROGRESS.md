@@ -1,21 +1,21 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 13:45 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 14:00 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
 
-**Working on:** the model's test on the processor, then Ollama and the model inside the system.
+**Working on:** every package built again, the ISO and the whole of the tests, with the model's test running beside on the processor.
 
 **Next, in order:**
 
 1. ~~A USB stick in NTFS mounts by itself~~ — done, see P2.
-2. The model's test, on the processor (see "Problems" below), and the model chosen.
-3. Ollama and the model inside the system.
-4. The voice built and tried: listening, speaking, the talk key.
-5. Every package built, the ISO, the whole of the tests, the new ISO on the stick.
-6. The rest of phase 4: the voice's island, memory, alerts, the rest of the Agent & voice page, the remaining tools.
+2. The model's test, on the processor (see "Problems" below), and the model chosen. *Running.*
+3. ~~Ollama and the model inside the system~~ — written, in the next ISO.
+4. ~~The voice built and tried~~ — built; it speaks and understands in the virtual machine. To be heard on the PC.
+5. Every package built, the ISO, the whole of the tests, the new ISO on the stick. *Next.*
+6. The rest of phase 4: memory, alerts, help in the terminal, the rest of the Agent & voice page, the wake word.
 
 ## Problems that need your eyes
 
@@ -38,13 +38,18 @@ Each is built on. Say no to one and it is redone.
 | R6 | The tools that read a file never read keys or passwords (`~/.ssh`, `.env`, the browser's folder, the keyrings…), and only read inside your home folder. | What a model reads it may repeat. |
 | R7 | git's tools do not reach the network yet (no pull, fetch or push). | The design keeps them off until the network tools are on. |
 | R8 | Ollama was installed on the build PC from Arch's archive of packages, not from CachyOS' mirrors, which no longer had that version. | D55, approved. |
+| R10 | The model comes **inside the system**, as a package of 3.3 GB, instead of being downloaded the first time. | It works with no network from the first minute; size is not a cost. |
+| R11 | **Kavat is on for each new person**, and Ollama from the installation. The Agent & voice page turns it off. | It is the system's main piece; it holds no memory of the card until asked. |
+| R12 | **Gamer mode stops Kavat's brain** and takes the model off the card. Skills still work. | The card is the game's. |
+| R13 | NTFS disks are mounted by the kernel's driver told to go ahead with a volume marked dirty, not by the older ntfs-3g. | It is faster, and Windows checks the disk itself next time. |
+| R14 | The island's cat is a glyph and its whiskers are bars that move, not the mockup's drawn head and wavy lines. | What a plugin of the shell can draw today; the mockup stays the target. |
 | R9 | `tests/kav.py` now accepts `--noconfirm` in what `kav undo` shows. | It is what pacman really wrote down when nobody is at a terminal. |
 
 ## Phase 4, the agent
 
 | Part | State |
 | --- | --- |
-| `kavatd`, the daemon with the typed tools | Built, tested. 79 tools; the last 32 not yet tried in the virtual machine |
+| `kavatd`, the daemon with the typed tools | Built, tested. 79 tools; the last 32 tried by hand in the virtual machine |
 | `kavatd-mcp`, the tools as the brain's only ones | Built, tested |
 | The brain, OpenJarvis at one commit | Built, tested with a stand-in for the model |
 | Kavat's own agent: few tools at a time, calls written as text | Built, tested |
@@ -56,9 +61,10 @@ Each is built on. Say no to one and it is redone.
 | The Agent & voice page | Its first half: the switch, the model, what Kavat did with Undo |
 | `kav` asking for the password through the desktop | Built, tested |
 | The model chosen by the test | **Not yet.** Qwen3.5 4B got 148, 146 and 148 of 176 (84 %) and 3.14 GiB of the card before the PC went down |
-| Ollama and the model in the system | Not yet |
-| The voice | Written, **not built or tried** |
-| The voice's island under the bar | Not yet |
+| Ollama and the model in the system | Written; its package is not built yet |
+| The voice | Built. In the virtual machine it speaks a sentence in 3 s and understands it in 2.5 s. **Not heard on a real machine yet** |
+| The voice's island under the bar | Built, tried by hand |
+| The talk key, `Super+A` held | Built, tried |
 | Memory | Not yet |
 | Alerts | Not yet |
 | Help in the terminal | Not yet |
@@ -74,6 +80,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
+- **28 Nov, 14:00.** The voice works in the virtual machine; the island; the talk key; the model's package and Ollama in the installer; the new tools tried, three small faults fixed.
 - **28 Nov, 13:45.** NTFS sticks that were not ejected now mount (`packages/kavat-files/mount_options.conf`); NTFS and exFAT tools in the system. The new stick written with the last tested ISO.
 - **28 Nov, 13:20.** This page. Everything up to here pushed.
 - **19 Nov.** The whole suite passed on Arch's repositories of 18 November with Chromium 157. D52 to D57 approved and written into the design. The question inside the panel, skills, the Skills page, 79 tools, the voice as written. The PC went down twice under the model's test.

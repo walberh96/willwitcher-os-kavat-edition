@@ -5,7 +5,7 @@ name = "files.search"
 description = "Search the files of the disk by name, or by words inside them"
 level = "read"
 timeout = 30
-command = ["/usr/lib/kavat/agent-do", "files", "search", "{query}", "contents={in_contents}"]
+command = ["/usr/lib/kavat/agent-do", "files", "search", "{query}", ["contents={in_contents}"]]
 
 [tool.params.query]
 type = "string"
@@ -16,6 +16,7 @@ max = 80
 [tool.params.in_contents]
 type = "boolean"
 description = "Look inside the files of the home folder instead of at their names"
+optional = true
 yes = "true"
 no = "false"
 

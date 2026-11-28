@@ -30,7 +30,12 @@ LINES, BYTES = 200, 16000
 
 
 def out(command, **more):
-    return subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, **more)
+    try:
+        return subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, **more)
+    except FileNotFoundError:
+        stop(f'{command[0]} is not installed')
+    except subprocess.TimeoutExpired:
+        stop(f'{command[0]} took too long')
 
 
 def stop(problem):
@@ -114,7 +119,10 @@ def files(arguments):
             mine = [line for line in found if line.startswith(HOME + '/')]
             print('\n'.join((mine + [line for line in found if line not in mine])[:30]) or f'no file is named like {words}')
         case ['search', words, 'contents=true']:
-            found = out(['rg', '--files-with-matches', '--ignore-case', '--fixed-strings', '--max-filesize', '2M', '--max-count', '1', '--', words, HOME], timeout=25)
+            # the settings, which are hidden files, are searched too; what holds keys is not
+            secret = [glob for private in PRIVATE for glob in ('--glob', f'!{private}', '--glob', f'!{private}/**')]
+            found = out(['rg', '--files-with-matches', '--ignore-case', '--fixed-strings', '--hidden', '--glob', '!.git', '--glob', '!.cache', '--glob', '!.env*',
+                         *secret, '--max-filesize', '2M', '--max-count', '1', '--', words, HOME], timeout=25)
             print('\n'.join(found.stdout.splitlines()[:30]) or f'no file of yours has {words} inside')
         case ['read', path]:
             real = allowed(path)

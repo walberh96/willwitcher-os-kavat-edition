@@ -53,7 +53,11 @@ design's and does not move.
    its settings written for one source of tools; a service of the session, shut in.
    *Built, and tried in the virtual machine.*
 3. **The model.** Ollama in the system; the bench on the build PC (D55) to choose it; the
-   Modelfile with the context size and how long it stays loaded.
+   Modelfile with the context size and how long it stays loaded. *Built: `kavat-model`
+   brings the model as the system's files, linked into Ollama's folder, so nothing is
+   fetched; Ollama is turned on by the installer; Gamer mode stops the brain and takes
+   the model off the card. The test runs on the processor: on the card it took the build
+   PC down twice (`docs/PROGRESS.md`, P1).*
 4. **The plugin `kavat`**: the tools that fit a request, the phrases, the second try, what
    the system says of itself as context. *The tools that fit and the second try are built
    (`packages/kavat-agent/agent.py`); the fit is by words, and by a search model later.*
@@ -81,7 +85,13 @@ design's and does not move.
    deletes one of your own. Not yet: a skill's own key, its packages through `kav`, its
    triggers, saving what Kavat just did as one, and a skill as one tool the model can
    choose.*
-9. **The voice**: push to talk, Supertonic, the island with the whiskers.
+9. **The voice**: push to talk, Supertonic, the island with the whiskers. *Built:
+   Supertonic is a backend of OpenJarvis' speech layer (`voice.py`), faster-whisper
+   listens, both models come in the package and its check says a sentence and hears it
+   back; `kavat-voice` is the talk key's program, `Super+A` held; the island is a layer
+   of the shell's plugin, with the words followed as they are said. Not yet tried with a
+   real microphone and loudspeaker: the virtual machine has neither. Not yet: the wake
+   word, the lights, the voice's part of the settings page.*
 10. **Memory, the activity log on the page, alerts.**
 
 ## Where it stands, 19 November 2026
