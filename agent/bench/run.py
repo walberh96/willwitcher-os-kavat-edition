@@ -340,10 +340,10 @@ class Ollama:
     def pulled(self):
         return {m["name"] for m in self.call("/api/tags")["models"]}
 
-    def load(self, model, num_ctx):
+    def load(self, model, num_ctx, cpu=False):
         """Load a model and keep it; how long the load took."""
         start = time.monotonic()
-        self.call("/api/generate", {"model": model, "keep_alive": "30m", "options": {"num_ctx": num_ctx}}, timeout=600)
+        self.call("/api/generate", {"model": model, "keep_alive": "30m", "options": dict({"num_ctx": num_ctx}, **({"num_gpu": 0} if cpu else {}))}, timeout=600)
         return time.monotonic() - start
 
     def unload(self, model):
@@ -513,6 +513,7 @@ def main():
     parser.add_argument("--seed", type=int, default=1000, help="the first run's seed; each run adds one (1000)")
     parser.add_argument("--num-ctx", type=int, default=8192)
     parser.add_argument("--timeout", type=float, default=120, help="seconds a reply may take (120)")
+    parser.add_argument("--cpu", action="store_true", help="on the processor, with nothing on the graphics card: the answers count, the times do not")
     parser.add_argument("--dry-run", action="store_true", help="check the catalogue and the cases, with no network")
     args = parser.parse_args()
 
@@ -568,7 +569,7 @@ def main():
             time.sleep(2)
             before = card_memory()
             try:
-                load_s = ollama.load(model, args.num_ctx)
+                load_s = ollama.load(model, args.num_ctx, args.cpu)
             except (OSError, ValueError) as e:
                 raise Bad("%s does not load: %s" % (model, e))
             after = card_memory()
@@ -581,6 +582,8 @@ def main():
                 options = {"temperature": args.temperature, "seed": args.seed + run, "num_ctx": args.num_ctx,
                            "num_predict": 512}
                 right = 0
+                if args.cpu:
+                    options["num_gpu"] = 0
                 for case in cases:
                     reply = ollama.ask(model, conversation(case, system), as_ollama_tools(case["offer"], tools),
                                        options, args.timeout)
