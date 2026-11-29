@@ -79,7 +79,7 @@ Each is built on. Say no to one and it is redone.
 | The Skills page of the settings | Built, tested; a skill's key and trigger on it tried by hand |
 | The Agent & voice page | Built: the switch, the model, the voice, what Kavat did with Undo, alerts, memory, the tools that reach the network |
 | `kav` asking for the password through the desktop | Built, tested |
-| The model chosen by the test | **Qwen3 4B Instruct** (R20). Of 176 cases on the processor: Qwen3 4B Instruct 91.5 % (2 wrong calls that would do harm), Qwen3.5 4B 82.4 % (3), LFM3 1.7B 82.4 % (6), Qwen3.5 2B 69.3 % (0), Ministral 3 3B 67.6 % (2). Three more runs of the winner are running to confirm it. Its memory on the card waits for P1 |
+| The model chosen by the test | **Qwen3 4B Instruct** (R20). Of 176 cases on the processor: Qwen3 4B Instruct 91.5 % (2 wrong calls that would do harm), Qwen3.5 4B 82.4 % (3), LFM3 1.7B 82.4 % (6), Qwen3.5 2B 69.3 % (0), Ministral 3 3B 67.6 % (2). Three more runs of the winner confirmed it: 161, 162 and 161 of 176. Its memory on the card waits for P1 |
 | Ollama and the model in the system | Built, in the new ISO: Ollama lists the model with no network |
 | The voice | Built. In the virtual machine it speaks a sentence in 3 s and understands it in 2.5 s. **Not heard on a real machine yet** |
 | The voice's island under the bar | Built, tried by hand |
