@@ -1,17 +1,16 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 21:05 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 21:12 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
 
-**Working on:** today's fourth ISO passed **the whole of the tests**, 34 runs with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. Built since: Kavat reads the page in front in the browser, what it reads is never a command (R27), and the privileged level, which asks for your password (R28). The fifth ISO, with them, is building; its tests take about an hour and a half.
+**Working on:** the fourth ISO of today passed **the whole of the tests**, 34 runs with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. Built since, and going into the next ISO, which is building now: Kavat reads the page in front in the browser, what it reads is never a command (R27), the privileged level, which asks for your password (R28), `K` in `kavat-top` (R29), the AUR in the health line, and the busy process alert that opens the monitor.
 
 **Next, in order:**
 
-1. The fifth ISO with the page reading, R27 and the privileged level: its tests, then the stick again.
-2. A sixth ISO with `kavat-top`'s fork of btop, its tests, the stick.
+1. That ISO's tests, about an hour and a half; then the stick again.
 
 ## What waits for you
 
@@ -101,7 +100,7 @@ Each is built on. Say no to one and it is redone.
 | Reading the page in front in the browser; what is read is never a command (R27) | Built; the rule tested, the page read by hand in the virtual machine, its own test in the next ISO |
 | The privileged level: the system's services, with your password through polkit (R28) | Built, tested |
 | The AUR packages that wait, in `kavat-fetch`'s health line | Built; tried with a stand-in for `kav` |
-| `kavat-top`: the fork of btop, with `K` on a process asking Kavat (R29) | Built; tried by hand in the virtual machine; its test in the sixth ISO |
+| `kavat-top`: the fork of btop, with `K` on a process asking Kavat (R29) | Built; tried by hand in the virtual machine; its test with the next ISO |
 | The wake word, the lights, recording | Wait for you |
 
 ## Phase 3, still open
@@ -115,6 +114,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
+- **28 Nov, 21:12.** A fifth ISO was started and stopped after its install test passed: the fork of btop was ready, so one ISO with everything is built instead, and tested whole.
 - **28 Nov, 21:05.** The fork of btop begins: `K` on a process in `kavat-top` opens Kavat's panel with the question about that process asked, and a new tool tells the model what the process is. The fifth ISO passed its boot and install tests; the rest are running.
 - **28 Nov, 20:55.** The agent's test passes 61 checks with the page reading, R27 and the privileged level: "start the sshd service" brings the desktop's password question with the exact command; Esc runs nothing, the password runs it. The fifth ISO is building.
 - **28 Nov, 20:45.** The fourth ISO passes every test, 34 runs, and is on the Cruzer stick, the same byte for byte. Written and being tried: `browser.page`, which reads the page in front, and R27.
