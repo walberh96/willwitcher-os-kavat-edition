@@ -1,12 +1,12 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 21:30 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 21:35 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
 
-**Working on:** the fourth ISO of today passed **the whole of the tests**, 34 runs with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. Built since, and going into the next ISO, which is building now: Kavat reads the page in front in the browser, what it reads is never a command (R27), the privileged level, which asks for your password (R28), `K` in `kavat-top` (R29), the permissions of each level on the Agent & voice page (R30), the AUR in the health line, and the busy process alert that opens the monitor.
+**Working on:** the fourth ISO of today passed **the whole of the tests**, 34 runs with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. Built since, and going into the next ISO, which is building now: Kavat reads the page in front in the browser, what it reads is never a command (R27), the privileged level, which asks for your password (R28), `K` and the system's mode in `kavat-top` (R29), the permissions of each level on the Agent & voice page (R30), the AUR in the health line, and the busy process alert that opens the monitor.
 
 **Next, in order:**
 
@@ -63,7 +63,7 @@ Each is built on. Say no to one and it is redone.
 | R26 | In Incognito, what Kavat is asked and does is kept in memory only, and deleted on leaving the mode; it still shows what it did, with its Undo, while the mode lasts. | The design's "active, without saving history". |
 | R27 | After Kavat reads something written by others, a web page, the titles of the tabs and windows, a file, the notes found, git's log, a log, every change it asks for in that same request waits for your yes, whatever its level. So "go to the tab about X" asks once. | The design's "what the agent reads is never a command". The other way was to mark only long texts and let titles through: more comfortable, and a title could then talk the model into a change. |
 | R28 | The privileged level is built with the system's services as its first tools: start, stop, restart, turn on, turn off. Your password is asked for every time, never kept, with the exact command in the question; a skill cannot have such a step. Disks, users and deleting files got no tools. | The design's "confirmation with password through polkit". Services are the part that is asked for most and breaks least; a tool that formats a disk or deletes files for a small model waits for you to ask for it. |
-| R29 | The fork of btop begins with one patch: `K` on a process asks Kavat. With btop's vim keys on, `K` already kills, so there the key is `A`. The rest of the design's list for `kavat-top` (groups, services, a day's history, the jump to the rules) is not built. | The design's key, kept where it was free; btop's own keys are not moved. |
+| R29 | The fork of btop begins with two patches: the system's mode on its title, and `K` on a process asks Kavat. With btop's vim keys on, `K` already kills, so there the key is `A`. The rest of the design's list for `kavat-top` (groups, services, a day's history, the jump to the rules) is not built. | The design's key, kept where it was free; btop's own keys are not moved. |
 | R30 | The Permissions block of the Agent & voice page, as the mockup draws it, only tightens: Read and Reversible can be made to ask once; With snapshot and Privileged can be turned off. None can be made to ask for less. | The design's "it cannot widen its own permissions", taken one step further: there is no setting to widen them at all, so nothing can be talked into changing one. |
 | R9 | `tests/kav.py` now accepts `--noconfirm` in what `kav undo` shows. | It is what pacman really wrote down when nobody is at a terminal. |
 
@@ -101,7 +101,7 @@ Each is built on. Say no to one and it is redone.
 | Reading the page in front in the browser; what is read is never a command (R27) | Built; the rule tested, the page read by hand in the virtual machine, its own test in the next ISO |
 | The privileged level: the system's services, with your password through polkit (R28) | Built, tested |
 | The AUR packages that wait, in `kavat-fetch`'s health line | Built; tried with a stand-in for `kav` |
-| `kavat-top`: the fork of btop, with `K` on a process asking Kavat (R29) | Built; tried by hand in the virtual machine; its test with the next ISO |
+| `kavat-top`: the fork of btop, with the system's mode on its title and `K` on a process asking Kavat (R29) | Built; tried by hand in the virtual machine; its test with the next ISO |
 | Permissions of each level, on the Agent & voice page (R30) | Built; tried by hand in the virtual machine; its test with the next ISO |
 | The wake word, the lights, recording | Wait for you |
 
@@ -116,6 +116,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
+- **28 Nov, 21:35.** `kavat-top` says the system's mode on its title. The ISO with everything of tonight is built and its whole suite is running; it ends towards 23:10.
 - **28 Nov, 21:30.** The Permissions block of the Agent & voice page is built and tried: Reversible made to ask brings the question, With snapshot and Privileged turned off run nothing and ask nothing. The ISO with everything of tonight is building again with it, and its whole suite follows.
 - **28 Nov, 21:12.** A fifth ISO was started and stopped after its install test passed: the fork of btop was ready, so one ISO with everything is built instead, and tested whole.
 - **28 Nov, 21:05.** The fork of btop begins: `K` on a process in `kavat-top` opens Kavat's panel with the question about that process asked, and a new tool tells the model what the process is. The fifth ISO passed its boot and install tests; the rest are running.
