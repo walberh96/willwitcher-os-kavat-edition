@@ -3144,13 +3144,14 @@ local function keys()
     left = columns[1], right = columns[2] }
 end
 
--- Agent & voice: Kavat's brain, its model, and what it did. The voice, the permissions
--- of each level and the memory it may take are not here yet.
+-- Agent & voice: Kavat's brain, its model, its voice, what each level asks, and what it
+-- did. The memory it may take on the card is not here yet.
 local agent = { state = "", model = "", starts = nil, log = {}, alerts = nil, kept = 0 }
 local agent_model = nil
 
 local function read_agent()
   read_conf("agent")
+  read_conf("permissions")
   noctalia.runAsync("kavat-ask status; systemctl --user is-enabled --quiet kavat-agent.service 2> /dev/null && echo enabled || echo no; kavat-ask log --json 8 2> /dev/null || echo []; systemctl --user is-enabled --quiet kavat-alerts.timer 2> /dev/null && echo enabled || echo no; ls \"${NB_DIR:-$HOME/Notes}\"/kavat/*.md 2> /dev/null | wc -l; kavat-conf show tools | grep -c 'network.*true'",
     function(result)
       local lines = {}
@@ -3297,8 +3298,12 @@ local function pages_agent()
     end }),
   }))
   right[#right + 1] = note("Off, Kavat's tools change this machine only. On, it can fetch, pull and push a project with git: a pull only moves a branch forward, a push asks first and is never forced.")
-  right[#right + 1] = section("What it asks before")
-  right[#right + 1] = note("Reading the system: nothing. What can be put back, like the theme or the volume: nothing, and it stays in the log with its Undo. Packages, turning the machine off, deleting: your yes first, on the exact command. What needs your password: not given to Kavat at all.")
+  right[#right + 1] = section("Permissions")
+  right[#right + 1] = row("Read", conf_select("permissions", "read", { { "allow", "Always allow" }, { "ask", "Ask once" } }))
+  right[#right + 1] = row("Reversible", conf_select("permissions", "reversible", { { "allow", "Allow and log" }, { "ask", "Ask once" } }))
+  right[#right + 1] = row("With snapshot", conf_select("permissions", "with-snapshot", { { "ask", "Ask once" }, { "never", "Never" } }))
+  right[#right + 1] = row("Privileged", conf_select("permissions", "privileged", { { "password", "Ask with password" }, { "never", "Never" } }))
+  right[#right + 1] = note("Read is looking at the system. Reversible is what can be put back, like the theme or the volume: it stays in the log with its Undo. With snapshot is packages and turning the machine off: your yes first, on the exact command. Privileged is the system's services: your password, each time. A level can be made to ask for more, never for less; and whatever Kavat asks for after reading a page or a file waits for your yes.")
   right[#right + 1] = note("Not on this page yet: the wake word and the lights that follow the voice.")
   return { title = "Agent & voice", sub = "Kavat · runs on this machine", left = left, right = right, file = "~/.config/kavat/agent.toml" }
 end

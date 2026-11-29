@@ -295,6 +295,14 @@ def main():
                               'kavat-ask call git.fetch project=nothing 2>&1 | grep -c "reach the network are off"; kavat-conf set tools network false')
         checks.report(output.split() == ['1', '0'], 'git does not reach the network until the tools that do are turned on', output)
 
+        # what each level asks is the person's to tighten: a level turned off runs nothing, one made to ask waits
+        status, output = user('kavat-conf set permissions with-snapshot never > /dev/null; kavat-ask call packages.install name=htop < /dev/null 2>&1 | grep -c "turned off"; '
+                              'kavat-conf set permissions reversible ask > /dev/null; kavat-ask call theme.set mode=dark < /dev/null 2>&1 | grep -c "you chose to be asked"; '
+                              'kavat-conf set permissions with-snapshot ask > /dev/null; kavat-conf set permissions reversible allow > /dev/null; '
+                              'kavat-ask call theme.set mode=dark < /dev/null 2>&1 | grep -c "you chose to be asked"; kavat-conf show permissions | tr "\n" " "')
+        checks.report(output.split()[:3] == ['1', '1', '0'] and output.split()[3:] == 'read allow reversible allow with-snapshot ask privileged password'.split(),
+                      'a level of the tools can be turned off or made to ask, and put back', output)
+
         status, output = user('kavat-ask call files.open path=/etc/passwd 2>&1 | grep -c "outside your home"; kavat-ask call files.show path=$HOME/.ssh/id_ed25519 2>&1 | grep -c "keys or passwords"; '
                               'kavat-ask call browser.open address="javascript:alert(1) x" 2>&1 | grep -c "not the address"; echo here > ~/shown.txt; '
                               'kavat-ask call files.show path=$HOME/shown.txt; sleep 4; hyprctl --instance 0 clients | grep -c -i "yazi"; pkill -x yazi')

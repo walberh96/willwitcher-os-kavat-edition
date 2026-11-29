@@ -131,6 +131,17 @@ PAGES = {
             'network': (['false', 'true'], 'false'),
         },
     },
+    'permissions': {
+        # what each level of Kavat's tools asks, over what it asks by itself; kavatd reads it
+        # at each call. A level can be made to ask for more, never for less.
+        'file': f'{CONFIG}/kavat/permissions.json', 'style': 'json', 'reload': None,
+        'settings': {
+            'read': (['allow', 'ask'], 'allow'),
+            'reversible': (['allow', 'ask'], 'allow'),
+            'with-snapshot': (['ask', 'never'], 'ask'),
+            'privileged': (['password', 'never'], 'password'),
+        },
+    },
     'lock': {
         'file': f'{CONFIG}/hypr/hypridle.conf', 'style': 'idle',
         'reload': ['sh', '-c', 'pkill -x hypridle; setsid -f hypridle > /dev/null 2>&1'],

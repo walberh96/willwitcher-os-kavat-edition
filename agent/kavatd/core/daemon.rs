@@ -103,6 +103,21 @@ pub struct Daemon {
     /// What a privileged tool's command is run through: polkit's pkexec and the program
     /// its policy names, so the person's password is asked for with Kavat's own words.
     as_root: Vec<String>,
+    /// The file where the person says what a level asks, when it is more than the system
+    /// does by itself. It is read at each call, so a change of it is in force at once.
+    permissions: Option<PathBuf>,
+}
+
+/// What the person chose for a level, over what the level itself asks. It only ever
+/// asks for more: nothing in the file makes a level ask for less than it comes with.
+#[derive(Clone, Copy, PartialEq)]
+enum Rule {
+    /// As the level comes.
+    Usual,
+    /// A level that runs by itself, read or reversible, waits for a yes.
+    Ask,
+    /// A level that changes the system, or needs the password, is not run at all.
+    Never,
 }
 
 /// How long the person has to type the password, over what the tool itself may take.
@@ -140,6 +155,7 @@ impl Daemon {
             token_life: TOKEN_LIFE,
             skill_folders: Vec::new(),
             as_root: vec!["/usr/bin/pkexec".into(), "/usr/lib/kavat/agent-root".into()],
+            permissions: None,
         }
     }
 
@@ -147,6 +163,35 @@ impl Daemon {
     pub fn with_skills(mut self, folders: Vec<(PathBuf, bool)>) -> Daemon {
         self.skill_folders = folders;
         self
+    }
+
+    /// With the person's file of what each level asks.
+    pub fn with_permissions(mut self, file: PathBuf) -> Daemon {
+        self.permissions = Some(file);
+        self
+    }
+
+    /// What the person chose for a level: `{"reversible": "ask", "privileged": "never"}`.
+    /// A file that is not there, or wrong, or a word that would ask for less, changes nothing.
+    fn rule(&self, level: Level) -> Rule {
+        let chosen = self.permissions.as_ref().and_then(|file| std::fs::read_to_string(file).ok()).and_then(|text| serde_json::from_str::<Value>(&text).ok());
+        match (level, chosen.as_ref().and_then(|chosen| chosen[level.word()].as_str())) {
+            (Level::Read | Level::Reversible, Some("ask")) => Rule::Ask,
+            (Level::WithSnapshot | Level::Privileged, Some("never")) => Rule::Never,
+            _ => Rule::Usual,
+        }
+    }
+
+    /// A call at a level the person turned off: nothing runs, and that is written down.
+    fn turned_off(&self, tool: &Tool, arguments: &Arguments, client: &str) -> Value {
+        let problem = format!("{} was not run: what is {} is turned off, on the Agent & voice page of the settings", tool.name, tool.level.word());
+        let mut entry = self.entry(tool, arguments, client, false);
+        entry["result"] = "refused".into();
+        entry["output"] = problem.as_str().into();
+        if let Err(problem) = self.log.append(&entry) {
+            eprintln!("kavatd: the log: {problem}");
+        }
+        json!({ "ok": false, "status": "refused", "tool": tool.name, "error": problem })
     }
 
     /// With another way to the administrator: a test has no polkit.
@@ -222,6 +267,11 @@ impl Daemon {
         let skill = skills.swap_remove(found);
         let missing = skills::missing(&skill.needs);
         let skill = &skill.needing(&missing, &self.registry);
+        // a level the person turned off is off for a skill's steps too
+        let off = skill.steps.iter().filter_map(|step| self.registry.get(&step.tool).ok()).find(|tool| self.rule(tool.level) == Rule::Never);
+        if let Some(tool) = off {
+            return refused(format!("{} was not run: its step {} is {}, which is turned off, on the Agent & voice page of the settings", skill.name, tool.name, tool.level.word()));
+        }
         if !skill.level.asks() {
             return self.run_skill(skill, client, false);
         }
@@ -298,23 +348,28 @@ impl Daemon {
             Ok(checked) => checked,
             Err(problem) => return refused(problem),
         };
+        let rule = self.rule(tool.level);
+        if rule == Rule::Never {
+            return self.turned_off(tool, &arguments, client);
+        }
         if tool.level == Level::Privileged {
             return self.privileged(tool, &arguments, client);
         }
-        if !tool.level.asks() && !from_reading {
+        if !tool.level.asks() && !from_reading && rule != Rule::Ask {
             return self.run(tool, &arguments, client, false, None);
         }
         let token = match self.held(tool.name.clone(), arguments.clone()) {
             Ok(token) => token,
             Err(problem) => return refused(problem),
         };
-        let why = match tool.level.asks() {
+        let why = match (tool.level.asks(), from_reading) {
             // STUB, the snapshot. kav takes one itself before it changes the packages, and
             // the only tools at this level today are kav's. Next: for a tool at this level
             // that is not kav's, the daemon takes the snapshot before running it, and the
             // log's undo names it.
-            true => "it changes the system",
-            false => "it was proposed because of something that was read, not asked for",
+            (true, _) => "it changes the system",
+            (false, true) => "it was proposed because of something that was read, not asked for",
+            (false, false) => "you chose to be asked at this level",
         };
         // The token is for whoever shows the question to the person. Next: when the model
         // is what calls, the token goes to the panel or the terminal and never into what
@@ -535,6 +590,35 @@ pub(crate) mod tests {
 
     pub(crate) fn daemon(folder: &Path) -> Daemon {
         Daemon::new(Registry::parse(&tools(folder)).unwrap(), Log::at(folder.join("state-home/kavat/agent/log.jsonl")))
+    }
+
+    #[test]
+    fn the_person_can_make_a_level_ask_for_more_and_never_for_less() {
+        let folder = Folder::new("permissions");
+        let file = folder.0.join("permissions.json");
+        let daemon = daemon(&folder.0).with_permissions(file.clone());
+        let say = json!({ "op": "call", "tool": "test.say", "args": { "text": "hi" } });
+        let make = json!({ "op": "call", "tool": "test.make", "args": { "number": 1 } });
+        // no file: as the levels come
+        assert_eq!(ask(&daemon, say.clone())["status"], "ran");
+        // what only reads waits, when asked to; with the yes it runs
+        std::fs::write(&file, r#"{"read": "ask", "with-snapshot": "never"}"#).unwrap();
+        let held = ask(&daemon, say.clone());
+        assert_eq!((&held["status"], &held["why"]), (&json!("confirm"), &json!("you chose to be asked at this level")));
+        let answer = ask(&daemon, json!({ "op": "confirm", "token": held["token"], "tool": "test.say", "args": { "text": "hi" } }));
+        assert_eq!((&answer["status"], &answer["confirmed"]), (&json!("ran"), &json!(true)));
+        // what changes the system is off: no question, nothing made, and it is written down
+        let answer = ask(&daemon, make.clone());
+        assert_eq!((&answer["ok"], &answer["status"]), (&json!(false), &json!("refused")));
+        assert!(answer["token"].is_null() && !folder.0.join("made1").exists());
+        assert_eq!(logged(&daemon).last().unwrap()["result"], "refused");
+        // nothing in the file makes a level ask for less
+        std::fs::write(&file, r#"{"read": "never", "with-snapshot": "allow", "privileged": "allow"}"#).unwrap();
+        assert_eq!(ask(&daemon, say)["status"], "ran");
+        assert_eq!(ask(&daemon, make)["status"], "confirm");
+        // and a file that is not JSON changes nothing
+        std::fs::write(&file, "allow everything").unwrap();
+        assert_eq!(ask(&daemon, json!({ "op": "call", "tool": "test.make", "args": { "number": 2 } }))["status"], "confirm");
     }
 
     fn daemon_through(folder: &Path, through: Vec<String>) -> Daemon {

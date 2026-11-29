@@ -75,7 +75,11 @@ fn run(arguments: &[&str]) -> Result<(), String> {
     let path = serve::socket_path()?;
     let listener = serve::listen(&path)?;
     eprintln!("kavatd: {} tools, listening on {}", registry.tools().count(), path.display());
-    serve::serve(listener, Arc::new(Daemon::new(registry, log).with_skills(skill_folders)));
+    // what the person chose for each level, kept by the settings
+    let home = std::env::var("HOME").unwrap_or_default();
+    let config = std::env::var("XDG_CONFIG_HOME").ok().filter(|folder| !folder.is_empty()).unwrap_or(format!("{home}/.config"));
+    let permissions = std::path::Path::new(&config).join("kavat/permissions.json");
+    serve::serve(listener, Arc::new(Daemon::new(registry, log).with_skills(skill_folders).with_permissions(permissions)));
     Ok(())
 }
 
