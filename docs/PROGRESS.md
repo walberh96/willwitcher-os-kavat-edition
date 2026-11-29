@@ -1,16 +1,18 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 19:10 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 20:50 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
 
-**Working on:** today's third ISO passed **the whole of the tests**, with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. The last pieces (below, "written") are building for a fourth ISO.
+**Working on:** today's fourth ISO passed **the whole of the tests**, 34 runs with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. Being tried now: Kavat reading the page in front in the browser, and the rule that what it reads is never a command (R27).
 
 **Next, in order:**
 
-1. The fourth ISO with the launcher's `/sk` and `/a`, the help tools and the rest; its tests; the stick again.
+1. The page reading and R27 through the tests of the agent and the browser.
+2. The privileged level: what asks for your password through polkit (services, to begin with).
+3. A fifth ISO with both, its tests, the stick again.
 
 ## What waits for you
 
@@ -61,13 +63,14 @@ Each is built on. Say no to one and it is redone.
 | R24 | "Save as a skill" names the skill as what you typed, and that is its phrase. | Typed again, it does the same without the model; no window to fill in. |
 | R25 | git's fetch, pull and push are tools now, **off** until you turn "Tools that reach the network" on, on the Agent & voice page. A pull only moves a branch forward, a push asks first, and there is no forced push at all. | The design's "off until the network tools are turned on", with the switch it did not name. |
 | R26 | In Incognito, what Kavat is asked and does is kept in memory only, and deleted on leaving the mode; it still shows what it did, with its Undo, while the mode lasts. | The design's "active, without saving history". |
+| R27 | After Kavat reads something written by others, a web page, the titles of the tabs and windows, a file, the notes found, git's log, a log, every change it asks for in that same request waits for your yes, whatever its level. So "go to the tab about X" asks once. | The design's "what the agent reads is never a command". The other way was to mark only long texts and let titles through: more comfortable, and a title could then talk the model into a change. |
 | R9 | `tests/kav.py` now accepts `--noconfirm` in what `kav undo` shows. | It is what pacman really wrote down when nobody is at a terminal. |
 
 ## Phase 4, the agent
 
 | Part | State |
 | --- | --- |
-| `kavatd`, the daemon with the typed tools | Built, tested. 91 tools in the third ISO, 93 in the fourth |
+| `kavatd`, the daemon with the typed tools | Built, tested. 93 tools in the fourth ISO, 94 with the page reading |
 | `kavatd-mcp`, the tools as the brain's only ones | Built, tested |
 | The brain, OpenJarvis at one commit | Built, tested with a stand-in for the model |
 | Kavat's own agent: few tools at a time, calls written as text | Built, tested |
@@ -79,7 +82,7 @@ Each is built on. Say no to one and it is redone.
 | The Agent & voice page | Built: the switch, the model, the voice, what Kavat did with Undo, alerts, memory, the tools that reach the network |
 | `kav` asking for the password through the desktop | Built, tested |
 | The model chosen by the test | **Qwen3 4B Instruct** (R20). Of 176 cases on the processor: Qwen3 4B Instruct 91.5 % (2 wrong calls that would do harm), Qwen3.5 4B 82.4 % (3), LFM3 1.7B 82.4 % (6), Qwen3.5 2B 69.3 % (0), Ministral 3 3B 67.6 % (2). Three more runs of the winner confirmed it: 161, 162 and 161 of 176. Its memory on the card waits for P1 |
-| Ollama and the model in the system | Built, in the new ISO: Ollama lists the model with no network |
+| Ollama and the model in the system | Built, tested: Ollama lists the model with no network |
 | The voice | Built. In the virtual machine it speaks a sentence in 3 s and understands it in 2.5 s. **Not heard on a real machine yet** |
 | The voice's island under the bar | Built, tried by hand |
 | The talk key, `Super+A` held | Built, tried |
@@ -93,7 +96,8 @@ Each is built on. Say no to one and it is redone.
 | git's fetch, pull and push, behind a switch | Built, tested |
 | Opening and showing a file; the browser's tabs, pages and commands | Built; the files' tested, the browser's to be tried |
 | Kavat in Incognito keeps nothing | Built, tested |
-| Skills in the launcher (`/sk`), a question for Kavat from it (`/a`), the way out of a mode in Kavat's panel, the tools that read the shortcuts and the commands, the mode and Kavat in `kavat-fetch` | Tried by hand; building, for the fourth ISO |
+| Skills in the launcher (`/sk`), a question for Kavat from it (`/a`), the way out of a mode in Kavat's panel, the tools that read the shortcuts and the commands, the mode and Kavat in `kavat-fetch` | Built, in the fourth ISO; tried by hand |
+| Reading the page in front in the browser; what is read is never a command (R27) | Written; the page read by hand in the virtual machine; its tests running |
 | The wake word, the lights, recording | Wait for you |
 
 ## Phase 3, still open
@@ -102,11 +106,12 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## What is where
 
-- The last ISO whose whole test suite passed: **the third of 28 November**, built at 17:36, 5.9 GiB. It has the NTFS fix, Kavat's model (Qwen3 4B Instruct) and everything marked "tested" above.
-- The 29 GB Cruzer stick: **has it**, written and compared byte by byte at 19:07 on 28 November. Ready to install from. The old 8 GB stick still has the ISO of 19 November.
+- The last ISO whose whole test suite passed: **the fourth of 28 November**, built at 19:20, 5.9 GiB. It has the NTFS fix, Kavat's model (Qwen3 4B Instruct), the launcher's `/sk` and `/a`, and everything marked "tested" or "in the fourth ISO" above.
+- The 29 GB Cruzer stick: **has it**, written and compared byte by byte at 20:44 on 28 November. Ready to install from. The old 8 GB stick still has the ISO of 19 November.
 
 ## Log
 
+- **28 Nov, 20:50.** The fourth ISO passes every test, 34 runs, and is on the Cruzer stick, the same byte for byte. Written and being tried: `browser.page`, which reads the page in front, and R27.
 - **28 Nov, 19:10.** The third ISO is on the Cruzer stick, the same byte for byte. The agent's test passes 57 checks on the last pieces; the fourth ISO is being built with them.
 - **28 Nov, 18:45.** The third ISO passes every test: 14 on the plain disk and 14 on the encrypted one, with the installs. Going onto the stick.
 - **28 Nov, 17:35.** The agent's test on the new packages found two more real faults, both fixed: `kavat-ask` run outside the desktop's session could not see the desktop's shortcuts and gave the system's own keys out a second time; and a tool given two words ("office server") handed them to its helper as two arguments, which memory, the file search and the windows' tools did not take. The third ISO is building.
