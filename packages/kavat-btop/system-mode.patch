@@ -1,0 +1,75 @@
+diff --git a/src/btop_draw.cpp b/src/btop_draw.cpp
+index 1c3b1bc..d1a8909 100644
+--- a/src/btop_draw.cpp
++++ b/src/btop_draw.cpp
+@@ -18,7 +18,10 @@ tab-size = 4
+ 
+ #include <algorithm>
+ #include <array>
++#include <cctype>
+ #include <cmath>
++#include <cstdlib>
++#include <fstream>
+ #include <iterator>
+ #include <ranges>
+ #include <stdexcept>
+@@ -542,6 +545,31 @@ namespace Draw {
+ 
+ }
+ 
++//? Kavat: the system's mode, coder, gamer or incognito, as kavat-mode keeps it; nothing when it is not there
++static std::string kavat_mode() {
++	const char* state = std::getenv("XDG_STATE_HOME");
++	const char* home = std::getenv("HOME");
++	std::string path = (state != nullptr and *state != '\0') ? std::string(state) : std::string(home != nullptr ? home : "") + "/.local/state";
++	path += "/kavat/mode.json";
++	std::ifstream file(path);
++	if (not file.good()) return "";
++	const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
++	const auto key = text.find("\"mode\"");
++	if (key == std::string::npos) return "";
++	const auto colon = text.find(':', key);
++	const auto open = (colon == std::string::npos ? colon : text.find('"', colon));
++	const auto close = (open == std::string::npos ? open : text.find('"', open + 1));
++	if (close == std::string::npos or close - open - 1 > 16) return "";
++	const std::string word = text.substr(open + 1, close - open - 1);
++	for (const char c : word) {
++		if (not std::isalpha(static_cast<unsigned char>(c))) return "";
++	}
++	//* as the bar writes it: Coder, Gamer, Incognito
++	std::string shown = word;
++	if (not shown.empty()) shown[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(shown[0])));
++	return shown;
++}
++
+ namespace Cpu {
+ 	int width_p = 100, height_p = 32;
+ 	int min_width = 60, min_height = 8;
+@@ -574,6 +602,12 @@ namespace Cpu {
+ 	) {
+ 		if (Runner::stopping) return "";
+ 		if (force_redraw) redraw = true;
++		//? Kavat: the system's mode is on the title; when it changes the title is drawn again
++		static string shown_mode;
++		if (const string mode = kavat_mode(); mode != shown_mode) {
++			shown_mode = mode;
++			redraw = true;
++		}
+ 		bool show_temps = (Config::getB("check_temp") and got_sensors);
+ 		bool show_watts = (Config::getB("show_cpu_watts") and supports_watts);
+ 		auto single_graph = Config::getB("cpu_single_graph");
+@@ -642,6 +676,14 @@ namespace Cpu {
+ 				fmt::format_to(std::back_inserter(out), "{}{}{}{}{}", Mv::to(button_y, x + 28), title_left, Theme::c("title"), Cpu::container_engine.value(), title_right);
+ 			}
+ 
++			//? Kavat: the system's mode, after the container engine's name when there is one, where there is room
++			if (not shown_mode.empty()) {
++				const int mode_x = x + 28 + (Cpu::container_engine.has_value() ? (int)Cpu::container_engine.value().size() + 3 : 0);
++				if (mode_x + (int)shown_mode.size() + 2 < x + width - (int)update.size() - 8) {
++					fmt::format_to(std::back_inserter(out), "{}{}{}{}{}", Mv::to(button_y, mode_x), title_left, Theme::c("hi_fg"), shown_mode, title_right);
++				}
++			}
++
+ 			//? Graphs & meters
+ 			const int graph_default_width = x + width - b_width - 3;
+ 

@@ -5,9 +5,12 @@
 # ask-kavat.patch adds one key to the processes box: K on a process, A when btop is set to
 # vim's keys, where K already kills. It starts /usr/lib/kavat/top-ask with the process'
 # number, which asks Kavat about it in its panel.
+#
+# system-mode.patch writes the system's mode, Coder, Gamer or Incognito, on the title of the
+# first box, read from the file kavat-mode keeps, and again when it changes.
 pkgname=kavat-btop
 pkgver=1.4.8
-pkgrel=2
+pkgrel=3
 pkgdesc='btop, a monitor of system resources, with the key that asks Kavat about a process'
 arch=('x86_64')
 url='https://github.com/aristocratos/btop'
@@ -19,12 +22,13 @@ provides=("btop=$pkgver")
 conflicts=('btop')
 replaces=('btop')
 source=("btop-$pkgver.tar.gz::$url/archive/v$pkgver/btop-$pkgver.tar.gz"
-        'ask-kavat.patch')
+        'ask-kavat.patch' 'system-mode.patch')
 sha256sums=('67e07c21b770a6d884c5e50ba1d2cfc90732ea57459367d8732ec7ecbeb3be5f'
-            'SKIP')
+            'SKIP' 'SKIP')
 
 prepare() {
   patch -d "btop-$pkgver" -p1 < "$srcdir/ask-kavat.patch"
+  patch -d "btop-$pkgver" -p1 < "$srcdir/system-mode.patch"
 }
 
 build() {
