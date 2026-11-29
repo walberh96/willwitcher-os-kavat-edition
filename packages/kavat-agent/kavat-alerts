@@ -90,6 +90,10 @@ def reviews():
     return [(f'{what} for you to read and approve', f'kav review {asked[0]} reads it')]
 
 
+# the process an alert is about, by the alert's words
+SHOWN = {}
+
+
 def busy(state):
     """A program that was using a whole core each of the last times this looked."""
     def ticks():
@@ -112,15 +116,24 @@ def busy(state):
     hot = {key: name for key, (name, used) in after.items() if key in before and (used - before[key][1]) / per_second / 2 * 100 >= BUSY}
     counts = {key: state.get('busy', {}).get(key, 0) + 1 for key in hot}
     state['busy'] = counts
-    return [(f'{hot[key]} has kept a whole processor core busy for a quarter of an hour', 'kavat-top shows it, and stops it') for key, count in counts.items() if count == TIMES]
+    found = []
+    for key, count in counts.items():
+        if count == TIMES:
+            what = f'{hot[key]} has kept a whole processor core busy for a quarter of an hour'
+            # its notification opens the monitor on it
+            SHOWN[what] = hot[key]
+            found.append((what, 'kavat-top shows it, and stops it'))
+    return found
 
 
 def tell(what, mends):
-    """A notification, which waits for its button apart from this program."""
-    script = ('answer=$(notify-send --app-name Kavat --icon dialog-warning --wait --action task="Add to my tasks" "$1" "$2"); '
-              '[ "$answer" = task ] && note=$(kavat-notes add "$1") && kavat-notes todo "$note" > /dev/null')
+    """A notification, which waits for its button apart from this program. One about a
+    process has a second button, which opens the monitor with only that process in it."""
+    script = ('answer=$(notify-send --app-name Kavat --icon dialog-warning --wait ${3:+--action show="Show it"} --action task="Add to my tasks" "$1" "$2"); '
+              'if [ "$answer" = task ]; then note=$(kavat-notes add "$1") && kavat-notes todo "$note" > /dev/null; '
+              'elif [ "$answer" = show ]; then exec kitty kavat-top --filter "$3"; fi')
     summary = what[0].upper() + what[1:]
-    subprocess.Popen(['sh', '-c', script, 'kavat-alerts', summary, mends], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    subprocess.Popen(['sh', '-c', script, 'kavat-alerts', summary, mends, SHOWN.get(what, '')], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 def main():

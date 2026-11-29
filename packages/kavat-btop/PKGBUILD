@@ -7,7 +7,7 @@
 # number, which asks Kavat about it in its panel.
 pkgname=kavat-btop
 pkgver=1.4.8
-pkgrel=1
+pkgrel=2
 pkgdesc='btop, a monitor of system resources, with the key that asks Kavat about a process'
 arch=('x86_64')
 url='https://github.com/aristocratos/btop'
