@@ -1,0 +1,5 @@
+#!/bin/sh
+# What polkit runs as root for a privileged tool of Kavat's: the tool's command, as kavatd
+# gives it, already checked against the tool. Polkit asks for the password first, each
+# time, with the words of the action org.kavat.agent.root, which name the command.
+exec "$@"

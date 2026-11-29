@@ -173,6 +173,15 @@ def main():
         lines = output.split()
         checks.report(len(lines) == 5 and lines[0].isdigit() and int(lines[0]) >= 2 and lines[1:] == ['1', '1', '1', '1'],
                       "the browser tells the system its tabs, which the launcher lists behind /t, and a tab that is not there is said", output)
+        # what the page in front says, for Kavat: asked through the host, read by the extension
+        status, output = user('kavat-browser page 2>&1 | grep -c "does not let itself be read"; mkdir -p /tmp/site; '
+                              'echo "<title>A page to read</title><h1>Whiskers</h1><p>The kavat is a small cat.</p><script>document.title</script>" > /tmp/site/index.html; '
+                              '(setsid -f python3 -m http.server 8377 --bind 127.0.0.1 --directory /tmp/site > /dev/null 2>&1 &); sleep 1; '
+                              'kavat-browser http://127.0.0.1:8377/ > /dev/null 2>&1; sleep 5; kavat-browser page 2>&1 | tr "\n" "|"', 60)
+        lines = output.split('\n')
+        checks.report(len(lines) == 2 and lines[0] == '1' and lines[1].startswith('A page to read|http://127.0.0.1:8377/||Whiskers|') and 'small cat' in lines[1]
+                      and 'document.title' not in lines[1],
+                      "the page in front is read, its title, its address and its words, and one of the browser's own is not", output)
         # Kavat Chromium hides the parts of its windows when the system asks: the top of the
         # window is another picture in zen mode, and the window stays a window
         top = ('hyprctl --instance 0 -j clients | python3 -c "import json, sys; w = [c for c in json.load(sys.stdin) if c[\\"class\\"] == \\"kavat-browser\\"][0]; '

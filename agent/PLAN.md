@@ -65,10 +65,11 @@ design's and does not move.
    small model on the CPU or a stand-in for the engine. *Built: the test has a stand-in for
    the model and passes.*
 6. **The tools grow** from eighteen towards the bench's eighty-five: displays, network,
-   notes, files, containers, git, ports, remote access. *Ninety-three now, with `agent-do` behind the
+   notes, files, containers, git, ports, remote access. *Ninety-four now, with `agent-do` behind the
    ones that are more than one command of another program: windows, files, git in a
    project, containers, a port, the browser's tabs and commands, opening and showing a file; git's fetch, pull and push are off until the person turns
-   the tools that reach the network on. Left: reading the browser's page, recording
+   the tools that reach the network on; `browser.page` reads the page in front, and after a
+   tool whose answer was written by others a change waits for the person. Left: recording
    the screen, and what is privileged.*
 7. **The panel**, `Super+Space`, in Kavat Shell; the Agent & voice page of the settings.
    *The panel is built: the conversation, each call with its level, and the line to type

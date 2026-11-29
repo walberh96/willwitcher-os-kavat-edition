@@ -40,13 +40,14 @@ fn person(held: &Value) -> bool {
 fn main() {
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout();
+    let mut bridge = mcp::Bridge::default();
     for line in stdin.lock().lines() {
         let Ok(line) = line else { break };
         if line.trim().is_empty() {
             continue;
         }
         let answer = match serde_json::from_str::<Value>(&line) {
-            Ok(message) => mcp::answer(&message, &mut carry, &mut person),
+            Ok(message) => bridge.answer(&message, &mut carry, &mut person),
             Err(_) => Some(serde_json::json!({ "jsonrpc": "2.0", "id": Value::Null, "error": { "code": -32700, "message": "that line is not JSON" } })),
         };
         if let Some(answer) = answer {

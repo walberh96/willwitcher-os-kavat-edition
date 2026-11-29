@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- A privileged tool of Kavat's, one that touches the system's services, runs as root
+     through this. The password is asked for every time and never kept: it is the only
+     yes such a call has, and the question names the exact command. -->
+<policyconfig>
+  <action id="org.kavat.agent.root">
+    <description>Run one of Kavat's privileged tools</description>
+    <message>Kavat asks to run, as the administrator: $(command_line)</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/kavat/agent-root</annotate>
+  </action>
+</policyconfig>

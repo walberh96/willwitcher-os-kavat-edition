@@ -18,6 +18,7 @@ max = 60
 name = "git.log"
 description = "The last commits of a project"
 level = "read"
+outside = true
 timeout = 30
 command = ["/usr/lib/kavat/agent-do", "git", "{project}", "log", "--oneline", "--decorate", "-n", "{limit}"]
 
@@ -37,6 +38,7 @@ max = 50
 name = "git.diff"
 description = "The changes not committed yet, line by line"
 level = "read"
+outside = true
 timeout = 30
 command = ["/usr/lib/kavat/agent-do", "git", "{project}", "diff", "--stat", "--patch"]
 

@@ -5,6 +5,7 @@
 name = "windows.list"
 description = "The open windows, each with its app, its title and its workspace"
 level = "read"
+outside = true
 timeout = 10
 command = ["/usr/bin/hyprctl", "clients", "-j"]
 

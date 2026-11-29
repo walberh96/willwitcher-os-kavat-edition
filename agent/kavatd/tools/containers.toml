@@ -19,6 +19,7 @@ command = ["/usr/bin/docker", "stats", "--no-stream"]
 name = "containers.logs"
 description = "What a container wrote"
 level = "read"
+outside = true
 timeout = 20
 command = ["/usr/bin/docker", "logs", "--tail", "{lines}", "{name}"]
 

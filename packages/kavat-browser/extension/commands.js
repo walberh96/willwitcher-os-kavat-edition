@@ -161,6 +161,27 @@ export const COMMANDS = {
       await chrome.windows.update(tab.windowId, { focused: true });
     },
   },
+  'read page': {
+    about: 'What the page in front says',
+    hidden: true,
+    // the system asks for it, with a number to answer under: Kavat reads the page when it
+    // is asked about it. A private window's page is never given.
+    run: async (send, id) => {
+      const page = { id };
+      try {
+        const tab = await current();
+        if (!tab || tab.incognito) {
+          return { page: { id, failed: 'there is no page in front to read' } };
+        }
+        Object.assign(page, { title: tab.title || '', url: tab.url || '' });
+        const [found] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => (document.body ? document.body.innerText : '') });
+        page.text = String((found && found.result) || '').slice(0, 100000);
+      } catch (error) {
+        page.failed = 'this page does not let itself be read';
+      }
+      return { page };
+    },
+  },
   'open': { about: 'Open an address', hidden: true, run: (send, address) => chrome.tabs.create({ url: address }) },
 };
 

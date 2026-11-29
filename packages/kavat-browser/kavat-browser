@@ -15,6 +15,7 @@
 #        kavat-browser parts [tabs|toolbar|bookmarks|sidepanel|zen ...|none]
 #                                               hide these parts of the browser's windows and show
 #                                               the rest; alone, says which are hidden
+#        kavat-browser page                     the page in front: its title, its address and what it says
 #        kavat-browser tabs                     the tabs that are open: a number, a title and an address each
 #        kavat-browser tab <number>             bring one of them to the front, and its window with it
 #
@@ -30,7 +31,7 @@
 # profile of its own, named in ~/.config/kavat/browser/browser.toml: a window opened in
 # that mode is that profile's.
 set -u
-if [[ ${1:-} == background || ${1:-} == shorts || ${1:-} == parts || ${1:-} == tabs || ${1:-} == tab ]]; then
+if [[ ${1:-} == background || ${1:-} == shorts || ${1:-} == parts || ${1:-} == tabs || ${1:-} == tab || ${1:-} == page ]]; then
   exec /usr/lib/kavat/browser-host "$@"
 fi
 data="${XDG_CONFIG_HOME:-$HOME/.config}/kavat-browser"

@@ -23,6 +23,7 @@ values = ["cpu", "mem"]
 name = "system.logs"
 description = "Read the last lines of the system's log, the journal: of everything, or of one service"
 level = "read"
+outside = true
 timeout = 20
 command = ["/usr/bin/journalctl", "--no-pager", "--lines", "60", ["--unit", "{unit}"], ["--priority", "{priority}"], ["--since", "{since}"]]
 

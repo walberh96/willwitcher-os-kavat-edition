@@ -1,12 +1,22 @@
 # The browser, asked from outside as kavat-browser is: its tabs, a page, and the commands of
-# its console. What a page says is never read here.
+# its console. What a page says was written by others, as the titles of the tabs were: both
+# are marked outside, so what the model asks for after reading them waits for the person.
 
 [[tool]]
 name = "browser.tabs"
 description = "The tabs that are open in the web browser: a number, a title and an address each"
 level = "read"
+outside = true
 timeout = 10
 command = ["/usr/bin/kavat-browser", "tabs"]
+
+[[tool]]
+name = "browser.page"
+description = "Read the web page in front in the browser: its title, its address and what it says, to summarize it or answer about it"
+level = "read"
+outside = true
+timeout = 20
+command = ["/usr/lib/kavat/agent-do", "browser", "page"]
 
 [[tool]]
 name = "browser.tab"

@@ -1,6 +1,6 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 20:50 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 20:45 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
@@ -97,7 +97,7 @@ Each is built on. Say no to one and it is redone.
 | Opening and showing a file; the browser's tabs, pages and commands | Built; the files' tested, the browser's to be tried |
 | Kavat in Incognito keeps nothing | Built, tested |
 | Skills in the launcher (`/sk`), a question for Kavat from it (`/a`), the way out of a mode in Kavat's panel, the tools that read the shortcuts and the commands, the mode and Kavat in `kavat-fetch` | Built, in the fourth ISO; tried by hand |
-| Reading the page in front in the browser; what is read is never a command (R27) | Written; the page read by hand in the virtual machine; its tests running |
+| Reading the page in front in the browser; what is read is never a command (R27) | Built; the rule tested, the page read by hand in the virtual machine, its own test in the next ISO |
 | The wake word, the lights, recording | Wait for you |
 
 ## Phase 3, still open
@@ -111,7 +111,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
-- **28 Nov, 20:50.** The fourth ISO passes every test, 34 runs, and is on the Cruzer stick, the same byte for byte. Written and being tried: `browser.page`, which reads the page in front, and R27.
+- **28 Nov, 20:45.** The fourth ISO passes every test, 34 runs, and is on the Cruzer stick, the same byte for byte. Written and being tried: `browser.page`, which reads the page in front, and R27.
 - **28 Nov, 19:10.** The third ISO is on the Cruzer stick, the same byte for byte. The agent's test passes 57 checks on the last pieces; the fourth ISO is being built with them.
 - **28 Nov, 18:45.** The third ISO passes every test: 14 on the plain disk and 14 on the encrypted one, with the installs. Going onto the stick.
 - **28 Nov, 17:35.** The agent's test on the new packages found two more real faults, both fixed: `kavat-ask` run outside the desktop's session could not see the desktop's shortcuts and gave the system's own keys out a second time; and a tool given two words ("office server") handed them to its helper as two arguments, which memory, the file search and the windows' tools did not take. The third ISO is building.

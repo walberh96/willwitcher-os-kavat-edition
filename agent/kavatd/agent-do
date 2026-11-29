@@ -10,6 +10,7 @@ usage: /usr/lib/kavat/agent-do window focus|close <app>
        /usr/lib/kavat/agent-do files open <path>          with the app that opens its kind
        /usr/lib/kavat/agent-do files show <path>          in the file manager, in its folder
        /usr/lib/kavat/agent-do browser open <address>     a tab in the browser, which is opened when it is not
+       /usr/lib/kavat/agent-do browser page               what the page in front says, the beginning of a long one
        /usr/lib/kavat/agent-do git <project> <git's own arguments ...>
        /usr/lib/kavat/agent-do git-network <project> fetch|pull|push   when the tools that reach the network are on
        /usr/lib/kavat/agent-do compose <project> up|down
@@ -36,6 +37,7 @@ HOME = os.path.expanduser('~')
 PRIVATE = ('.ssh', '.gnupg', '.local/share/keyrings', '.password-store', '.config/kavat/secrets', '.mozilla', '.config/chromium',
            '.config/kavat-browser', '.aws', '.kube', '.docker/config.json', '.netrc', '.config/gh', '.git-credentials')
 LINES, BYTES = 200, 16000
+PAGE = 6000  # how much of a web page is given
 
 
 def out(command, **more):
@@ -130,6 +132,15 @@ def browser(arguments):
             print(f'opened {address} in the browser')
         case ['open', address]:
             stop(f'{address} is not the address of a page')
+        case ['page']:
+            read = out(['kavat-browser', 'page'])
+            if read.returncode != 0:
+                stop(read.stderr.strip().removeprefix('kavat-browser: ') or 'the browser did not answer')
+            # a small model reads little at a time: the beginning of the page, with its blank lines out
+            text = '\n'.join(line.strip() for line in read.stdout.splitlines() if line.strip())
+            print(text[:PAGE])
+            if len(text) > PAGE:
+                print('[only the beginning of the page]')
         case _:
             stop(__doc__)
 

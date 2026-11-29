@@ -8,6 +8,8 @@
 //! description = "Change the look of the system."      # what the model reads
 //! level = "reversible"                 # read, reversible, with-snapshot or privileged
 //! timeout = 20                         # seconds; 30 when it is not said
+//! outside = true                       # what it gives back was written by others: after
+//!                                      # it, a call that is not a reading waits for the person
 //! command = ["/usr/bin/kavat-theme", "set", ["mode", "{mode}"]]
 //!
 //! [tool.params.mode]
@@ -127,6 +129,9 @@ pub struct Tool {
     pub params: Vec<Param>,
     pub timeout: Duration,
     pub undo: Option<Undo>,
+    /// What it gives back was written by others: a page, a file, a log. A call that
+    /// follows it in the same request is one proposed by something read.
+    pub outside: bool,
     command: Vec<Slot>,
 }
 
@@ -150,6 +155,8 @@ struct Declared {
     #[serde(default)]
     params: BTreeMap<String, DeclaredParam>,
     undo: Option<DeclaredUndo>,
+    #[serde(default)]
+    outside: bool,
 }
 
 #[derive(Deserialize)]
@@ -443,7 +450,7 @@ impl Tool {
             }
             Some(_) => return Err(format!("{name}: undo is either say, the words that tell how, or tool with before, the commands that read what there was")),
         };
-        Ok(Tool { name, description: declared.description, level: declared.level, params, timeout: Duration::from_secs(timeout), undo, command })
+        Ok(Tool { name, description: declared.description, level: declared.level, params, timeout: Duration::from_secs(timeout), undo, outside: declared.outside, command })
     }
 
     /// Checks the arguments of a call: every one known and of its type, none missing.
@@ -507,6 +514,7 @@ impl Tool {
             "name": self.name,
             "description": self.description,
             "level": self.level.word(),
+            "outside": self.outside,
             "parameters": { "type": "object", "properties": properties, "required": required, "additionalProperties": false },
         })
     }
@@ -798,7 +806,8 @@ mod tests {
         // the design's table: what reads and what can be put back runs at once, packages wait
         let level = |name: &str| registry.get(name).unwrap().level;
         assert_eq!((level("packages.search"), level("theme.set"), level("packages.install"), level("packages.remove")), (Level::Read, Level::Reversible, Level::WithSnapshot, Level::WithSnapshot));
-        assert!(registry.tools().all(|tool| tool.level != Level::Privileged));
+        // and only what touches the system's services needs the password
+        assert!(registry.tools().all(|tool| (tool.level == Level::Privileged) == (tool.name.starts_with("services.") && tool.name != "services.status")));
     }
 
     #[test]

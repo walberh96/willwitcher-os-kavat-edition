@@ -9,7 +9,8 @@ opened in Yazi, whether YouTube's Shorts are wanted, or the page in view to be i
 an app, and tells which tabs are open, which this keeps for the launcher of the
 desktop. The other way, this tells the extension when
 the system's mode changes, and passes on a command the system asks the browser for:
-`kavat-browser command "<name>"` leaves it in a folder this watches.
+`kavat-browser command "<name>"` leaves it in a folder this watches. `kavat-browser page`
+asks that way for what the page in front says, and waits for it in the same folder.
 
 Nothing here is reachable from a web page: only the Kavat extension may start it.
 """
@@ -473,6 +474,44 @@ def go_to_tab(wanted):
         hyprctl('dispatch', f'hl.dsp.focus({{ window = "address:{found[0]["address"]}" }})')
 
 
+def keep_page(page):
+    """What the page in front says, as the extension read it, left for whoever asked."""
+    if not isinstance(page, dict) or not re.fullmatch(r'[0-9]+', str(page.get('id', ''))):
+        return
+    path = f'{ASKED}/{page["id"]}.page'
+    with open(path + '.new', 'w', encoding='utf-8') as file:
+        json.dump({key: str(page.get(key) or '') for key in ('title', 'url', 'text', 'failed')}, file)
+    os.replace(path + '.new', path)
+
+
+def read_page():
+    """kavat-browser page: the title, the address and the text of the page in front."""
+    if not open_tabs():
+        sys.exit('kavat-browser: the browser is not open')
+    asked = str(time.time_ns())
+    path = f'{ASKED}/{asked}'
+    with open(path, 'w', encoding='utf-8') as file:
+        json.dump({'name': 'read page', 'given': asked}, file)
+    os.replace(path, path + '.json')
+    for _ in range(100):
+        time.sleep(0.1)
+        try:
+            with open(path + '.page', encoding='utf-8') as file:
+                page = json.load(file)
+        except (OSError, ValueError):
+            continue
+        os.remove(path + '.page')
+        if page['failed']:
+            sys.exit(f'kavat-browser: {page["failed"]}')
+        print(f'{page["title"]}\n{page["url"]}\n\n{page["text"]}')
+        return
+    try:
+        os.remove(path + '.json')
+    except OSError:
+        pass
+    sys.exit('kavat-browser: the browser did not answer')
+
+
 def answer(message):
     ask = message.get('ask')
     if ask == 'tabs':
@@ -554,6 +593,9 @@ def main():
             title, address = (re.sub(r'\s+', ' ', tab[key]).strip() for key in ('title', 'url'))
             print(f'{tab["id"]}\t{title or address}\t{address}')
         return
+    if sys.argv[1:] == ['page']:
+        read_page()
+        return
     if sys.argv[1:2] == ['tab']:
         if len(sys.argv) != 3:
             sys.exit('usage: kavat-browser tab <number>, one of those `kavat-browser tabs` lists')
@@ -576,6 +618,8 @@ def listen():
                 return  # the browser closed the line
             if 'number' in message:
                 write_message({**answer(message), 'number': message['number']})
+            elif message.get('event') == 'done' and message.get('name') == 'read page':
+                keep_page(message.get('page'))
             continue
         # once a second: the mode, and what the system asked for
         now = mode()

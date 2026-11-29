@@ -13,6 +13,11 @@ a small model so that it is reliable with many tools:
   more, with words that say what went wrong.
 - **No tool, said plainly.** When nothing fits, the answer says so, and nothing is made up.
 
+- **Which request a call is part of.** Each call carries the number of the person's
+  request it was made for, as `_asked`. kavatd's bridge needs it: after a tool whose answer
+  was written by others, a page, a file, a log, the calls of that request that change
+  something wait for the person, and the next request begins clean.
+
 The tools themselves are kavatd's: checked, at their level, logged and confirmed there.
 Nothing here decides whether a call may run.
 """
@@ -146,13 +151,29 @@ class KavatAgent(OrchestratorAgent):
         super().__init__(*args, **kwargs)
         self._every_tool = list(self._tools)
         self._one_at_a_time = threading.Lock()
+        # the person's requests, numbered from when the brain started
+        self._request = 0
 
     def _with_tools(self, tools: List[Any]):
-        """An executor over some of the tools, made as the agent's own was."""
+        """An executor over some of the tools, made as the agent's own was. Each call it
+        runs says which request it is part of, whatever the model wrote there."""
         from openjarvis.tools._stubs import ToolExecutor
 
+        request = self._request
+
+        class Numbered(ToolExecutor):
+            def execute(self, tool_call: ToolCall) -> ToolResult:
+                try:
+                    given = json.loads(tool_call.arguments) if tool_call.arguments else {}
+                except ValueError:
+                    given = None
+                if isinstance(given, dict):
+                    given["_asked"] = request
+                    tool_call = ToolCall(id=tool_call.id, name=tool_call.name, arguments=json.dumps(given))
+                return super().execute(tool_call)
+
         whole = self._executor
-        return ToolExecutor(
+        return Numbered(
             tools,
             bus=getattr(whole, "_bus", None),
             capability_policy=getattr(whole, "_capability_policy", None),
@@ -164,6 +185,7 @@ class KavatAgent(OrchestratorAgent):
 
     def run(self, input: str, context: Optional[AgentContext] = None, **kwargs: Any) -> AgentResult:
         with self._one_at_a_time:
+            self._request += 1
             shown = fitting(input, self._every_tool)
             whole_tools, whole_executor = self._tools, self._executor
             self._tools, self._executor = shown, self._with_tools(shown)

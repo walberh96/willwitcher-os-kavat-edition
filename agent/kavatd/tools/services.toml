@@ -1,0 +1,97 @@
+# The system's services, which are systemd's units. Looking at one is a reading; starting,
+# stopping or turning one on is privileged: polkit asks for the password, each time, with
+# the exact command in its question.
+
+[[tool]]
+name = "services.status"
+description = "Whether one of the system's services is running, since when, and its last lines"
+level = "read"
+outside = true
+timeout = 10
+command = ["/usr/bin/systemctl", "status", "--no-pager", "--lines", "5", "--", "{name}"]
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The service's name, as systemd has it: sshd, docker, bluetooth"
+max = 80
+
+[[tool]]
+name = "services.restart"
+description = "Restart one of the system's services"
+level = "privileged"
+timeout = 60
+command = ["/usr/bin/systemctl", "restart", "--", "{name}"]
+
+[tool.undo]
+say = "nothing to put back: it is running again"
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The service's name, as systemd has it: sshd, docker, bluetooth"
+max = 80
+
+[[tool]]
+name = "services.start"
+description = "Start one of the system's services, for now: it is not turned on for the next boot"
+level = "privileged"
+timeout = 60
+command = ["/usr/bin/systemctl", "start", "--", "{name}"]
+
+[tool.undo]
+say = "services.stop with the same name"
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The service's name, as systemd has it: sshd, docker, bluetooth"
+max = 80
+
+[[tool]]
+name = "services.stop"
+description = "Stop one of the system's services, for now: what starts it at boot is left as it is"
+level = "privileged"
+timeout = 60
+command = ["/usr/bin/systemctl", "stop", "--", "{name}"]
+
+[tool.undo]
+say = "services.start with the same name"
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The service's name, as systemd has it: sshd, docker, bluetooth"
+max = 80
+
+[[tool]]
+name = "services.enable"
+description = "Turn one of the system's services on: it starts now and at every boot"
+level = "privileged"
+timeout = 60
+command = ["/usr/bin/systemctl", "enable", "--now", "--", "{name}"]
+
+[tool.undo]
+say = "services.disable with the same name"
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The service's name, as systemd has it: sshd, docker, bluetooth"
+max = 80
+
+[[tool]]
+name = "services.disable"
+description = "Turn one of the system's services off: it stops now and does not start at boot"
+level = "privileged"
+timeout = 60
+command = ["/usr/bin/systemctl", "disable", "--now", "--", "{name}"]
+
+[tool.undo]
+say = "services.enable with the same name"
+
+[tool.params.name]
+type = "string"
+form = "name"
+description = "The service's name, as systemd has it: sshd, docker, bluetooth"
+max = 80
