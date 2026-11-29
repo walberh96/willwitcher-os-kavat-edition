@@ -4,7 +4,8 @@
 #
 # It only reads what is quick to read. Counting the updates is pacman's work and takes a
 # moment, so the count is kept, and made again only when the packages, or the lists the
-# look for updates fetches, have changed since. Packages of the AUR are not counted.
+# look for updates fetches, have changed since. A package of the AUR waits when the commit
+# that was reviewed is not the one it was built from, which kav knows; it is counted then too.
 warnings=
 
 failed=$(systemctl --failed --no-legend --plain 2> /dev/null | grep -c .)
@@ -23,9 +24,13 @@ kept="${XDG_CACHE_HOME:-$HOME/.cache}/kavat/fetch-updates"
 newest=$(ls -t /var/lib/kav/check/sync/*.db /var/lib/pacman/sync/*.db 2> /dev/null | head -n 1)
 if [ ! -e "$kept" ] || [ "$newest" -nt "$kept" ] || [ /var/lib/pacman/local -nt "$kept" ]; then
   mkdir -p "${kept%/*}"
-  pacman -Qu --dbpath "${newest%/sync/*}" 2> /dev/null | grep -c . > "$kept"
+  {
+    pacman -Qu --dbpath "${newest%/sync/*}" 2> /dev/null | grep -c .
+    kav list --aur 2> /dev/null | grep -c 'kav update builds'
+  } > "$kept"
 fi
-updates=$(cat "$kept" 2> /dev/null)
+updates=$(sed -n 1p "$kept" 2> /dev/null)
+aur=$(sed -n 2p "$kept" 2> /dev/null)
 
 if [ -n "$warnings" ]; then
   line="! $warnings"
@@ -34,4 +39,5 @@ else
 fi
 [ "${updates:-0}" -eq 1 ] && line="$line · 1 update"
 [ "${updates:-0}" -gt 1 ] && line="$line · $updates updates"
+[ "${aur:-0}" -gt 0 ] && line="$line · $aur of the AUR"
 echo "$line"

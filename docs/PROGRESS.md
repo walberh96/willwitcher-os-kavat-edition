@@ -1,18 +1,16 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 20:45 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 21:05 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
 
-**Working on:** today's fourth ISO passed **the whole of the tests**, 34 runs with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. Being tried now: Kavat reading the page in front in the browser, and the rule that what it reads is never a command (R27).
+**Working on:** today's fourth ISO passed **the whole of the tests**, 34 runs with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. Built since: Kavat reads the page in front in the browser, what it reads is never a command (R27), and the privileged level, which asks for your password (R28). The fifth ISO, with them, is building; its tests take about an hour and a half.
 
 **Next, in order:**
 
-1. The page reading and R27 through the tests of the agent and the browser.
-2. The privileged level: what asks for your password through polkit (services, to begin with).
-3. A fifth ISO with both, its tests, the stick again.
+1. A fifth ISO with the page reading, R27 and the privileged level; its tests; the stick again.
 
 ## What waits for you
 
@@ -64,13 +62,14 @@ Each is built on. Say no to one and it is redone.
 | R25 | git's fetch, pull and push are tools now, **off** until you turn "Tools that reach the network" on, on the Agent & voice page. A pull only moves a branch forward, a push asks first, and there is no forced push at all. | The design's "off until the network tools are turned on", with the switch it did not name. |
 | R26 | In Incognito, what Kavat is asked and does is kept in memory only, and deleted on leaving the mode; it still shows what it did, with its Undo, while the mode lasts. | The design's "active, without saving history". |
 | R27 | After Kavat reads something written by others, a web page, the titles of the tabs and windows, a file, the notes found, git's log, a log, every change it asks for in that same request waits for your yes, whatever its level. So "go to the tab about X" asks once. | The design's "what the agent reads is never a command". The other way was to mark only long texts and let titles through: more comfortable, and a title could then talk the model into a change. |
+| R28 | The privileged level is built with the system's services as its first tools: start, stop, restart, turn on, turn off. Your password is asked for every time, never kept, with the exact command in the question; a skill cannot have such a step. Disks, users and deleting files got no tools. | The design's "confirmation with password through polkit". Services are the part that is asked for most and breaks least; a tool that formats a disk or deletes files for a small model waits for you to ask for it. |
 | R9 | `tests/kav.py` now accepts `--noconfirm` in what `kav undo` shows. | It is what pacman really wrote down when nobody is at a terminal. |
 
 ## Phase 4, the agent
 
 | Part | State |
 | --- | --- |
-| `kavatd`, the daemon with the typed tools | Built, tested. 93 tools in the fourth ISO, 94 with the page reading |
+| `kavatd`, the daemon with the typed tools | Built, tested. 93 tools in the fourth ISO, 100 now |
 | `kavatd-mcp`, the tools as the brain's only ones | Built, tested |
 | The brain, OpenJarvis at one commit | Built, tested with a stand-in for the model |
 | Kavat's own agent: few tools at a time, calls written as text | Built, tested |
@@ -98,6 +97,8 @@ Each is built on. Say no to one and it is redone.
 | Kavat in Incognito keeps nothing | Built, tested |
 | Skills in the launcher (`/sk`), a question for Kavat from it (`/a`), the way out of a mode in Kavat's panel, the tools that read the shortcuts and the commands, the mode and Kavat in `kavat-fetch` | Built, in the fourth ISO; tried by hand |
 | Reading the page in front in the browser; what is read is never a command (R27) | Built; the rule tested, the page read by hand in the virtual machine, its own test in the next ISO |
+| The privileged level: the system's services, with your password through polkit (R28) | Built, tested |
+| The AUR packages that wait, in `kavat-fetch`'s health line | Built; tried with a stand-in for `kav` |
 | The wake word, the lights, recording | Wait for you |
 
 ## Phase 3, still open
@@ -111,6 +112,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
+- **28 Nov, 21:05.** The agent's test passes 61 checks with the page reading, R27 and the privileged level: "start the sshd service" brings the desktop's password question with the exact command; Esc runs nothing, the password runs it. The fifth ISO is building.
 - **28 Nov, 20:45.** The fourth ISO passes every test, 34 runs, and is on the Cruzer stick, the same byte for byte. Written and being tried: `browser.page`, which reads the page in front, and R27.
 - **28 Nov, 19:10.** The third ISO is on the Cruzer stick, the same byte for byte. The agent's test passes 57 checks on the last pieces; the fourth ISO is being built with them.
 - **28 Nov, 18:45.** The third ISO passes every test: 14 on the plain disk and 14 on the encrypted one, with the installs. Going onto the stick.
