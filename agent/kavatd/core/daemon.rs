@@ -272,7 +272,9 @@ impl Daemon {
         if let Some(tool) = off {
             return refused(format!("{} was not run: its step {} is {}, which is turned off, on the Agent & voice page of the settings", skill.name, tool.name, tool.level.word()));
         }
-        if !skill.level.asks() {
+        // and a level made to ask makes the skill ask, once for all of it
+        let chosen = skill.steps.iter().filter_map(|step| self.registry.get(&step.tool).ok()).any(|tool| self.rule(tool.level) == Rule::Ask);
+        if !skill.level.asks() && !chosen {
             return self.run_skill(skill, client, false);
         }
         let token = match self.held(format!("skill:{}", skill.id), skill.print()) {
@@ -283,7 +285,7 @@ impl Daemon {
         let commands: Vec<&Value> = described["steps"].as_array().into_iter().flatten().map(|step| &step["command"]).collect();
         json!({
             "ok": true, "status": "confirm", "skill": skill.id, "name": skill.name, "tool": format!("skill:{}", skill.id), "level": skill.level.word(),
-            "commands": commands, "why": "it changes the system", "token": token, "expires_in": self.token_life.as_secs(),
+            "commands": commands, "why": if skill.level.asks() { "it changes the system" } else { "you chose to be asked at this level" }, "token": token, "expires_in": self.token_life.as_secs(),
         })
     }
 
@@ -388,12 +390,10 @@ impl Daemon {
     /// never passes through here. Without it nothing runs, and that is written down too.
     fn privileged(&self, tool: &Tool, arguments: &Arguments, client: &str) -> Value {
         let answer = self.run(tool, arguments, client, true, None);
-        match answer["exit"].as_i64() {
-            Some(code) if NOT_AUTHORIZED.contains(&(code as i32)) => {
-                json!({ "ok": false, "status": "refused", "tool": tool.name, "error": format!("{} was not run: the password was not given. Do not try it again unless the person asks.", tool.name) })
-            }
-            _ => answer,
+        if answer["status"] == "refused" {
+            return json!({ "ok": false, "status": "refused", "tool": tool.name, "error": format!("{} was not run: the password was not given. Do not try it again unless the person asks.", tool.name) });
         }
+        answer
     }
 
     fn confirm(&self, token: &str, name: &str, given: &Map<String, Value>, client: &str) -> Value {
@@ -474,6 +474,8 @@ impl Daemon {
         let Outcome { exit, timed_out, stdout, stderr, truncated, problem } = run::run(&command, patience, LIMIT);
         let result = match (&problem, timed_out) {
             (Some(_), _) => "could not start",
+            // what runs as root has its own limit there, so time that ran out here ran out at the password
+            (None, true) if privileged => "refused",
             (None, true) => "timed out",
             (None, false) if privileged && exit.is_some_and(|code| NOT_AUTHORIZED.contains(&code)) => "refused",
             (None, false) => "ran",
@@ -612,6 +614,10 @@ pub(crate) mod tests {
         assert_eq!((&answer["ok"], &answer["status"]), (&json!(false), &json!("refused")));
         assert!(answer["token"].is_null() && !folder.0.join("made1").exists());
         assert_eq!(logged(&daemon).last().unwrap()["result"], "refused");
+        // a skill with a step at a level made to ask waits too, once
+        let daemon = daemon_with_skills(&folder.0).with_permissions(file.clone());
+        let held = ask(&daemon, json!({ "op": "skill", "name": "greet" }));
+        assert_eq!((&held["status"], &held["why"]), (&json!("confirm"), &json!("you chose to be asked at this level")), "{held}");
         // nothing in the file makes a level ask for less
         std::fs::write(&file, r#"{"read": "never", "with-snapshot": "allow", "privileged": "allow"}"#).unwrap();
         assert_eq!(ask(&daemon, say)["status"], "ran");

@@ -5,6 +5,7 @@
 name = "git.status"
 description = "Where a project stands: its branch and the files changed"
 level = "read"
+outside = true
 timeout = 30
 command = ["/usr/lib/kavat/agent-do", "git", "{project}", "status", "--short", "--branch"]
 
@@ -52,6 +53,7 @@ max = 60
 name = "git.branches"
 description = "The branches of a project"
 level = "read"
+outside = true
 timeout = 30
 command = ["/usr/lib/kavat/agent-do", "git", "{project}", "branch", "--all", "--verbose"]
 

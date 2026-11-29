@@ -12,6 +12,7 @@ command = ["/usr/bin/kavat-ask", "skills"]
 name = "skills.run"
 description = "Run a skill by its name. Its steps are run for you"
 level = "reversible"
+outside = true
 timeout = 120
 command = ["/usr/bin/kavat-ask", "skill", "{name}"]
 

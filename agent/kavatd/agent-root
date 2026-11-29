@@ -1,5 +1,27 @@
 #!/bin/sh
-# What polkit runs as root for a privileged tool of Kavat's: the tool's command, as kavatd
-# gives it, already checked against the tool. Polkit asks for the password first, each
-# time, with the words of the action org.kavat.agent.root, which name the command.
-exec "$@"
+# What polkit runs as root for a privileged tool of Kavat's. Polkit asks for the password
+# first, each time, with the words of the action org.kavat.agent.root, which name the
+# command. Anybody can ask polkit for this program, so it runs only what the privileged
+# tools are: systemctl starting, stopping, restarting, turning on or turning off a service,
+# a socket or a timer. A target, which can turn the machine off, is not one of them. What it
+# runs has a limit of its own here, since the daemon that asked cannot stop what root runs.
+refuse() {
+  echo "agent-root: $1" >&2
+  exit 2
+}
+[ "$1" = /usr/bin/systemctl ] || refuse 'it only runs systemctl'
+verb=$2
+shift 2
+now=
+case $verb in
+  start | stop | restart) ;;
+  enable | disable) [ "$1" = --now ] && now=--now && shift ;;
+  *) refuse "systemctl $verb is not a privileged tool" ;;
+esac
+[ "$1" = -- ] && [ $# -eq 2 ] || refuse 'it takes one unit'
+case $2 in
+  -* | */*) refuse 'that is not the name of a unit' ;;
+  *.service | *.socket | *.timer) ;;
+  *.target | *.mount | *.automount | *.swap | *.slice | *.scope | *.path | *.device) refuse "$2 is not a service" ;;
+esac
+exec timeout 90 /usr/bin/systemctl "$verb" $now -- "$2"

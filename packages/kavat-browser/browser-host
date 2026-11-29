@@ -478,10 +478,37 @@ def keep_page(page):
     """What the page in front says, as the extension read it, left for whoever asked."""
     if not isinstance(page, dict) or not re.fullmatch(r'[0-9]+', str(page.get('id', ''))):
         return
+    # the number is the moment it was asked: whoever asked has stopped waiting for a late one
+    if time.time_ns() - int(page['id']) > 12 * 10 ** 9:
+        return
     path = f'{ASKED}/{page["id"]}.page'
     with open(path + '.new', 'w', encoding='utf-8') as file:
         json.dump({key: str(page.get(key) or '') for key in ('title', 'url', 'text', 'failed')}, file)
     os.replace(path + '.new', path)
+
+
+def front_host():
+    """The host of the profile whose window was in front last, by its number; None when it
+    cannot be told, and then whichever host looks first answers. Hyprland knows which of the
+    browser's windows had the focus last, and a window is called as the tab in view in it."""
+    windows = sorted(browser_windows(), key=lambda window: window.get('focusHistoryID', 0))
+    if not windows:
+        return None
+    title = str(windows[0].get('title', ''))
+    try:
+        names = sorted(name for name in os.listdir(TABS) if name.endswith('.json'))
+    except OSError:
+        return None
+    found = []
+    for name in names:
+        try:
+            with open(f'{TABS}/{name}', encoding='utf-8') as file:
+                tabs = json.load(file)
+        except (OSError, ValueError):
+            continue
+        if any(tab.get('active') and tab.get('title') and title.startswith(tab['title']) for tab in tabs):
+            found.append(int(name[:-5]))
+    return found[0] if len(found) == 1 else None
 
 
 def read_page():
@@ -491,7 +518,7 @@ def read_page():
     asked = str(time.time_ns())
     path = f'{ASKED}/{asked}'
     with open(path, 'w', encoding='utf-8') as file:
-        json.dump({'name': 'read page', 'given': asked}, file)
+        json.dump({'name': 'read page', 'given': asked, 'host': front_host()}, file)
     os.replace(path, path + '.json')
     for _ in range(100):
         time.sleep(0.1)
@@ -628,11 +655,24 @@ def listen():
             write_message({'event': 'mode', 'mode': now})
         for name in sorted(os.listdir(ASKED)):
             path = f'{ASKED}/{name}'
+            if name.endswith(('.page', '.page.new')):
+                # what a page said, which nobody came for: it is not left lying
+                try:
+                    if time.time() - os.path.getmtime(path) > 30:
+                        os.remove(path)
+                except OSError:
+                    pass
+                continue
             if not name.endswith('.json'):
                 continue  # the folder of the tabs, or a command still being written
             try:
                 with open(path, encoding='utf-8') as file:
                     asked = json.load(file)
+                if asked.get('name') == 'read page' and (asked.get('host') not in (None, os.getpid()) or time.time() - os.path.getmtime(path) > 10):
+                    # another profile's page, which its own host reads; one asked for too long ago goes
+                    if time.time() - os.path.getmtime(path) > 10:
+                        os.remove(path)
+                    continue
                 if asked.get('name') == 'go to tab' and asked.get('given') not in mine:
                     # a tab of another profile, whose own host takes it; one nobody takes goes
                     if time.time() - os.path.getmtime(path) > 5:

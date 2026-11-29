@@ -1,6 +1,6 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 21:35 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 21:50 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
@@ -65,6 +65,7 @@ Each is built on. Say no to one and it is redone.
 | R28 | The privileged level is built with the system's services as its first tools: start, stop, restart, turn on, turn off. Your password is asked for every time, never kept, with the exact command in the question; a skill cannot have such a step. Disks, users and deleting files got no tools. | The design's "confirmation with password through polkit". Services are the part that is asked for most and breaks least; a tool that formats a disk or deletes files for a small model waits for you to ask for it. |
 | R29 | The fork of btop begins with two patches: the system's mode on its title, and `K` on a process asks Kavat. With btop's vim keys on, `K` already kills, so there the key is `A`. The rest of the design's list for `kavat-top` (groups, services, a day's history, the jump to the rules) is not built. | The design's key, kept where it was free; btop's own keys are not moved. |
 | R30 | The Permissions block of the Agent & voice page, as the mockup draws it, only tightens: Read and Reversible can be made to ask once; With snapshot and Privileged can be turned off. None can be made to ask for less. | The design's "it cannot widen its own permissions", taken one step further: there is no setting to widen them at all, so nothing can be talked into changing one. |
+| R31 | A second read of tonight's code, by another agent, found seven faults, all fixed before the ISO: a skill ran past a level set to ask; what a skill's steps wrote was not counted as read; the privileged helper would run any command once the password was given, and `services.start` took `poweroff.target`; a privileged call nobody answered was logged as confirmed; a page's text could be left on disk; with two browser profiles the wrong one could answer; and a race in btop's new key. Now the helper runs only `systemctl` on a service, a socket or a timer. | Nothing ran as root without your password in any of them; they were gaps around it. |
 | R9 | `tests/kav.py` now accepts `--noconfirm` in what `kav undo` shows. | It is what pacman really wrote down when nobody is at a terminal. |
 
 ## Phase 4, the agent
@@ -116,6 +117,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
+- **28 Nov, 21:50.** The suite was stopped to fix what a second reading of tonight's code found (R31). The ISO with the fixes is building; its whole suite ends towards 23:30.
 - **28 Nov, 21:35.** `kavat-top` says the system's mode on its title. The ISO with everything of tonight is built and its whole suite is running; it ends towards 23:10.
 - **28 Nov, 21:30.** The Permissions block of the Agent & voice page is built and tried: Reversible made to ask brings the question, With snapshot and Privileged turned off run nothing and ask nothing. The ISO with everything of tonight is building again with it, and its whole suite follows.
 - **28 Nov, 21:12.** A fifth ISO was started and stopped after its install test passed: the fork of btop was ready, so one ISO with everything is built instead, and tested whole.
