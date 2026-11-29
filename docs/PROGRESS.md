@@ -1,16 +1,17 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 21:50 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 23:00 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
 
-**Working on:** the fourth ISO of today passed **the whole of the tests**, 34 runs with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. Built since, and going into the next ISO, which is building now: Kavat reads the page in front in the browser, what it reads is never a command (R27), the privileged level, which asks for your password (R28), `K` and the system's mode in `kavat-top` (R29), the permissions of each level on the Agent & voice page (R30), the AUR in the health line, and the busy process alert that opens the monitor.
+**Working on:** the fifth ISO of today passed **the whole of the tests**, 34 runs with and without an encrypted disk, and is being written to the 29 GB stick; until that ends, towards 23:35, the stick is not to be used. It has everything of tonight: Kavat reads the page in front in the browser, what it reads is never a command (R27), the privileged level, which asks for your password (R28), `K` and the system's mode in `kavat-top` (R29), the permissions of each level on the Agent & voice page (R30), the AUR in the health line, the busy process alert that opens the monitor, and what the second reading fixed (R31).
 
 **Next, in order:**
 
-1. That ISO's tests, about an hour and a half; then the stick again.
+1. The stick, compared byte by byte.
+2. The rest of `kavat-top`: what the design draws there beyond the mode and `K`.
 
 ## What waits for you
 
@@ -72,7 +73,7 @@ Each is built on. Say no to one and it is redone.
 
 | Part | State |
 | --- | --- |
-| `kavatd`, the daemon with the typed tools | Built, tested. 93 tools in the fourth ISO, 100 now |
+| `kavatd`, the daemon with the typed tools | Built, tested. 101 tools |
 | `kavatd-mcp`, the tools as the brain's only ones | Built, tested |
 | The brain, OpenJarvis at one commit | Built, tested with a stand-in for the model |
 | Kavat's own agent: few tools at a time, calls written as text | Built, tested |
@@ -99,11 +100,11 @@ Each is built on. Say no to one and it is redone.
 | Opening and showing a file; the browser's tabs, pages and commands | Built; the files' tested, the browser's to be tried |
 | Kavat in Incognito keeps nothing | Built, tested |
 | Skills in the launcher (`/sk`), a question for Kavat from it (`/a`), the way out of a mode in Kavat's panel, the tools that read the shortcuts and the commands, the mode and Kavat in `kavat-fetch` | Built, in the fourth ISO; tried by hand |
-| Reading the page in front in the browser; what is read is never a command (R27) | Built; the rule tested, the page read by hand in the virtual machine, its own test in the next ISO |
+| Reading the page in front in the browser; what is read is never a command (R27) | Built, tested |
 | The privileged level: the system's services, with your password through polkit (R28) | Built, tested |
 | The AUR packages that wait, in `kavat-fetch`'s health line | Built; tried with a stand-in for `kav` |
-| `kavat-top`: the fork of btop, with the system's mode on its title and `K` on a process asking Kavat (R29) | Built; tried by hand in the virtual machine; its test with the next ISO |
-| Permissions of each level, on the Agent & voice page (R30) | Built; tried by hand in the virtual machine; its test with the next ISO |
+| `kavat-top`: the fork of btop, with the system's mode on its title and `K` on a process asking Kavat (R29) | Built, tested |
+| Permissions of each level, on the Agent & voice page (R30) | Built, tested |
 | The wake word, the lights, recording | Wait for you |
 
 ## Phase 3, still open
@@ -112,11 +113,12 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## What is where
 
-- The last ISO whose whole test suite passed: **the fourth of 28 November**, built at 19:11, 5.9 GiB. It has the NTFS fix, Kavat's model (Qwen3 4B Instruct), the launcher's `/sk` and `/a`, and everything marked "tested" or "in the fourth ISO" above.
-- The 29 GB Cruzer stick: **has it**, written and compared byte by byte at 20:44 on 28 November. Ready to install from. The old 8 GB stick still has the ISO of 19 November.
+- The last ISO whose whole test suite passed: **the fifth of 28 November**, built at 21:52, 5.9 GiB. It has everything marked "tested" above.
+- The 29 GB Cruzer stick: **being written** with it since 23:00 on 28 November; not ready until the log below says it was compared. The old 8 GB stick still has the ISO of 19 November.
 
 ## Log
 
+- **28 Nov, 23:00.** The fifth ISO passes every test, 34 runs; the agent's test is 63 checks now, with the permissions, the privileged tool and `K` in `kavat-top`, whose title shows the mode in the test's picture. It is being written to the Cruzer stick.
 - **28 Nov, 21:50.** The suite was stopped to fix what a second reading of tonight's code found (R31). The ISO with the fixes is building; its whole suite ends towards 23:30.
 - **28 Nov, 21:35.** `kavat-top` says the system's mode on its title. The ISO with everything of tonight is built and its whole suite is running; it ends towards 23:10.
 - **28 Nov, 21:30.** The Permissions block of the Agent & voice page is built and tried: Reversible made to ask brings the question, With snapshot and Privileged turned off run nothing and ask nothing. The ISO with everything of tonight is building again with it, and its whole suite follows.
