@@ -77,8 +77,9 @@ design's and does not move.
    in; and the page of the settings, with the brain's switch, the model and what it
    did, each call with its Undo; and the question of a call that changes the system is
    drawn inside the panel, or asked in the terminal, and is a notification only when
-   neither is open. Not yet: the skills over the panel, the answer coming word by word,
-   and on the page the voice, the permissions and the memory.*
+   neither is open; the pinned skills are over the conversation, and the page has the
+   voice, the alerts, the memory and the tools that reach the network. Not yet: the answer
+   coming word by word, which OpenJarvis gives whole once its agent has finished.*
 8. **Skills**: the built-in catalogue, the Skills page, your own. *Built: a skill is a
    file with a name, steps that are calls of `kavatd`'s tools, and a phrase; the daemon
    runs the steps, at the highest level among them, with one question for the whole skill;
@@ -89,8 +90,8 @@ design's and does not move.
    given and which is never one the desktop has, and `when`: login, a mode or an hour
    launches it, the hour as a timer of the session. The packages a skill
    needs are installed first, through `kav` and on a yes; the panel saves what Kavat did
-   in several calls as a skill; the Skills page sets a skill's key and trigger. Not yet:
-   a skill as one tool the model can choose.*
+   in several calls as a skill; the Skills page sets a skill's key and trigger; and the
+   model runs a skill by its name with the tool `skills.run`.*
 9. **The voice**: push to talk, Supertonic, the island with the whiskers. *Built:
    Supertonic is a backend of OpenJarvis' speech layer (`voice.py`), faster-whisper
    listens, both models come in the package and its check says a sentence and hears it
