@@ -1,17 +1,16 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 18:45 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 19:10 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
 
-**Working on:** today's third ISO passed **the whole of the tests**, with and without an encrypted disk, and is being written to the 29 GB stick. The last pieces (below, "written") are building for a fourth ISO.
+**Working on:** today's third ISO passed **the whole of the tests**, with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. The last pieces (below, "written") are building for a fourth ISO.
 
 **Next, in order:**
 
-1. The stick compared byte by byte with the ISO.
-2. The fourth ISO with the launcher's `/sk` and `/a`, the help tools and the rest; its tests; the stick again.
+1. The fourth ISO with the launcher's `/sk` and `/a`, the help tools and the rest; its tests; the stick again.
 
 ## What waits for you
 
@@ -104,10 +103,11 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 ## What is where
 
 - The last ISO whose whole test suite passed: **the third of 28 November**, built at 17:36, 5.9 GiB. It has the NTFS fix, Kavat's model (Qwen3 4B Instruct) and everything marked "tested" above.
-- The 29 GB Cruzer stick: being written with it. The old 8 GB stick still has the ISO of 19 November.
+- The 29 GB Cruzer stick: **has it**, written and compared byte by byte at 19:07 on 28 November. Ready to install from. The old 8 GB stick still has the ISO of 19 November.
 
 ## Log
 
+- **28 Nov, 19:10.** The third ISO is on the Cruzer stick, the same byte for byte. The agent's test passes 57 checks on the last pieces; the fourth ISO is being built with them.
 - **28 Nov, 18:45.** The third ISO passes every test: 14 on the plain disk and 14 on the encrypted one, with the installs. Going onto the stick.
 - **28 Nov, 17:35.** The agent's test on the new packages found two more real faults, both fixed: `kavat-ask` run outside the desktop's session could not see the desktop's shortcuts and gave the system's own keys out a second time; and a tool given two words ("office server") handed them to its helper as two arguments, which memory, the file search and the windows' tools did not take. The third ISO is building.
 - **28 Nov, 17:00.** The second ISO: every test of the desktop passes, the NTFS stick among them. The agent's test found memory failing for somebody who never took a note (fixed) and two faults of its own. New, merged and building: a skill's packages, Save as a skill, git over the network behind a switch, six tools for files and the browser, nothing kept in Incognito, the AUR alert.
