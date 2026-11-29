@@ -106,7 +106,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## What is where
 
-- The last ISO whose whole test suite passed: **the fourth of 28 November**, built at 19:20, 5.9 GiB. It has the NTFS fix, Kavat's model (Qwen3 4B Instruct), the launcher's `/sk` and `/a`, and everything marked "tested" or "in the fourth ISO" above.
+- The last ISO whose whole test suite passed: **the fourth of 28 November**, built at 19:11, 5.9 GiB. It has the NTFS fix, Kavat's model (Qwen3 4B Instruct), the launcher's `/sk` and `/a`, and everything marked "tested" or "in the fourth ISO" above.
 - The 29 GB Cruzer stick: **has it**, written and compared byte by byte at 20:44 on 28 November. Ready to install from. The old 8 GB stick still has the ISO of 19 November.
 
 ## Log
