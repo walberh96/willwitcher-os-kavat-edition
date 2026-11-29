@@ -1,18 +1,17 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 23:13 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 23:25 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
 
-**Working on:** the fifth ISO of today passed **the whole of the tests**, 34 runs with and without an encrypted disk, and is being written to the 29 GB stick; until that ends, towards 23:35, the stick is not to be used. It has everything of tonight: Kavat reads the page in front in the browser, what it reads is never a command (R27), the privileged level, which asks for your password (R28), `K` and the system's mode in `kavat-top` (R29), the permissions of each level on the Agent & voice page (R30), the AUR in the health line, the busy process alert that opens the monitor, and what the second reading fixed (R31).
+**Working on:** the fifth ISO of today passed **the whole of the tests**, 34 runs with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. It has everything of tonight: Kavat reads the page in front in the browser, what it reads is never a command (R27), the privileged level, which asks for your password (R28), `K` and the system's mode in `kavat-top` (R29), the permissions of each level on the Agent & voice page (R30), the AUR in the health line, the busy process alert that opens the monitor, and what the second reading fixed (R31).
 
 **Next, in order:**
 
-1. The stick, compared byte by byte.
-2. The sixth ISO, with the last day's history and the column Part of in `kavat-top`, and its whole suite, about an hour and three quarters.
-3. The rest of `kavat-top`: the services and the history as tabs of it.
+1. The sixth ISO, with the last day's history and the column Part of in `kavat-top`, and its whole suite, about an hour and three quarters.
+2. The rest of `kavat-top`: the services and the history as tabs of it.
 
 ## What waits for you
 
@@ -118,10 +117,11 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 ## What is where
 
 - The last ISO whose whole test suite passed: **the fifth of 28 November**, built at 21:52, 5.9 GiB. It has everything marked "tested" above.
-- The 29 GB Cruzer stick: **being written** with it since 23:00 on 28 November; not ready until the log below says it was compared. The old 8 GB stick still has the ISO of 19 November.
+- The 29 GB Cruzer stick: **has it**, written and compared byte by byte at 23:25 on 28 November. Ready to install from. The old 8 GB stick still has the ISO of 19 November.
 
 ## Log
 
+- **28 Nov, 23:25.** The fifth ISO is on the Cruzer stick, the same byte for byte. The sixth is in its tests, which end towards 01:00.
 - **28 Nov, 23:13.** Two more pieces of `kavat-top`, built and passing the agent's test, 66 checks: the last 24 hours, kept a line a minute, drawn by `kavat-top --history` and told by Kavat when asked what happened at an hour (R32); and a column that says what each process is part of. The sixth ISO is building with them.
 - **28 Nov, 23:00.** The fifth ISO passes every test, 34 runs; the agent's test is 63 checks now, with the permissions, the privileged tool and `K` in `kavat-top`, whose title shows the mode in the test's picture. It is being written to the Cruzer stick.
 - **28 Nov, 21:50.** The suite was stopped to fix what a second reading of tonight's code found (R31). The ISO with the fixes is building; its whole suite ends towards 23:30.
