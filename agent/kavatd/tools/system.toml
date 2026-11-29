@@ -20,6 +20,20 @@ description = "What to order them by: cpu for the processor, mem for memory"
 values = ["cpu", "mem"]
 
 [[tool]]
+name = "system.process"
+description = "One running process, by its PID: what it is, its command, who started it, what it is part of, and the processor and memory it uses"
+level = "read"
+outside = true
+timeout = 10
+command = ["/usr/lib/kavat/agent-do", "process", "{pid}"]
+
+[tool.params.pid]
+type = "integer"
+description = "The process' number, its PID, as system.processes gives it"
+min = 1
+max = 4194304
+
+[[tool]]
 name = "system.logs"
 description = "Read the last lines of the system's log, the journal: of everything, or of one service"
 level = "read"

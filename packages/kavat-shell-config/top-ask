@@ -1,0 +1,9 @@
+#!/bin/sh
+# top-ask <pid>: what K on a process starts in kavat-top. Kavat is asked about that process,
+# in its panel, as if the question had been typed there. The process' name is whatever the
+# process calls itself, so only its letters go into the question.
+pid=$1
+case $pid in '' | *[!0-9]*) exit 2 ;; esac
+name=$(tr -dc 'A-Za-z0-9._+-' < "/proc/$pid/comm" 2> /dev/null)
+[ -n "$name" ] || exit 1
+exec kavat-shell msg panel-open kavat/agent:panel "What is the process $pid, $name? Who started it, and why does it use what it uses?"

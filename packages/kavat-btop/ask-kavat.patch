@@ -1,0 +1,81 @@
+diff --git a/src/btop_input.cpp b/src/btop_input.cpp
+index 4c77b71..79adb57 100644
+--- a/src/btop_input.cpp
++++ b/src/btop_input.cpp
+@@ -24,6 +24,9 @@ tab-size = 4
+ #include <fmt/format.h>
+ #include <signal.h>
+ #include <sys/select.h>
++#include <sys/wait.h>
++#include <fcntl.h>
++#include <unistd.h>
+ #include <utility>
+ #include <cmath>
+ 
+@@ -38,6 +41,32 @@ using namespace Tools;
+ using namespace std::literals; // for operator""s
+ namespace rng = std::ranges;
+ 
++//? Kavat: what asks the system's agent about a process, when it is there
++static constexpr const char* kavat_ask = "/usr/lib/kavat/top-ask";
++
++//? Kavat: start the program that asks, apart from this one and with nothing of its on the screen
++static void ask_kavat(const int pid) {
++	const std::string number = std::to_string(pid);
++	const pid_t child = fork();
++	if (child == 0) {
++		//* a child of the child, so that nothing is left to wait for
++		if (fork() == 0) {
++			setsid();
++			const int nothing = open("/dev/null", O_RDWR);
++			if (nothing >= 0) {
++				dup2(nothing, STDIN_FILENO);
++				dup2(nothing, STDOUT_FILENO);
++				dup2(nothing, STDERR_FILENO);
++			}
++			execl(kavat_ask, kavat_ask, number.c_str(), static_cast<char*>(nullptr));
++		}
++		_exit(0);
++	}
++	else if (child > 0) {
++		waitpid(child, nullptr, 0);
++	}
++}
++
+ namespace Input {
+ 
+ 	//* Map for translating key codes to readable values
+@@ -218,6 +247,8 @@ namespace Input {
+ 			auto vim_keys = Config::getB("vim_keys");
+ 			auto help_key = (vim_keys ? "H" : "h");
+ 			auto kill_key = (vim_keys ? "K" : "k");
++			//? Kavat: K asks the agent about the selected process; with vim keys K kills, and A asks
++			auto ask_key = (vim_keys ? "A" : "K");
+ 			//? Global input actions
+ 			if (not filtering) {
+ 				bool keep_going = false;
+@@ -507,6 +538,12 @@ namespace Input {
+ 					Menu::show(Menu::Menus::SignalSend, (key == "t" ? SIGTERM : SIGKILL));
+ 					return;
+ 				}
++				else if (key == ask_key and (Config::getB("show_detailed") or Config::getI("selected_pid") > 0)) {
++					const bool detailed = Config::getB("show_detailed") and Config::getI("proc_selected") == 0;
++					if (detailed and Proc::detailed.status == "Dead") return;
++					ask_kavat(detailed ? Config::getI("detailed_pid") : Config::getI("selected_pid"));
++					return;
++				}
+ 				else if (key == "s" and (Config::getB("show_detailed") or Config::getI("selected_pid") > 0)) {
+ 					atomic_wait(Runner::active);
+ 					if (Config::getB("show_detailed") and Config::getI("proc_selected") == 0 and Proc::detailed.status == "Dead") return;
+diff --git a/src/btop_menu.cpp b/src/btop_menu.cpp
+index bcb64bf..af03f3b 100644
+--- a/src/btop_menu.cpp
++++ b/src/btop_menu.cpp
+@@ -215,6 +215,7 @@ namespace Menu {
+ 		{"Selected k", "Kill selected process with SIGKILL - 9."},
+ 		{"Selected s", "Select or enter signal to send to process."},
+ 		{"Selected N", "Select new nice value for selected process."},
++		{"Selected K", "Ask Kavat about the selected process (A with vim keys)."},
+ 		{"", " "},
+ 		{"", "For bug reporting and project updates, visit:"},
+ 		{"", "https://github.com/aristocratos/btop"},

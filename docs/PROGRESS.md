@@ -1,6 +1,6 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 20:55 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 21:05 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
@@ -10,7 +10,8 @@ This page is kept for reading on a phone: where the work stands, what was decide
 
 **Next, in order:**
 
-1. A fifth ISO with the page reading, R27 and the privileged level; its tests; the stick again.
+1. The fifth ISO with the page reading, R27 and the privileged level: its tests, then the stick again.
+2. A sixth ISO with `kavat-top`'s fork of btop, its tests, the stick.
 
 ## What waits for you
 
@@ -63,6 +64,7 @@ Each is built on. Say no to one and it is redone.
 | R26 | In Incognito, what Kavat is asked and does is kept in memory only, and deleted on leaving the mode; it still shows what it did, with its Undo, while the mode lasts. | The design's "active, without saving history". |
 | R27 | After Kavat reads something written by others, a web page, the titles of the tabs and windows, a file, the notes found, git's log, a log, every change it asks for in that same request waits for your yes, whatever its level. So "go to the tab about X" asks once. | The design's "what the agent reads is never a command". The other way was to mark only long texts and let titles through: more comfortable, and a title could then talk the model into a change. |
 | R28 | The privileged level is built with the system's services as its first tools: start, stop, restart, turn on, turn off. Your password is asked for every time, never kept, with the exact command in the question; a skill cannot have such a step. Disks, users and deleting files got no tools. | The design's "confirmation with password through polkit". Services are the part that is asked for most and breaks least; a tool that formats a disk or deletes files for a small model waits for you to ask for it. |
+| R29 | The fork of btop begins with one patch: `K` on a process asks Kavat. With btop's vim keys on, `K` already kills, so there the key is `A`. The rest of the design's list for `kavat-top` (groups, services, a day's history, the jump to the rules) is not built. | The design's key, kept where it was free; btop's own keys are not moved. |
 | R9 | `tests/kav.py` now accepts `--noconfirm` in what `kav undo` shows. | It is what pacman really wrote down when nobody is at a terminal. |
 
 ## Phase 4, the agent
@@ -99,6 +101,7 @@ Each is built on. Say no to one and it is redone.
 | Reading the page in front in the browser; what is read is never a command (R27) | Built; the rule tested, the page read by hand in the virtual machine, its own test in the next ISO |
 | The privileged level: the system's services, with your password through polkit (R28) | Built, tested |
 | The AUR packages that wait, in `kavat-fetch`'s health line | Built; tried with a stand-in for `kav` |
+| `kavat-top`: the fork of btop, with `K` on a process asking Kavat (R29) | Built; tried by hand in the virtual machine; its test in the sixth ISO |
 | The wake word, the lights, recording | Wait for you |
 
 ## Phase 3, still open
@@ -112,6 +115,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
+- **28 Nov, 21:05.** The fork of btop begins: `K` on a process in `kavat-top` opens Kavat's panel with the question about that process asked, and a new tool tells the model what the process is. The fifth ISO passed its boot and install tests; the rest are running.
 - **28 Nov, 20:55.** The agent's test passes 61 checks with the page reading, R27 and the privileged level: "start the sshd service" brings the desktop's password question with the exact command; Esc runs nothing, the password runs it. The fifth ISO is building.
 - **28 Nov, 20:45.** The fourth ISO passes every test, 34 runs, and is on the Cruzer stick, the same byte for byte. Written and being tried: `browser.page`, which reads the page in front, and R27.
 - **28 Nov, 19:10.** The third ISO is on the Cruzer stick, the same byte for byte. The agent's test passes 57 checks on the last pieces; the fourth ISO is being built with them.

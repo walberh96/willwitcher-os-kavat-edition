@@ -1,0 +1,39 @@
+# btop, the monitor of the system's resources, as Willwitcher-OS Kavat Edition builds it:
+# Arch's PKGBUILD for btop, with the system's patches. kavat-top is what runs it, in
+# packages/kavat-shell-config/. PATCHES.md says what each patch is for.
+#
+# ask-kavat.patch adds one key to the processes box: K on a process, A when btop is set to
+# vim's keys, where K already kills. It starts /usr/lib/kavat/top-ask with the process'
+# number, which asks Kavat about it in its panel.
+pkgname=kavat-btop
+pkgver=1.4.8
+pkgrel=1
+pkgdesc='btop, a monitor of system resources, with the key that asks Kavat about a process'
+arch=('x86_64')
+url='https://github.com/aristocratos/btop'
+license=('Apache-2.0')
+depends=('glibc' 'hicolor-icon-theme' 'libgcc' 'libstdc++')
+makedepends=('lowdown' 'rocm-smi-lib')
+optdepends=('rocm-smi-lib: AMD GPU support')
+provides=("btop=$pkgver")
+conflicts=('btop')
+replaces=('btop')
+source=("btop-$pkgver.tar.gz::$url/archive/v$pkgver/btop-$pkgver.tar.gz"
+        'ask-kavat.patch')
+sha256sums=('67e07c21b770a6d884c5e50ba1d2cfc90732ea57459367d8732ec7ecbeb3be5f'
+            'SKIP')
+
+prepare() {
+  patch -d "btop-$pkgver" -p1 < "$srcdir/ask-kavat.patch"
+}
+
+build() {
+  cd "btop-$pkgver"
+  make all
+}
+
+package() {
+  cd "btop-$pkgver"
+  make DESTDIR="$pkgdir" PREFIX=/usr install
+  make DESTDIR="$pkgdir" PREFIX=/usr setcap
+}

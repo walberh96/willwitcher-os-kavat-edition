@@ -15,6 +15,7 @@ usage: /usr/lib/kavat/agent-do window focus|close <app>
        /usr/lib/kavat/agent-do git-network <project> fetch|pull|push   when the tools that reach the network are on
        /usr/lib/kavat/agent-do compose <project> up|down
        /usr/lib/kavat/agent-do port <port>                stop what listens on it, if it is yours
+       /usr/lib/kavat/agent-do process <pid>              what a running process is, who started it and what it uses
        /usr/lib/kavat/agent-do help shortcuts|commands [words]   the desktop's keys, or the system's commands, that have those words
        /usr/lib/kavat/agent-do memory remember <text>     keep something for later
        /usr/lib/kavat/agent-do memory recall [words]      what was kept that has those words, or all of it
@@ -246,6 +247,43 @@ def compose(project, what):
     sys.exit(subprocess.run(['docker', 'compose', *command], cwd=folder, stdin=subprocess.DEVNULL).returncode)
 
 
+def process(pid):
+    """One running process, in a few lines: what it is, who started it, what it is part of and what it uses."""
+    def told(number, name):
+        try:
+            with open(f'/proc/{number}/{name}', 'rb') as file:
+                return file.read().decode('utf-8', 'replace')
+        except OSError:
+            return ''
+
+    def field(number, name):
+        found = re.search(rf'^{name}:\s*(.*)$', told(number, 'status'), flags=re.M)
+        return found.group(1).strip() if found else ''
+
+    name = told(pid, 'comm').strip()
+    if not name:
+        stop(f'there is no process {pid}')
+    uses = out(['ps', '-o', 'user:32=,%cpu=,%mem=,etime=', '-p', pid]).stdout.split()
+    user, cpu, memory, since = uses if len(uses) == 4 else ('?', '?', '?', '?')
+    print(f'{name} (PID {pid}), run by {user}, for {since.strip()}')
+    command = told(pid, 'cmdline').replace('\0', ' ').strip()
+    if command:
+        print(f'command: {command[:300]}')
+    # who started it, and who started that, up to the first process
+    chain, parent = [], field(pid, 'PPid')
+    while parent.isdigit() and int(parent) > 0 and len(chain) < 8:
+        chain.append(f'{told(parent, "comm").strip() or "?"} ({parent})')
+        parent = field(parent, 'PPid')
+    if chain:
+        print('started by: ' + ', started by '.join(chain))
+    group = told(pid, 'cgroup').strip().rsplit('/', 1)[-1]
+    if group:
+        print(f'part of: {group}')
+    resident = field(pid, 'VmRSS').split()
+    megabytes = f'{int(resident[0]) // 1024} MB, ' if resident and resident[0].isdigit() else ''
+    print(f'processor {cpu} % since it started; memory {megabytes}{memory} %; {field(pid, "Threads") or "?"} threads')
+
+
 def port(number):
     if not number.isdigit() or not 0 < int(number) < 65536:
         stop(f'{number} is not a port')
@@ -347,6 +385,8 @@ def main():
             compose(project, what)
         case ['port', number]:
             port(number)
+        case ['process', pid] if pid.isdigit():
+            process(pid)
         case ['help', *rest]:
             help_with(rest)
         case ['memory', *rest]:

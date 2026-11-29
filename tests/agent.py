@@ -134,7 +134,7 @@ def main():
                 if not found:
                     sys.exit(f'out/repo has no {name}: tools/build-repo.sh')
                 machine.put(found[-1], '/var/tmp')
-            status, output = machine.run('pacman -U --noconfirm /var/tmp/*.pkg.tar.zst 2>&1', 300)
+            status, output = machine.run('yes | pacman -U /var/tmp/*.pkg.tar.zst 2>&1', 300)
             checks.report(status == 0, "the agent's packages go in", output[-600:])
 
         print('the model', flush=True)
@@ -449,6 +449,28 @@ def main():
         status, output = machine.wait_until('systemctl is-active sshd', 30)
         _, logged = user('kavat-ask log 1')
         checks.report(status == 0 and 'privileged, confirmed' in logged, 'and with it the service starts', f'{output}\n{logged}')
+
+        print('the monitor asks', flush=True)
+        status, output = user('kavat-ask call system.process pid=1 2>&1 | head -n 4')
+        checks.report('systemd (PID 1), run by root' in output and 'processor' in output, 'a process is told: what it is, who runs it and what it uses', output)
+        before = len(heard())
+        user('setsid -f kitty kavat-top > /dev/null 2>&1')
+        machine.wait_until(f'{SESSION} "hyprctl --instance 0 clients | grep -q \'class: kitty\'"', 30)
+        time.sleep(4)
+        machine.screen.press('down')
+        time.sleep(1)
+        machine.screen.press('shift', 'k')
+        deadline = time.time() + 40
+        while len(heard()) == before and time.time() < deadline:
+            time.sleep(1)
+        time.sleep(1)
+        machine.screen.picture(f'{pictures}/agent-top.png')
+        asked = heard()[before:]
+        status, output = machine.run(f'{SESSION} "hyprctl --instance 0 layers | grep -c kavat-shell-panel"')
+        checks.report(bool(asked) and asked[0]['words'].startswith('what is the process ') and output.strip() != '0',
+                      "K on a process in kavat-top asks Kavat about it, in its panel", f'{asked}\n{output}')
+        machine.screen.press('super', 'space')
+        user('pkill -x kitty; true')
 
         status, output = user('hyprctl --instance 0 configerrors')
         checks.report(status == 0 and not output, "Hyprland's configuration loads without errors", output)
