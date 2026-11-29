@@ -65,7 +65,7 @@ design's and does not move.
    small model on the CPU or a stand-in for the engine. *Built: the test has a stand-in for
    the model and passes.*
 6. **The tools grow** from eighteen towards the bench's eighty-five: displays, network,
-   notes, files, containers, git, ports, remote access. *A hundred and one now, with `agent-do` behind the
+   notes, files, containers, git, ports, remote access. *A hundred and two now, with `agent-do` behind the
    ones that are more than one command of another program: windows, files, git in a
    project, containers, a port, the browser's tabs and commands, opening and showing a file; git's fetch, pull and push are off until the person turns
    the tools that reach the network on; `browser.page` reads the page in front, and after a

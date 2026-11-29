@@ -371,6 +371,8 @@ The model comes with the system and Kavat is on from the first login: nothing is
 - [ ] **A skill's packages.** Write `needs = ["cowsay"]` in a skill of yours and run it: it asks first, with `kav install cowsay` among its commands; Allow installs it and goes on.
 - [ ] **git and the network.** In a project with a remote, `kavat ask "pull the project <name>"`: it says the tools that reach the network are off. Turn them on, on the Agent & voice page, and ask again: it pulls. `kavat ask "push the project <name>"` waits for Allow.
 - [ ] **The AUR in the health line.** Once a package of the AUR is installed and its reviewed commit moves on (`kav pin`), `kavat fetch` ends its Health line with "1 of the AUR", and loses it after `kav update`.
+- [ ] **Part of.** In `kavat-top`, wide, each process says what it is part of: the browser's under browser, Ollama and the brain under Kavat, a game of Steam's under games, an editor opened in a project's folder under that project. `f`, then `kavat`, leaves Kavat's.
+- [ ] **The last day.** After the PC has been on for a while, `kavat-top --history` draws the processor, the memory, the graphics card and the temperature of the last 24 hours, *with the RX 6800's row and a real temperature, which the virtual machine has not*. `kavat ask "what happened at 15:00"` tells the minutes around that hour and the process that used the most. An hour spent in Gamer mode is dots.
 - [ ] **A process that runs away.** `yes > /dev/null &` and a quarter of an hour: a notification says `yes` has kept a core busy, with Show it, which opens `kavat-top` on that process alone, where `K` asks Kavat about it and `k` ends it.
 - [ ] **The mode in the monitor.** `kavat top`: the title of the first box says Coder; `kavat-mode gamer` in another terminal, and within a couple of seconds it says Gamer.
 - [ ] **Ask Kavat about a process.** `kavat top`, down to a process, `K`: Kavat's panel opens with the question about that process asked, and the answer says what it is and who started it. `h` in btop lists the key. With `vim_keys` on in btop's options, `K` kills as before and `A` asks.
@@ -454,6 +456,6 @@ These are not failures: they are listed in the design document as left for later
 - In the browser: the agent's panel.
 - More of your aliases and functions from Endgame, when you go over them: `port-kill` and `y` are in.
 - In the installer: the programs that are only in the AUR, which wait for their review (D44).
-- `kavat-top` is btop with the theme, not the fork of the design, which is phase 4; `kavat-fetch` has no line for the agent.
+- `kavat-top` is the fork of btop only in part: the mode on its title, `K` asking Kavat, the column Part of and `kavat-top --history`; the services and the history as tabs of it are not built.
 - In the notes: the agent's tools. The agent's tools for containers, git, ports and remote access: phase 4.
 - In Neovim: the panels other than Claude's, popping a panel out, and a memory for each project.

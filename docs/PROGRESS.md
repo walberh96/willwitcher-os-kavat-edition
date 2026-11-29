@@ -1,6 +1,6 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 23:00 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 23:13 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
@@ -11,7 +11,8 @@ This page is kept for reading on a phone: where the work stands, what was decide
 **Next, in order:**
 
 1. The stick, compared byte by byte.
-2. The rest of `kavat-top`: what the design draws there beyond the mode and `K`.
+2. The sixth ISO, with the last day's history and the column Part of in `kavat-top`, and its whole suite, about an hour and three quarters.
+3. The rest of `kavat-top`: the services and the history as tabs of it.
 
 ## What waits for you
 
@@ -67,13 +68,14 @@ Each is built on. Say no to one and it is redone.
 | R29 | The fork of btop begins with two patches: the system's mode on its title, and `K` on a process asks Kavat. With btop's vim keys on, `K` already kills, so there the key is `A`. The rest of the design's list for `kavat-top` (groups, services, a day's history, the jump to the rules) is not built. | The design's key, kept where it was free; btop's own keys are not moved. |
 | R30 | The Permissions block of the Agent & voice page, as the mockup draws it, only tightens: Read and Reversible can be made to ask once; With snapshot and Privileged can be turned off. None can be made to ask for less. | The design's "it cannot widen its own permissions", taken one step further: there is no setting to widen them at all, so nothing can be talked into changing one. |
 | R31 | A second read of tonight's code, by another agent, found seven faults, all fixed before the ISO: a skill ran past a level set to ask; what a skill's steps wrote was not counted as read; the privileged helper would run any command once the password was given, and `services.start` took `poweroff.target`; a privileged call nobody answered was logged as confirmed; a page's text could be left on disk; with two browser profiles the wrong one could answer; and a race in btop's new key. Now the helper runs only `systemctl` on a service, a socket or a timer. | Nothing ran as root without your password in any of them; they were gaps around it. |
+| R32 | The 24-hour history is `kavat-top --history`, drawn in the terminal from a line a minute that a small collector keeps, and the tool `system.history` for Kavat; it is not a tab inside btop yet. | A tab in btop is a large patch to carry at each new version; the collector and the question "what happened at three" are what the design asks of it, and the tab can be drawn over the same file later. |
 | R9 | `tests/kav.py` now accepts `--noconfirm` in what `kav undo` shows. | It is what pacman really wrote down when nobody is at a terminal. |
 
 ## Phase 4, the agent
 
 | Part | State |
 | --- | --- |
-| `kavatd`, the daemon with the typed tools | Built, tested. 101 tools |
+| `kavatd`, the daemon with the typed tools | Built, tested. 101 tools in the fifth ISO, 102 now |
 | `kavatd-mcp`, the tools as the brain's only ones | Built, tested |
 | The brain, OpenJarvis at one commit | Built, tested with a stand-in for the model |
 | Kavat's own agent: few tools at a time, calls written as text | Built, tested |
@@ -105,6 +107,8 @@ Each is built on. Say no to one and it is redone.
 | The AUR packages that wait, in `kavat-fetch`'s health line | Built; tried with a stand-in for `kav` |
 | `kavat-top`: the fork of btop, with the system's mode on its title and `K` on a process asking Kavat (R29) | Built, tested |
 | Permissions of each level, on the Agent & voice page (R30) | Built, tested |
+| The last 24 hours: the collector, `kavat-top --history` and `system.history` (R32) | Built; the agent's test passes with it; the whole suite with the sixth ISO |
+| `kavat-top` says what each process is part of: browser, Kavat, desktop, a project | Built; the agent's test passes with it; the whole suite with the sixth ISO |
 | The wake word, the lights, recording | Wait for you |
 
 ## Phase 3, still open
@@ -118,6 +122,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
+- **28 Nov, 23:13.** Two more pieces of `kavat-top`, built and passing the agent's test, 66 checks: the last 24 hours, kept a line a minute, drawn by `kavat-top --history` and told by Kavat when asked what happened at an hour (R32); and a column that says what each process is part of. The sixth ISO is building with them.
 - **28 Nov, 23:00.** The fifth ISO passes every test, 34 runs; the agent's test is 63 checks now, with the permissions, the privileged tool and `K` in `kavat-top`, whose title shows the mode in the test's picture. It is being written to the Cruzer stick.
 - **28 Nov, 21:50.** The suite was stopped to fix what a second reading of tonight's code found (R31). The ISO with the fixes is building; its whole suite ends towards 23:30.
 - **28 Nov, 21:35.** `kavat-top` says the system's mode on its title. The ISO with everything of tonight is built and its whole suite is running; it ends towards 23:10.

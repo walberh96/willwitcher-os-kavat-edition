@@ -1,0 +1,183 @@
+diff --git a/src/btop_draw.cpp b/src/btop_draw.cpp
+index d1a8909..a78dbdb 100644
+--- a/src/btop_draw.cpp
++++ b/src/btop_draw.cpp
+@@ -1660,6 +1660,7 @@ namespace Proc {
+ 	Draw::Graph detailed_cpu_graph;
+ 	Draw::Graph detailed_mem_graph;
+ 	int user_size, thread_size, prog_size, cmd_size, tree_size;
++	int part_size = 0; //? Kavat: the column of what a process is part of, where there is room for it
+ 	int dgraph_x, dgraph_width, d_width, d_x, d_y;
+ 	bool previous_proc_banner_state = false;
+ 	atomic<bool> resized (false);
+@@ -1851,6 +1852,12 @@ namespace Proc {
+ 			prog_size = (width > 70 ? 16 : ( width > 55 ? 8 : width - user_size - thread_size - 33));
+ 			cmd_size = (width > 55 ? width - prog_size - user_size - thread_size - 33 : -1);
+ 			tree_size = width - user_size - thread_size - 23;
++			//? Kavat: what each process is part of, taken from the command's room in a wide box
++			part_size = (width >= 96 ? 12 : 0);
++			if (part_size > 0) {
++				cmd_size -= part_size + 1;
++				tree_size -= part_size + 1;
++			}
+ 			if (not show_graphs) {
+ 				cmd_size += 5;
+ 				tree_size += 5;
+@@ -2032,6 +2039,7 @@ namespace Proc {
+ 					+ ljust("Tree:", tree_size) + ' ';
+ 
+ 			out += (thread_size > 0 ? Mv::l(4) + "Threads: " : "")
++					+ (part_size > 0 ? ljust("Part of:", part_size) + ' ' : "")
+ 					+ ljust("User:", user_size) + ' '
+ 					+ rjust((mem_bytes ? "MemB" : "Mem%"), 5) + ' '
+ 					+ rjust("Cpu%", (show_graphs ? 10 : 5)) + Fx::ub;
+@@ -2205,6 +2213,7 @@ namespace Proc {
+ 			}();
+ 
+ 			out += (thread_size > 0 ? t_color + rjust(proc_threads_string, thread_size) + ' ' + end : "" )
++				+ (part_size > 0 ? g_color + ljust(uresize(p.part, part_size), part_size) + ' ' : "")
+ 				+ g_color + ljust((cmp_greater(p.user.size(), user_size) ? p.user.substr(0, user_size - 1) + '+' : p.user), user_size) + ' '
+ 				+ m_color + rjust(mem_str, 5) + end + ' '
+ 				+ (is_selected or is_followed ? "" : Theme::c("inactive_fg")) + (show_graphs ? graph_bg * 5: "")
+diff --git a/src/btop_menu.cpp b/src/btop_menu.cpp
+index af03f3b..4e0aafd 100644
+--- a/src/btop_menu.cpp
++++ b/src/btop_menu.cpp
+@@ -216,6 +216,7 @@ namespace Menu {
+ 		{"Selected s", "Select or enter signal to send to process."},
+ 		{"Selected N", "Select new nice value for selected process."},
+ 		{"Selected K", "Ask Kavat about the selected process (A with vim keys)."},
++		{"f, /", "The filter also finds what a process is part of: browser, Kavat, a project."},
+ 		{"", " "},
+ 		{"", "For bug reporting and project updates, visit:"},
+ 		{"", "https://github.com/aristocratos/btop"},
+diff --git a/src/btop_shared.cpp b/src/btop_shared.cpp
+index 5549016..dd51f17 100644
+--- a/src/btop_shared.cpp
++++ b/src/btop_shared.cpp
+@@ -183,14 +183,14 @@ bool set_priority(pid_t pid, int priority) {
+ 			try {
+ 				std::regex regex { filter.substr(1), std::regex::extended };
+ 				return std::regex_search(std::to_string(proc.pid), regex) || std::regex_search(proc.name, regex) ||
+-							 std::regex_match(proc.cmd, regex) || std::regex_search(proc.user, regex);
++							 std::regex_match(proc.cmd, regex) || std::regex_search(proc.user, regex) || std::regex_search(proc.part, regex);
+ 			} catch (std::regex_error& /* unused */) {
+ 				return false;
+ 			}
+ 		}
+ 
+ 		return std::to_string(proc.pid).contains(filter) || s_contains_ic(proc.name, filter) ||
+-					 s_contains_ic(proc.cmd, filter) || s_contains_ic(proc.user, filter);
++					 s_contains_ic(proc.cmd, filter) || s_contains_ic(proc.user, filter) || s_contains_ic(proc.part, filter);
+ 	}
+ 
+ 	void _tree_gen(proc_info& cur_proc, vector<proc_info>& in_procs, vector<tree_proc>& out_procs,
+diff --git a/src/btop_shared.hpp b/src/btop_shared.hpp
+index 0abd18c..060ff90 100644
+--- a/src/btop_shared.hpp
++++ b/src/btop_shared.hpp
+@@ -387,6 +387,7 @@ namespace Proc {
+ 		size_t threads{};
+ 		int name_offset{};
+ 		string user{};          // defaults to ""
++		string part{};          //? Kavat: what the process is part of
+ 		uint64_t mem{};
+ 		double cpu_p{};         // defaults to = 0.0
+ 		double cpu_c{};         // defaults to = 0.0
+diff --git a/src/linux/btop_collect.cpp b/src/linux/btop_collect.cpp
+index fe4c8ba..cd893a4 100644
+--- a/src/linux/btop_collect.cpp
++++ b/src/linux/btop_collect.cpp
+@@ -3085,6 +3085,74 @@ namespace Net {
+ namespace Proc {
+ 
+ 	vector<proc_info> current_procs;
++
++	//? Kavat: the person's projects, each folder with its name, from the files kavat-project keeps
++	static const vector<std::pair<string, string>>& kavat_projects() {
++		static vector<std::pair<string, string>> projects;
++		static bool looked = false;
++		if (looked) return projects;
++		looked = true;
++		const char* home = getenv("HOME");
++		const char* config = getenv("XDG_CONFIG_HOME");
++		const string folder = (config != nullptr and config[0] != 0 ? string(config) : string(home != nullptr ? home : "") + "/.config") + "/kavat/projects";
++		std::error_code problem;
++		for (const auto& file : fs::directory_iterator(folder, problem)) {
++			if (file.path().extension() != ".toml") continue;
++			ifstream text(file.path());
++			string line;
++			while (getline(text, line)) {
++				if (not line.starts_with("folder")) continue;
++				const auto opened = line.find('"'), closed = line.rfind('"');
++				if (opened == string::npos or closed <= opened + 1) break;
++				string where = line.substr(opened + 1, closed - opened - 1);
++				if (where.starts_with("~/") and home != nullptr) where = string(home) + where.substr(1);
++				while (where.size() > 1 and where.back() == '/') where.pop_back();
++				projects.emplace_back(where, file.path().stem().string());
++				break;
++			}
++		}
++		return projects;
++	}
++
++	//? Kavat: what a process is part of by itself: by its name, its service, or the project whose folder it works in
++	static string kavat_own_part(const proc_info& proc, const fs::path& folder) {
++		static const std::unordered_map<string, string> known = {
++			{"chromium", "browser"}, {"kavat-browser", "browser"}, {"chrome_crashpad", "browser"}, {"browser-host", "browser"},
++			{"dockerd", "containers"}, {"containerd", "containers"}, {"containerd-shim", "containers"}, {"podman", "containers"},
++			{"conmon", "containers"}, {"docker-proxy", "containers"},
++			{"kavatd", "Kavat"}, {"kavatd-mcp", "Kavat"}, {"ollama", "Kavat"}, {"kavat-agent", "Kavat"}, {"kavat-voice", "Kavat"},
++			{"steam", "games"}, {"steamwebhelper", "games"}, {"gamescope", "games"}, {"lutris", "games"},
++			{"Hyprland", "desktop"}, {"kavat-shell", "desktop"},
++		};
++		if (proc.pid == 1) return "system";
++		if (proc.pid == 2 or proc.ppid == 2) return "kernel";
++		if (const auto found = known.find(proc.name); found != known.end()) return found->second;
++		//? a service says whose it is in the name of its group
++		ifstream text(folder / "cgroup");
++		string group;
++		getline(text, group);
++		if (const auto slash = group.rfind('/'); slash != string::npos) group = group.substr(slash + 1);
++		if (group.starts_with("kavat-agent") or group.starts_with("kavatd") or group.starts_with("ollama")) return "Kavat";
++		if (group.starts_with("docker-") or group.starts_with("libpod-")) return "containers";
++		//? the folder it works in can only be read of the person's own processes
++		std::error_code problem;
++		const string where = fs::read_symlink(folder / "cwd", problem).string();
++		if (not problem)
++			for (const auto& [project, name] : kavat_projects())
++				if (where == project or where.starts_with(project + "/")) return name + " project";
++		return proc.name == "kitty" ? "terminal" : "";
++	}
++
++	//? Kavat: a process with nothing of its own to say is part of what started it
++	static string kavat_part(const proc_info& proc, const vector<proc_info>& procs, int depth = 0) {
++		if (not proc.part.empty()) return proc.part;
++		const auto parent = rng::find(procs, proc.ppid, &proc_info::pid);
++		if (parent == procs.end() or depth > 32) return "system";
++		//? what the desktop opens is an app; the session's own services are the desktop
++		if (parent->name == "Hyprland" or parent->name == "kavat-shell") return "apps";
++		if (parent->name == "systemd" and parent->pid != 1) return "desktop";
++		return kavat_part(*parent, procs, depth + 1);
++	}
+ 	std::unordered_map<string, string> uid_user;
+ 	string current_sort;
+ 	string current_filter;
+@@ -3475,6 +3543,17 @@ namespace Proc {
+ 				}
+ 			}
+ 
++			//? Kavat: what each new process is part of: said once, since it does not change
++			bool inherits = false;
++			for (auto& proc : current_procs) {
++				if (not proc.part.empty() or proc.state == 'X') continue;
++				proc.part = kavat_own_part(proc, Shared::procPath / std::to_string(proc.pid));
++				if (proc.part.empty()) inherits = true;
++			}
++			if (inherits)
++				for (auto& proc : current_procs)
++					if (proc.part.empty() and proc.state != 'X') proc.part = kavat_part(proc, current_procs);
++
+ 			//? Clear dead processes from current_procs and remove kernel processes if enabled and not paused
+ 			if (not pause_proc_list) {
+ 				auto eraser = rng::remove_if(current_procs, [&](const auto& element){ return not v_contains(found, element.pid); });

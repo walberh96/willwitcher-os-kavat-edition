@@ -1,0 +1,258 @@
+#!/usr/bin/python3
+"""top-collect: the last day of the machine, a line a minute.
+
+  /usr/lib/kavat/top-collect               take one sample; a timer of the session does, each minute
+  /usr/lib/kavat/top-collect show          the last 24 hours, drawn: kavat-top --history
+  /usr/lib/kavat/top-collect tell          the day in a few lines, and
+  /usr/lib/kavat/top-collect tell 15:00    the minutes around an hour, as text: Kavat's tool system.history
+
+A sample is the processor and the graphics card in use, the memory taken, the temperature
+and the process that used the most processor, over one second. It is a line of
+~/.local/state/kavat/top/day, which keeps a day of them. In Gamer mode nothing is sampled:
+the game has the machine, and the gap in the day says so.
+"""
+import glob
+import json
+import os
+import shutil
+import sys
+import time
+
+STATE = (os.environ.get('XDG_STATE_HOME') or os.path.expanduser('~/.local/state')) + '/kavat'
+DAY = f'{STATE}/top/day'
+KEPT = 1440  # minutes in a day
+TICKS = os.sysconf('SC_CLK_TCK')
+
+
+def read(path):
+    try:
+        with open(path, encoding='utf-8', errors='replace') as file:
+            return file.read()
+    except OSError:
+        return ''
+
+
+def mode():
+    try:
+        return str(json.loads(read(f'{STATE}/mode.json')).get('mode', ''))
+    except (ValueError, AttributeError):
+        return ''
+
+
+def processor():
+    """The processor's ticks: all of them, and those it was idle."""
+    numbers = [int(number) for number in read('/proc/stat').split('\n', 1)[0].split()[1:]]
+    return sum(numbers[:8]), numbers[3] + numbers[4]
+
+
+def processes():
+    """The ticks each process has used, with its name."""
+    used = {}
+    for path in glob.glob('/proc/[0-9]*/stat'):
+        text = read(path)
+        # the name is between brackets and can have spaces and brackets in it
+        opened, closed = text.find('('), text.rfind(')')
+        fields = text[closed + 2:].split()
+        if opened < 0 or len(fields) < 13:
+            continue
+        used[path.split('/')[2]] = (text[opened + 1:closed], int(fields[11]) + int(fields[12]))
+    return used
+
+
+def memory():
+    """The memory taken and all of it, in MiB."""
+    values = {}
+    for line in read('/proc/meminfo').splitlines():
+        name, _, rest = line.partition(':')
+        values[name] = int(rest.split()[0]) if rest.split() else 0
+    total = values.get('MemTotal', 0)
+    return (total - values.get('MemAvailable', 0)) // 1024, total // 1024
+
+
+def temperature():
+    """The processor's temperature, in degrees, or None where no sensor of it is found."""
+    for wanted in ('k10temp', 'coretemp', 'zenpower', 'cpu_thermal'):
+        for folder in glob.glob('/sys/class/hwmon/hwmon*'):
+            if read(f'{folder}/name').strip() == wanted:
+                text = read(f'{folder}/temp1_input').strip()
+                if text.isdigit():
+                    return int(text) // 1000
+    return None
+
+
+def graphics():
+    """How busy the graphics card is, in percent, or None where the driver does not say."""
+    busy = [int(text) for text in (read(path).strip() for path in glob.glob('/sys/class/drm/card*/device/gpu_busy_percent')) if text.isdigit()]
+    return max(busy) if busy else None
+
+
+def sample():
+    if mode() == 'gamer':
+        return
+    all_before, idle_before = processor()
+    before = processes()
+    time.sleep(1)
+    all_after, idle_after = processor()
+    after = processes()
+    passed = max(all_after - all_before, 1)
+    busy = round(100 * (1 - (idle_after - idle_before) / passed))
+    top, most = '-', 0
+    for pid, (name, ticks) in after.items():
+        if pid in before and pid != str(os.getpid()) and ticks - before[pid][1] > most:
+            top, most = name, ticks - before[pid][1]
+    # of one core, as ps and btop count it
+    share = round(100 * most / TICKS)
+    used, total = memory()
+    warm, card = temperature(), graphics()
+    line = ' '.join(str(value) for value in (int(time.time()), max(0, min(busy, 100)), used, total, '-' if warm is None else warm,
+                                             '-' if card is None else card, share, top.replace(' ', '_') or '-'))
+    os.makedirs(os.path.dirname(DAY), exist_ok=True)
+    lines = read(DAY).splitlines()
+    if len(lines) >= KEPT + 60:
+        # the day is cut now and then, not at each minute
+        new = f'{DAY}.new'
+        with open(new, 'w', encoding='utf-8') as file:
+            file.write('\n'.join(lines[-KEPT + 1:] + [line]) + '\n')
+        os.replace(new, DAY)
+    else:
+        with open(DAY, 'a', encoding='utf-8') as file:
+            file.write(line + '\n')
+
+
+def kept():
+    """The samples of the last 24 hours: (moment, processor, memory, all the memory, temperature, card, share, process)."""
+    since = time.time() - 24 * 3600
+    samples = []
+    for line in read(DAY).splitlines():
+        fields = line.split()
+        try:
+            moment, busy, used, total = (int(field) for field in fields[:4])
+            warm, card = (None if field == '-' else int(field) for field in fields[4:6])
+            share, top = int(fields[6]), fields[7]
+        except (ValueError, IndexError):
+            continue
+        if moment >= since:
+            samples.append((moment, busy, used, total, warm, card, share, top))
+    return samples
+
+
+def size(mib):
+    return f'{mib / 1024:.1f} G' if mib >= 1024 else f'{mib} M'
+
+
+def words(sample):
+    moment, busy, used, total, warm, card, share, top = sample
+    parts = [f'processor {busy}%', f'memory {size(used)} of {size(total)}']
+    if warm is not None:
+        parts.append(f'{warm} °C')
+    if card is not None:
+        parts.append(f'graphics card {card}%')
+    if top != '-' and share:
+        parts.append(f'most processor: {top}, {share}% of a core')
+    return time.strftime('%H:%M', time.localtime(moment)) + '  ' + ', '.join(parts)
+
+
+def around(hour, samples):
+    """The minutes around an hour of the last day, a line each."""
+    # 15:00, 15, 3pm and 3:30 pm are all hours
+    text = hour.strip().lower().replace('.', ':').replace(' ', '')
+    later = text.endswith('pm')
+    text = text.removesuffix('am').removesuffix('pm')
+    try:
+        wanted = time.strptime(text if ':' in text else f'{text}:00', '%H:%M')
+    except ValueError:
+        sys.exit(f'top-collect: {hour} is not an hour, like 15:00')
+    if later and wanted.tm_hour < 12:
+        wanted = time.strptime(f'{wanted.tm_hour + 12}:{wanted.tm_min}', '%H:%M')
+    now = time.localtime()
+    moment = time.mktime(now[:3] + (wanted.tm_hour, wanted.tm_min, 0) + now[6:8] + (-1,))
+    if moment > time.time():
+        moment -= 24 * 3600  # that hour of yesterday
+    near = [sample for sample in samples if abs(sample[0] - moment) <= 10 * 60]
+    told = time.strftime('%H:%M', time.localtime(moment))
+    if not near:
+        print(f'Nothing was kept around {told}: the machine was off, asleep or in Gamer mode, when nothing is kept.')
+        return
+    print(f'Around {told}, a line a minute:')
+    for sample in near:
+        print(words(sample))
+
+
+def summary(samples):
+    """The day in a few lines: what Kavat is given when no hour is asked for."""
+    if not samples:
+        print('Nothing is kept yet: a sample is taken each minute the session is open, and none in Gamer mode.')
+        return
+    first, last = samples[0], samples[-1]
+    print(f"{len(samples)} minutes kept, from {time.strftime('%a %H:%M', time.localtime(first[0]))} to {time.strftime('%a %H:%M', time.localtime(last[0]))}.")
+    print('Now: ' + words(last)[7:])
+    print('The busiest minutes of the processor:')
+    for sample in sorted(sorted(samples, key=lambda sample: -sample[1])[:5]):
+        print(words(sample))
+    most = max(samples, key=lambda sample: sample[2])
+    print('The most memory taken: ' + words(most))
+    warm = [sample for sample in samples if sample[4] is not None]
+    if warm:
+        print('The warmest: ' + words(max(warm, key=lambda sample: sample[4])))
+
+
+BARS = ' ▁▂▃▄▅▆▇█'
+
+
+def drawn(samples):
+    """The day as four rows of bars, the width of the terminal, with the hours under them."""
+    if not samples:
+        print('Nothing is kept yet: a sample is taken each minute the session is open, and none in Gamer mode.')
+        return
+    width = max(20, min(shutil.get_terminal_size((100, 24)).columns - 22, 144))
+    now = time.time()
+    start = now - 24 * 3600
+    columns = [[] for _ in range(width)]
+    for sample in samples:
+        columns[min(width - 1, int((sample[0] - start) * width / (24 * 3600)))].append(sample)
+    last = samples[-1]
+    total = max(last[3], 1)
+
+    def row(name, value, top, now_says):
+        bars = ''
+        for column in columns:
+            values = [value(sample) for sample in column if value(sample) is not None]
+            # the most of what fell in the column: a peak of a minute is still seen
+            bars += '·' if not values else BARS[max(1, min(8, round(8 * max(values) / top)))] if max(values) > 0 else BARS[1]
+        print(f'{name:<9}{bars}  {now_says}')
+
+    print('The last 24 hours · a dot is a time with nothing kept: off, asleep or in Gamer mode\n')
+    row('CPU', lambda sample: sample[1], 100, f'{last[1]}%')
+    row('Memory', lambda sample: sample[2], total, size(last[2]))
+    if any(sample[5] is not None for sample in samples):
+        row('GPU', lambda sample: sample[5], 100, '-' if last[5] is None else f'{last[5]}%')
+    if any(sample[4] is not None for sample in samples):
+        row('Temp', lambda sample: sample[4], 100, '-' if last[4] is None else f'{last[4]} °C')
+    # the hours, at each quarter of the width
+    axis = [' '] * (width + 6)
+    for step in range(5):
+        at = step * (width - 1) // 4
+        label = 'now' if step == 4 else time.strftime('%H:%M', time.localtime(start + step * 6 * 3600))
+        axis[at:at + len(label)] = label
+    print(' ' * 9 + ''.join(axis).rstrip())
+    busiest = max(samples, key=lambda sample: sample[1])
+    print('\nThe busiest minute: ' + words(busiest))
+    print('Ask Kavat what happened at an hour: kavat ask "what happened at 15:00"')
+
+
+def main():
+    arguments = sys.argv[1:]
+    if not arguments:
+        sample()
+    elif arguments[0] == 'show' and len(arguments) == 1:
+        drawn(kept())
+    elif arguments[0] == 'tell' and len(arguments) == 1:
+        summary(kept())
+    elif arguments[0] == 'tell' and len(arguments) == 2:
+        around(arguments[1], kept())
+    else:
+        sys.exit(__doc__.strip())
+
+
+if __name__ == '__main__':
+    main()

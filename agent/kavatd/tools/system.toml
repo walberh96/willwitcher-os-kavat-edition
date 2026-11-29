@@ -34,6 +34,19 @@ min = 1
 max = 4194304
 
 [[tool]]
+name = "system.history"
+description = "What the machine was doing in the last 24 hours: the processor, memory, temperature and graphics card minute by minute, and the process that used the most. With an hour, the minutes around it; with none, the day's busiest"
+level = "read"
+timeout = 10
+command = ["/usr/lib/kavat/top-collect", "tell", ["{at}"]]
+
+[tool.params.at]
+type = "string"
+description = "An hour of the last day, like 15:00 or 3pm"
+max = 10
+optional = true
+
+[[tool]]
 name = "system.logs"
 description = "Read the last lines of the system's log, the journal: of everything, or of one service"
 level = "read"

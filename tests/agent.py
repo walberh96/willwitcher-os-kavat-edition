@@ -461,8 +461,18 @@ def main():
         print('the monitor asks', flush=True)
         status, output = user('kavat-ask call system.process pid=1 2>&1 | head -n 4')
         checks.report('systemd (PID 1), run by root' in output and 'processor' in output, 'a process is told: what it is, who runs it and what it uses', output)
+        # the last day: a timer of the session takes a sample a minute, none in Gamer mode
+        status, output = user('systemctl --user is-active kavat-top-collect.timer; systemctl --user start kavat-top-collect.service; '
+                              'wc -l < ~/.local/state/kavat/top/day; kavat-ask call system.history 2>&1 | grep -cE "minutes kept|Now: processor"; '
+                              'kavat-ask call system.history at=$(date +%H:%M) 2>&1 | grep -cE "^Around|processor [0-9]*%, memory"; kavat-top --history | grep -cE "^CPU|^Memory"; '
+                              'kavat-mode gamer > /dev/null 2>&1; sleep 2; before=$(wc -l < ~/.local/state/kavat/top/day); systemctl --user start kavat-top-collect.service; '
+                              'kavat-mode coder > /dev/null 2>&1; sleep 2; [ "$before" = "$(wc -l < ~/.local/state/kavat/top/day)" ] && echo quiet', 60)
+        said = output.split()
+        # a package put over a session that is open has its timer from the next one
+        checks.report(len(said) == 6 and (said[0] == 'active' or 'kavat-shell-config' in os.environ.get('KAVAT_PUT', '')) and int(said[1]) >= 1 and said[2] == '2' and int(said[3]) >= 2 and said[4] == '2' and said[5] == 'quiet',
+                      'the last day of the machine is kept a line a minute, told by Kavat and drawn by kavat-top --history, and not kept in Gamer mode', output)
         before = len(heard())
-        user('setsid -f kitty kavat-top > /dev/null 2>&1')
+        user('setsid -f kitty -o allow_remote_control=yes --listen-on unix:/tmp/kavat-top-kitty kavat-top > /dev/null 2>&1')
         machine.wait_until(f'{SESSION} "hyprctl --instance 0 clients | grep -q \'class: kitty\'"', 30)
         time.sleep(4)
         machine.screen.press('down')
@@ -478,6 +488,8 @@ def main():
         checks.report(bool(asked) and asked[0]['words'].startswith('what is the process ') and output.strip() != '0',
                       "K on a process in kavat-top asks Kavat about it, in its panel", f'{asked}\n{output}')
         machine.screen.press('super', 'space')
+        status, output = user('kitty @ --use-password=never --to unix:/tmp/kavat-top-kitty get-text | grep -oE "Part of:| (desktop|system|Kavat|terminal) " | sort | uniq -c | tr -s " \n" " "')
+        checks.report('Part of:' in output and 'system' in output and 'Kavat' in output, 'kavat-top says what each process is part of', output)
         user('pkill -x kitty; true')
 
         status, output = user('hyprctl --instance 0 configerrors')

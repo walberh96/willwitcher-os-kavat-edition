@@ -1,6 +1,6 @@
 pkgname=kavat-shell-config
 pkgver=0.1.0
-pkgrel=13
+pkgrel=14
 pkgdesc="Willwitcher-OS Kavat Edition: zsh as the terminal's shell, with its prompt and the terminal's everyday tools"
 arch=('any')
 url='https://github.com/walberh96/willwitcher-os-kavat-edition'
@@ -8,18 +8,18 @@ license=('LicenseRef-AllRightsReserved')
 # zsh, its prompt and its plugins; the file search, whose picker Tab opens; the tools the
 # settings below make room for; ss, which port-kill asks, and what makes kavat-fetch's
 # picture from the theme's drawing
-depends=('zsh' 'starship' 'zsh-autosuggestions' 'zsh-syntax-highlighting' 'fzf-tab' 'zsh-completions'
+depends=('zsh' 'python' 'starship' 'zsh-autosuggestions' 'zsh-syntax-highlighting' 'fzf-tab' 'zsh-completions'
          'kavat-find' 'zoxide' 'lsd' 'ripgrep' 'fd' 'fzf' 'bat' 'jq' 'fastfetch' 'kavat-btop'
          'iproute2' 'librsvg')
 # The fifth plugin is oh-my-zsh's sudo: only its one file, as it was at this commit, the
 # last one that changed it, and the licence it comes under.
 _ohmyzsh=f8bf8f0029a475831ebfba0799975ede20e08742
 source=('zshrc' 'starship.toml' 'starship-full.toml' 'skel-zshrc' 'aliases.zsh' 'kavat-fetch' 'fetch-health'
-        'kavat-top' 'top-ask' 'kavat' 'kavat-project' '_kavat'
+        'kavat-top' 'top-ask' 'top-collect' 'kavat-top-collect.service' 'kavat-top-collect.timer' 'kavat' 'kavat-project' '_kavat'
         "sudo.plugin-$_ohmyzsh.zsh::https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/$_ohmyzsh/plugins/sudo/sudo.plugin.zsh"
         "ohmyzsh-LICENSE-$_ohmyzsh.txt::https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/$_ohmyzsh/LICENSE.txt")
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
-            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
+            'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP'
             'a57ca50dd7607af2651db558151cfb2fea0139bf2141b1968b87bb67d95c2c59'
             '5b6e033667dba169de6213440dea2d7f2286e679c1f56a3fcb01103d2bcb306d')
 
@@ -37,6 +37,11 @@ package() {
   install -Dm755 fetch-health "$pkgdir/usr/lib/kavat/fetch-health"
   install -Dm755 kavat-top "$pkgdir/usr/bin/kavat-top"
   install -Dm755 top-ask "$pkgdir/usr/lib/kavat/top-ask"
+  # the last day, a line a minute: a timer of every session, which no one has to turn on
+  install -Dm755 top-collect "$pkgdir/usr/lib/kavat/top-collect"
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user" kavat-top-collect.service kavat-top-collect.timer
+  install -d "$pkgdir/usr/lib/systemd/user/timers.target.wants"
+  ln -s ../kavat-top-collect.timer "$pkgdir/usr/lib/systemd/user/timers.target.wants/kavat-top-collect.timer"
   # one command for the whole system, the projects, and what Tab offers after them
   install -Dm755 kavat "$pkgdir/usr/bin/kavat"
   install -Dm755 kavat-project "$pkgdir/usr/bin/kavat-project"

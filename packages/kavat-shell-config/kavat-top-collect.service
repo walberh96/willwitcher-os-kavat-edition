@@ -1,0 +1,7 @@
+[Unit]
+Description=A sample of the machine for the last day's history in kavat-top
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/kavat/top-collect
+Nice=19
