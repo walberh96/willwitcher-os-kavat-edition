@@ -1,6 +1,6 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 28 November 2026, 21:05 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 28 November 2026, 20:55 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
@@ -112,7 +112,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
-- **28 Nov, 21:05.** The agent's test passes 61 checks with the page reading, R27 and the privileged level: "start the sshd service" brings the desktop's password question with the exact command; Esc runs nothing, the password runs it. The fifth ISO is building.
+- **28 Nov, 20:55.** The agent's test passes 61 checks with the page reading, R27 and the privileged level: "start the sshd service" brings the desktop's password question with the exact command; Esc runs nothing, the password runs it. The fifth ISO is building.
 - **28 Nov, 20:45.** The fourth ISO passes every test, 34 runs, and is on the Cruzer stick, the same byte for byte. Written and being tried: `browser.page`, which reads the page in front, and R27.
 - **28 Nov, 19:10.** The third ISO is on the Cruzer stick, the same byte for byte. The agent's test passes 57 checks on the last pieces; the fourth ISO is being built with them.
 - **28 Nov, 18:45.** The third ISO passes every test: 14 on the plain disk and 14 on the encrypted one, with the installs. Going onto the stick.
