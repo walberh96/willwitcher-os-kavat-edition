@@ -1,0 +1,34 @@
+boot : exit 0, 8 ok
+install : exit 0, 43 ok
+theme : exit 0, 52 ok
+startup : exit 0, 26 ok
+kav : exit 0, 56 ok
+find : exit 0, 23 ok
+editor : exit 0, 21 ok
+files : exit 0, 23 ok
+notes : exit 0, 41 ok
+settings : exit 0, 25 ok
+modes : exit 0, 26 ok
+desktop : exit 0, 48 ok
+backup : exit 0, 16 ok
+browser : exit 0, 23 ok
+agent : exit 0, 65 ok
+snapshots : exit 0, 20 ok
+safemode : exit 0, 18 ok
+install --encrypt : exit 0, 50 ok
+theme --encrypted : exit 0, 52 ok
+startup --encrypted : exit 0, 26 ok
+kav --encrypted : exit 0, 56 ok
+find --encrypted : exit 0, 23 ok
+editor --encrypted : exit 0, 21 ok
+files --encrypted : exit 0, 23 ok
+notes --encrypted : exit 0, 41 ok
+settings --encrypted : exit 0, 25 ok
+modes --encrypted : exit 0, 26 ok
+desktop --encrypted : exit 0, 48 ok
+backup --encrypted : exit 0, 16 ok
+browser --encrypted : exit 0, 23 ok
+agent --encrypted : exit 0, 65 ok
+snapshots --encrypted : exit 0, 20 ok
+safemode --encrypted : exit 0, 18 ok
+finished

@@ -1,0 +1,7 @@
+- [PC de compilación con CachyOS](build-host-cachyos-partition.md) — partición solo del proyecto, se puede cambiar o borrar; ahí irá Kavat Edition
+- [Plan de la fase 2](phase-2-plan.md) — cerrada el 13 nov 2026 en hardware real; pendientes para fase 3; nombres nvme cambian entre arranques
+- [Plan de la fase 3](phase-3-plan.md) — orden de trabajo, puerta, hallazgos y la tercera pasada a mano del 18 nov 2026 (un solo panel de ajustes)
+- [Inglés en todo, teclados us y es, el peso no importa](english-everywhere-size-no-concern.md) — regla del usuario del 13 nov 2026 para el repo y el sistema
+- [Cuestionar las herramientas que propone](challenge-proposed-tools.md) — buscar alternativas mejores y decirle la pega antes de construir (caso LightDM → greetd)
+- [El mockup es el objetivo](mockup-is-the-target.md) — lo construido debe quedar como en el mockup; la técnica es secundaria (D37, 14 nov 2026)
+- [Plan de la fase 4](phase-4-plan.md) — el agente sobre OpenJarvis; decisiones propias como R… en docs/PROGRESS.md; nada en la gráfica sin el usuario
