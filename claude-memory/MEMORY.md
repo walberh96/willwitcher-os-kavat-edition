@@ -5,3 +5,4 @@
 - [Cuestionar las herramientas que propone](challenge-proposed-tools.md) — buscar alternativas mejores y decirle la pega antes de construir (caso LightDM → greetd)
 - [El mockup es el objetivo](mockup-is-the-target.md) — lo construido debe quedar como en el mockup; la técnica es secundaria (D37, 14 nov 2026)
 - [Plan de la fase 4](phase-4-plan.md) — el agente sobre OpenJarvis; decisiones propias como R… en docs/PROGRESS.md; nada en la gráfica sin el usuario
+- [Proyecto en pausa desde el 29 nov 2026](project-paused-2026-11-29.md) — disco del PC de compilación formateado; retomar con docs/RESUME.md y la rama build-pc-backup
