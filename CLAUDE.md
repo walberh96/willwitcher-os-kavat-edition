@@ -19,6 +19,8 @@ The whole design lives in the repository, so that it reaches any machine the sam
 
 `docs/PROGRESS.md` is the page the user reads on the phone, on GitHub: where the work stands, the problems that need them, and the decisions taken without them, R1 onwards. Since 28 November 2026 it is brought up to date, committed and pushed after each step, and the user said to keep working without waiting for approvals, to take the recommended decision and write it there, to build whatever needs building, and to do on the build PC whatever the work needs.
 
+`docs/RESUME.md` says how the project is taken up again on a new machine: the build PC's disk was given to another project on 29 November 2026, and what lived outside git there is on the branch `build-pc-backup` and in the release `build-cache-2026-11-29`.
+
 `docs/MANUAL-TESTS.md` is the list of what the user tries by hand on the PC at the end of a phase: what the tests in the virtual machine cannot see. A piece that is built adds its lines there.
 
 The user calls both documents and the mockup "artifact". Until 11 November 2026 the two documents lived in claude.ai and `docs/DESIGN.md` was an export; those copies in claude.ai are no longer used or updated.

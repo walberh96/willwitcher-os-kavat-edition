@@ -1,10 +1,12 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 29 November 2026, 00:51 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 29 November 2026, 19:55 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
 ## Now
+
+**Paused on 29 November 2026:** the build PC's disk goes to another project. Everything is on GitHub, and [how to take the project up again](RESUME.md) says what is where. The sixth ISO, which passed every test, is on the 29 GB stick: keep it.
 
 **Working on:** the sixth ISO passed **the whole of the tests**, 33 runs with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. It adds, to everything of the fifth, the last day's history (R32) and the column Part of in `kavat-top`.
 
@@ -120,6 +122,7 @@ The last pass by hand (section 22 of the manual tests), remote access tried on t
 
 ## Log
 
+- **29 Nov, 19:55.** The work is paused and saved: `main` has it all, the branch `build-pc-backup` the scripts and notes that lived outside git, and the release `build-cache-2026-11-29` the package of Kavat Chromium. `docs/RESUME.md` says how to start again.
 - **29 Nov, 00:51.** The sixth ISO is on the Cruzer stick, the same byte for byte.
 - **29 Nov, 00:25.** The sixth ISO passes every test and is being written to the Cruzer stick. A correction: a whole suite is 33 runs, not 34 as the entries below say; none was missing, the count was wrong.
 - **28 Nov, 23:25.** The fifth ISO is on the Cruzer stick, the same byte for byte. The sixth is in its tests, which end towards 01:00.

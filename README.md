@@ -315,6 +315,7 @@ Already on Arch? `pacman -S kavat-desktop` converts it.
 | Design document: every piece, every decision and what is still to be verified | [`docs/DESIGN.md`](docs/DESIGN.md) |
 | Pending decisions: what is still waiting for an answer | [`docs/PENDING.md`](docs/PENDING.md) |
 | Progress: where the work stands, kept up to date | [`docs/PROGRESS.md`](docs/PROGRESS.md) |
+| Taking the project up again on a new machine | [`docs/RESUME.md`](docs/RESUME.md) |
 | A tour of the system, narrated by Kavat (4 min 33 s) | [`docs/video/kavat-tour.mp4`](docs/video/kavat-tour.mp4) |
 | Interactive mockup of the interface | [`docs/mockup/index.html`](docs/mockup/index.html) |
 | Screenshots of the mockup | [`docs/screenshots/`](docs/screenshots/) |
