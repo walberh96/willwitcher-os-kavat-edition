@@ -1,6 +1,6 @@
 # Willwitcher-OS Kavat Edition — Design document
 
-Updated on 28 November 2026 · [Interactive mockup](mockup/index.html) · [Screenshots](screenshots/) · [README](../README.md)
+Updated on 7 December 2026 · [Interactive mockup](mockup/index.html) · [Screenshots](screenshots/) · [README](../README.md)
 
 ## Vision
 
@@ -236,7 +236,7 @@ Shortcuts: 19 inherited from Endgame as they are and 13 new ones for what did no
 | Switch mode | `Super+Shift+M` | New |
 | `kav` panel | `Super+U` | New |
 | Power menu | `Super+Escape` | New |
-| Cheat sheet | `Super+/` | New |
+| Kavat Guide, over the app in focus | `Super+/` or `Super+F1` | New |
 | Quick note | `Super+N` | New |
 | Notes | `Super+Shift+N` | New |
 | File search | `Super+Shift+F` | New |
@@ -255,9 +255,9 @@ Shortcuts: 19 inherited from Endgame as they are and 13 new ones for what did no
 
 **Command palette.** `Super+D` opens a single palette for the whole system: apps, files, settings, skills, packages, open windows and browser tabs. It uses the same grammar and the same command names as the browser's console and the Neovim palette, and what it does not find it can pass to the agent.
 
-- **Projects.** A project saves a whole workspace: folder, terminals, editor, browser profile and window layout. It is opened from the palette or from the bar, and comes back just as you left it.
+- **Projects.** A project is a workspace: its tools as tabs on a rail down the left, pinned or on demand, with its services and its windows. It is opened from the palette or from the bar. Below, "Projects as workspaces".
 - **One `kavat` command for everything.** `kavat theme`, `mode`, `wallpaper`, `project`, `ask`, `fetch`, `top` and `doctor` share verbs and autocompletion; everything the panel does can be done from the terminal.
-- **Context-aware cheat sheet.** `Super+/` shows the shortcuts of the app that has the focus, in addition to the system's.
+- **Kavat Guide.** `Super+/` opens a guide over the app that has the focus: its keys, how to do things in it, and lessons that check each step. Below, "Kavat Guide".
 - **Screenshot with text.** When capturing a region of the screen, its text can be copied, with local recognition.
 
 **Calculator in the palette.** Typing a calculation or a unit conversion in `Super+D` gives the result, computed on the machine, and Enter copies it.
@@ -272,7 +272,33 @@ Shortcuts: 19 inherited from Endgame as they are and 13 new ones for what did no
 - **The keyboard's own keys**: louder, quieter and mute, the microphone's, the screen's light, and play, next, previous and stop are bound in Hyprland's configuration to the shell, which changes the value and shows it. They work with the screen locked.
 - **One lock screen**: the shell's own is off (`[lockscreen] enabled = false`), and `loginctl lock-session`, which hypridle sends when nobody is there and before sleeping and the power menu's Lock sends too, brings hyprlock up. `/usr/lib/kavat/leave shutdown|reboot|logout`, in `kavat-hyprland`, is what closes Steam and then leaves; the shell's power menu is set to run it.
 - **`Print`** is the shell's region screenshot, `kavat-shell msg screenshot-region`: to the clipboard and with no file, as the system comes, which is what Endgame did.
-- **Left for later**: windows and tabs in the plain search, one grammar shared with the browser's console and Neovim's, a project remembering its windows' places, and the cheat sheet of the app in focus.
+- **Left for later**: windows and tabs in the plain search, and one grammar shared with the browser's console and Neovim's. The projects' workspaces and the Guide, approved on 7 December 2026, are below.
+
+**Projects as workspaces.** Approved on 7 December 2026 (D63), to be built. A project is a place: a workspace with a rail down its left side, as Rex has it, and the project's tools as the rail's tabs. The mockup draws it, scene "Project"; the analysis behind it is in [`reports/making-kavat-one-system.md`](../reports/making-kavat-one-system.md), section 4.
+
+- **The rail** names the project, its branch and its open tasks, then its tabs in three groups. **Pinned** ones open with the project and stay: the editor, Claude, the CI runs, Docker. **On demand** ones are listed dim and start when pressed: lazygit, the database, the tests. **Windows** open with the project and the rail focuses them, as the project's browser profile on `localhost:3000`. Under them, its **services**, with their state and their port. At its foot, `+ Add a tool` and the Guide.
+- **Badges**: a tab says what needs you: Claude asking, a failed run, the containers that are up. A tool sets its own with `kavat-project badge <tab> <text> [ok|warn|error]`.
+- **Services** run as user units, `kavat-<project>-<name>`: they survive closing the window, their log opens as a tab when pressed, and Gamer stops them with the rest of what it stops.
+- **The file** is the one projects have today, `~/.config/kavat/projects/<name>.toml`, with three lists, `tabs`, `services` and `windows`, and `pin = true` on the tabs that stay. `open = [...]` is still read, as pinned tabs.
+- **`kavat-project new`** reads the folder and proposes the tabs: `docker-compose.yml` brings Docker, `.github/workflows/` brings the CI runs, `package.json` its dev script as a service.
+- **In Neovim**, `:Kavat tool <name>` opens a tab of the project as a float, so a tool is defined once and opened from the rail or from the editor.
+- **`kavat-ci`** follows GitHub Actions: a screen in Rust like `kav`'s, over `gh`, with the repository's runs by branch, the failing step's log, rerun, open in the browser, a notice when a run of yours ends, and the badge on the rail.
+- **How it is built**: the rail is Kavat Shell's, a vertical bar on the left shown while the project's workspace is in focus; if the shell cannot show a bar for one workspace by configuration, it gets a patch, as `ui.arrange` did. The project has one Kitty window, with Kitty's own tab bar hidden: a Kitty watcher tells the rail about its tabs, and the rail moves between them and starts the ones on demand through Kitty's remote control, on that window's own socket.
+- **lazygit and lazydocker** join the installer's Development category, where the table above already lists them.
+- **Kitty's own tabs on top** were weighed on 7 December 2026 as the cheaper way, and you kept the rail.
+- **Checked by** `tests/projects.py`: open a project, find its tabs on the rail, start one on demand, close the window and find its service still answering on its port, and set a badge.
+
+**Kavat Guide.** Approved on 7 December 2026 (D64), to be built. `Super+/` opens a guide over the app that has the focus, in the place of the list of the desktop's shortcuts that key opens today. The mockup draws it over each tab of the project; section 5 of the same report has the detail.
+
+- **It knows the app**: Hyprland's focused window; inside Kitty, the program running in the focused tab; inside Neovim, its mode and the buffer, so the explorer's keys show in the explorer. When the focus moves, the Guide follows it.
+- **Keys** are read from each app's own configuration, never written by hand, so yours show: the desktop's from `kavat-keys`, with the ones you changed; Kitty's, zsh's, Neovim's keymaps, Yazi's keymap, lazygit's and lazydocker's settings, and the tables of Kavat's own screens.
+- **Do** answers "how do I…": each recipe is a task and the keys for it.
+- **Learn** gives lessons in a practice copy. A lesson makes a throwaway repository or folder, opens the real app beside the Guide and checks each step by what it leaves, a staged hunk or a commit, so nothing is ticked until it was done. A hint comes after twenty seconds.
+- **Ask** hands the question to Kavat with the app in focus, as `kavat ask` does; Kavat answers from the same guide and from your configuration.
+- **A guide is a folder**: how the app is recognised and where its keys are, its recipes and its lessons; the system's in `/usr/share/kavat/guides/`, yours in `~/.config/kavat/guides/`. They come in one package, `kavat-guides`, and each shows when its app is installed. The first ones: the desktop, Kitty, zsh, Neovim, Yazi, `kav`, the notes, the file search, lazygit, lazydocker, btop, `gh`, `kavat-ci` and Claude Code. `kavat guide draft <app>` drafts one for an app that has none, from its help and its keymap, marked unverified until a lesson of it passes.
+- **The window** floats over the right of the focused one, a Kitty window running `kavat-guide`, in Rust like `kav`'s screen.
+- **`Super+F1`** opens it too: on the `es` keyboard `/` is `Shift+7`, and `Super+Shift+7` sends a window to workspace 7.
+- **Checked by** `tests/guide.py`: open lazygit in a practice repository, press `Super+/`, find the Guide naming lazygit, play a lesson's keys and see each step ticked, then move to Neovim and see the Guide change with it.
 
 **Rule for all the forks.** Each fork carries a `PATCHES.md` with what it changes and why, and an automatic task that warns when upstream publishes a version and whether the patches apply cleanly.
 
@@ -388,7 +414,7 @@ A Settings panel inside Kavat Shell configures the whole core of the system from
 | Dock & desktop | A dock of apps, widgets on the desktop, what the corners of the screen do | Kavat Shell |
 | Screenshots | What `Print` takes, where it goes, whether it is drawn on first | Kavat Shell |
 | Modes | What each mode does, automation with Steam, Incognito VPN, new modes | Own |
-| Projects | Saved projects: folder, terminals, editor, browser profile and windows of each one | Own |
+| Projects | Each project's folder, its tabs pinned and on demand, its services and windows, and its notebook | Own |
 | Agent & voice | Memory budget, model, permissions per tier, voice and how it is activated, what is seen while it speaks, alerts, activity log | Own |
 | Skills | Stock and own skills, their steps, shortcut, voice phrase, where they are pinned and when they launch on their own | Own |
 | Packages (kav) | Sources, updates and their check, snapshots, AUR allowlist and requests | Own |
@@ -1423,7 +1449,7 @@ The decisions in this table are made; those that the analysis of other distros l
 | Login | greetd with the system's own greeter, on Wayland |
 | Hyprland | No fork, with its own configuration in Lua; the panel only writes data. Fork from day 1 only if the current version prevents something |
 | Command palette | A single one for the whole system, with the grammar of the browser's console and of Neovim |
-| Coherence | Projects, one `kavat` command for everything, shortcut sheet by context and screenshot with text |
+| Coherence | Projects as workspaces with a rail of tabs, one `kavat` command for everything, Kavat Guide over the app in focus and screenshot with text |
 | Language of `kav` and `kavatd` | Rust |
 | Package manager | `kav` with commands and with a full TUI on the same core; migrations, guided interventions, transaction guards and health check with memory |
 | Dependencies | What a setting, a skill or a plugin needs is installed and protected by `kav` |
@@ -1501,7 +1527,8 @@ These assumptions of the design are not decisions: they are confirmed when imple
 | The portal with Yazi works as the file picker for Chromium and for GTK and Qt apps | 3 |
 | The browser opens Yazi when a download is clicked, with the file selected | 3 |
 | Yazi accepts files dropped on its window, reloads the theme live and shows the real progress of a copy in a pop-up, by plugin or by fork | 3 |
-| A project restores windows, terminals and editor just as they were | 3 |
+| Kavat Shell shows a project's rail as a bar of its own while that workspace is in focus, by configuration or with a patch | 3 |
+| The Guide knows the app in focus inside Kitty and Neovim, and reads each app's keys from its own configuration | 3 |
 | OpenRGB controls the lights of your keyboard and of your tower | 3 |
 | The Papirus icons recolor well automatically, including the app ones in the Tinted style | 3 |
 | The cursor changes live with the theme, including in apps already open | 3 |

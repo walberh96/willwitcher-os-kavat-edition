@@ -183,7 +183,8 @@ A settings panel inside the shell configures the whole core, on thirty-five page
 - **greetd + `kavat-greeter`**, with a login screen that uses your theme and your wallpaper. Entering the desktop has no visual cut.
 - **Kitty and zsh**, with a starship prompt cut down to what costs no time: opening a terminal goes unnoticed.
 - **One command palette.** `Super+D` searches apps, files, settings, skills, packages, windows and browser tabs, works out sums and unit conversions, with the same commands as the browser console and Neovim.
-- **Projects.** A project saves a whole workspace (folder, terminals, editor, browser profile, window layout) and brings it back as you left it.
+- **Projects.** A project opens as a workspace with its tools as tabs on a rail down the left: the editor, Claude, the CI runs and Docker always there, lazygit or the database when you press them, its dev servers running behind it and its browser window one press away.
+- **A guide in every app.** `Super+/` opens a guide over the app in front of you: its real keys, read from its own configuration, how to do things in it, and lessons in a practice copy that check you really did each step.
 - **System info with its own face.** `kavat-fetch` is fastfetch with the system's own settings: the Kavat cat as its logo, the lines you choose, the colours of your theme. In Kitty the logo is an image, and a health line shows pending updates and `kav doctor` notices.
 - **A monitor that knows the system.** `kavat top` is a fork of btop: processes grouped by what they belong to, the agent's share of the GPU in sight, and `K` asks Kavat what a process is and why it is busy. It also lists failed services with their log, keeps 24 hours of history, and warns when a process runs away.
 - **One `kavat` command.** `kavat theme`, `mode`, `wallpaper`, `project`, `ask`, `fetch`, `top`, `doctor`: everything the panel does, from the terminal.
@@ -322,6 +323,7 @@ Already on Arch? `pacman -S kavat-desktop` converts it.
 | The cat's ASCII art for the terminal | [`docs/assets/kavat-ascii.txt`](docs/assets/kavat-ascii.txt) |
 | Research: what Omarchy and other distributions do, and which ideas are worth taking | [`reports/ideas-from-other-linux-distros.md`](reports/ideas-from-other-linux-distros.md) |
 | Research: which local model should be the agent, how to split the 4 GB with voice, and the test that confirms it | [`reports/local-model-for-the-kavat-agent.md`](reports/local-model-for-the-kavat-agent.md) |
+| Analysis: what the shell still duplicates of Noctalia, where Kavat's own tools do not fit together, and the plan to make it one system | [`reports/making-kavat-one-system.md`](reports/making-kavat-one-system.md) |
 
 ## The repository
 

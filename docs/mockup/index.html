@@ -464,6 +464,51 @@ body.lit:not(.bare) .monitor{animation:lit 1.15s ease-in-out infinite alternate}
 /* ---------- system monitor: kavat-top, a fork of btop ---------- */
 #ov-top{left:7%;right:7%;top:10%;bottom:6%;flex-direction:column;border-width:.14em;border-color:var(--accent);box-shadow:0 2em 5em #0006}
 .screen[data-ov=top] .dim{display:block}.screen[data-ov=top] #ov-top{display:flex}
+/* ---------- a project's workspace, its rail drawn by the shell, and Kavat Guide (D63, D64) ---------- */
+.screen[data-ov=project] .dim{display:block;background:color-mix(in srgb,var(--bg) 93%,transparent)}.screen[data-ov=project] #ov-project{display:flex}.screen[data-ov=project] .bar{z-index:6}
+.pj-rail.glass,.pj-win.glass{background:var(--surface)}
+#ov-project{left:1.5%;right:1.5%;top:9%;bottom:3%;gap:.6em}
+.pj-rail{width:13.5em;flex:none;display:flex;flex-direction:column;gap:.1em;padding:.7em .5em;font-size:.86em;overflow:hidden}
+.pj-proj{padding:.1em .5em .6em;border-bottom:.1em solid var(--border);margin-bottom:.3em}
+.pj-proj b{display:flex;align-items:center;gap:.45em}.pj-proj small{display:block;color:var(--muted);font-family:var(--mono);font-size:.85em;margin-top:.15em}
+.pj-rl{font-size:.78em;color:var(--muted);padding:.6em .55em .15em;font-weight:600}
+.pj-tab{display:flex;align-items:center;gap:.55em;width:100%;padding:.38em .55em;border-radius:calc(var(--r)*.5);text-align:left}
+.pj-tab:hover{background:var(--surface2)}.pj-tab.on{background:color-mix(in srgb,var(--accent) 18%,var(--surface));box-shadow:inset .2em 0 0 var(--accent)}.pj-tab.idle{color:var(--muted)}
+.pj-tab svg{width:1.05em;height:1.05em;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pj-tab .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pj-bd{font-size:.74em;font-weight:600;padding:.05em .55em;border-radius:1em;white-space:nowrap}
+.pj-bd.r{background:color-mix(in srgb,var(--danger) 22%,transparent);color:var(--danger)}.pj-bd.g{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}.pj-bd.a{background:color-mix(in srgb,var(--accent) 26%,transparent);color:var(--accent-text)}
+.pj-svc{display:flex;align-items:center;gap:.5em;padding:.15em .55em;font-family:var(--mono);font-size:.8em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pj-foot{margin-top:auto;padding:.55em .55em .1em;border-top:.1em solid var(--border);font-size:.8em;color:var(--muted);display:flex;flex-direction:column;align-items:flex-start;gap:.45em}
+.pj-foot button{color:var(--text)}.pj-svc .dot,.pj-proj .dot{flex:none}
+.pj-win{flex:1;min-width:0;position:relative}
+.pj-head{display:flex;gap:.6em;align-items:center;padding:.45em .9em;font-family:var(--mono);font-size:.78em;border-bottom:.1em solid var(--border)}
+.pj-scr{flex:1;display:flex;flex-direction:column;min-height:0;font-family:var(--mono);font-size:.82em;line-height:1.6}
+.pj-scr .t{padding:.9em 1.1em;white-space:pre;overflow:hidden;flex:1}
+.pj-scr .k,.pj-scr .a{color:var(--accent-text)}.pj-scr .s{color:var(--ok)}.pj-scr .f{color:var(--info)}.pj-scr .c{color:var(--muted)}.pj-scr .e{color:var(--danger)}.pj-scr .ln{color:var(--muted);display:inline-block;width:2.2em}
+.pj-stl{display:flex;font-size:.92em;border-top:.1em solid var(--border);white-space:nowrap}.pj-stl span{padding:.15em .8em}.pj-stl .pj-md{background:var(--accent);color:#14110a;font-weight:700}
+.pj-lg{display:grid;grid-template-columns:.9fr 1.3fr;gap:.6em;padding:.7em;flex:1;min-height:0}
+.pj-lg .col{display:flex;flex-direction:column;gap:.6em}
+.pj-lg section{border:.1em solid var(--border);border-radius:.35em;padding:.25em .6em .4em;white-space:pre;overflow:hidden}
+.pj-lg section.fo{border-color:var(--accent)}
+.pj-lg h6{margin:0 0 .1em;font:600 .9em var(--mono);color:var(--muted)}.pj-lg section.fo h6{color:var(--accent-text)}
+.pj-wait{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted);font-family:var(--ui);line-height:1.5}
+.pj-guide{position:absolute;right:1em;top:2.6em;width:25em;max-height:calc(100% - 3.6em);display:flex;flex-direction:column;font-size:.86em;background:var(--surface);border-color:color-mix(in srgb,var(--accent) 60%,var(--border));box-shadow:0 1.5em 3em #0007;z-index:2}
+.screen:not([data-guide=true]) .pj-guide{display:none}
+.pj-gh{display:flex;align-items:center;gap:.5em;padding:.7em .9em 0}
+.pj-gh .kbd,.pj-kr .kbd,.pj-foot .kbd{font-size:.8em;white-space:nowrap}
+.pj-gt{display:flex;gap:.25em;padding:.5em .7em;border-bottom:.1em solid var(--border)}
+.pj-gt button{padding:.3em .75em;border-radius:.45em;color:var(--muted);font-weight:600}.pj-gt button.on{background:var(--surface2);color:var(--text)}
+.pj-gb{padding:.7em .9em .9em;overflow:auto}
+.pj-kr{display:grid;grid-template-columns:auto 1fr;gap:.45em .8em;align-items:baseline}.pj-kr .kbd{justify-self:start}
+.pj-rc{padding:.45em 0;border-bottom:.1em solid var(--border)}.pj-rc:last-child{border:0}.pj-rc b{display:block}.pj-rc span{color:var(--muted);font-size:.92em}
+.pj-st{display:grid;grid-template-columns:1.5em 1fr;gap:.6em;padding:.4em 0}
+.pj-st i{width:1.4em;height:1.4em;border-radius:50%;border:.14em solid var(--border);display:grid;place-items:center;font-style:normal;font-size:.75em;font-weight:700}
+.pj-st.done i{background:var(--ok);border-color:var(--ok);color:var(--bg)}.pj-st.now i{border-color:var(--accent);color:var(--accent-text)}
+.pj-st.now{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:.5em;margin:0 -.4em;padding:.4em}
+.pj-st small{display:block;color:var(--muted)}
+.pj-chk{font-family:var(--mono);font-size:.82em;color:var(--muted);margin-top:.4em}
+.pj-gf{display:flex;justify-content:space-between;gap:.5em;margin-top:.7em}
 .tgraph{display:block;width:100%;flex:1;min-height:2.6em;color:var(--accent)}
 .mbar{flex:1;height:.75em;align-self:center;border-radius:.2em;background:var(--surface2);overflow:hidden;display:flex;min-width:4ch}
 .mbar i{display:block;height:100%;background:var(--accent)}.mbar i.k{background:var(--info)}.mbar i.g{background:var(--ok)}.mbar i.w{background:var(--warn)}
@@ -567,6 +612,7 @@ body.lit:not(.bare) .monitor{animation:lit 1.15s ease-in-out infinite alternate}
     <button data-scene="albums">Albums</button>
     <button data-scene="editor">Editor</button>
     <button data-scene="claude">Claude panel</button>
+    <button data-scene="project">Project</button>
     <button data-scene="files">Files</button>
     <button data-scene="find">File search</button>
     <button data-scene="notes">Notes</button>
@@ -858,7 +904,7 @@ body.lit:not(.bare) .monitor{animation:lit 1.15s ease-in-out infinite alternate}
         <div class="spage" data-page="browser"><h2>Browser <small>Kavat Browser</small></h2><div class="sgrid"><div class="col"><div class="blk"><div class="sec">Shield</div><div class="rows"><div class="row"><span>Block ads &amp; trackers</span><button class="tog on"></button></div><div class="row"><span>Filter lists</span><div class="sel"><span>4 lists</span><span class="muted">▾</span></div></div><div class="row"><span>Shield off on</span><div class="sel"><span>2 sites</span><span class="muted">▾</span></div></div><div class="row"><span>Hide YouTube Shorts</span><button class="tog on"></button></div></div></div><div class="blk"><div class="sec">Look</div><div class="rows"><div class="row"><span>Follow system theme</span><button class="tog on"></button></div><div class="row"><span>Kavat side panel</span><button class="tog on"></button></div><div class="row"><span>Tab bar</span><div class="seg local"><button class="on">Shown</button><button>Auto-hide</button><button>Hidden</button></div></div><div class="row"><span>New tab background</span><div class="seg local"><button>Theme</button><button class="on">Wallpaper</button><button>Picture…</button></div></div></div></div><div class="blk"><div class="sec">Profile per mode</div><div class="rows"><div class="row"><span>Coder</span><div class="sel"><span>Default</span><span class="muted">▾</span></div></div><div class="row"><span>Gamer</span><div class="sel"><span>Default · tabs suspended</span><span class="muted">▾</span></div></div><div class="row"><span>Incognito</span><div class="sel"><span>Private · nothing saved</span><span class="muted">▾</span></div></div></div></div><div class="blk"><div class="sec">Protected video</div><div class="rows"><div class="row"><span>Play DRM content</span><button class="tog on"></button></div><div class="row"><span>Widevine</span><span class="ok">built in · kavat-widevine</span></div><div class="row"><span>Quality on Linux</span><span class="muted">up to 720p on most services</span></div></div></div></div><div class="col"><div class="blk"><div class="sec">Console commands</div><div class="lst"><div class="li"><span class="mono ">hide-tabs</span><span class="sp"></span><span class="muted">Hide the tab strip</span></div><div class="li"><span class="mono ">hide-sidebar</span><span class="sp"></span><span class="muted">Hide the Kavat panel</span></div><div class="li"><span class="mono ">hide-toolbar</span><span class="sp"></span><span class="muted">Hide address bar and buttons</span></div><div class="li"><span class="mono ">zen</span><span class="sp"></span><span class="muted">Hide everything but the page</span></div><div class="li"><span class="mono ">shield off</span><span class="sp"></span><span class="muted">Allow ads on this site</span></div><div class="li"><span class="mono ">install-app</span><span class="sp"></span><span class="muted">Install this page as an app</span></div></div><div class="chips"><span class="btn">+ New command</span><span class="btn" data-cfg="browser">Open commands.toml</span></div></div><div class="blk"><div class="sec">Console</div><div class="rows"><div class="row"><span>Open with</span><span class="keys"><span class="kbd">Ctrl</span><span class="kbd">Space</span></span></div><div class="row"><span>Kavat can run commands</span><button class="tog on"></button></div></div></div><div class="blk"><div class="sec">Web apps</div><div class="lst"><div class="li"><span>YouTube Music</span><span class="sp"></span><span class="mono muted">music.youtube.com</span><span class="btn">Remove</span></div><div class="li"><span>WhatsApp</span><span class="sp"></span><span class="mono muted">web.whatsapp.com</span><span class="btn">Remove</span></div></div><div class="chips"><span class="btn pri">+ Install a page as an app</span><span class="muted">its own window and its own entry in the launcher</span></div></div></div></div></div>
         <div class="spage" data-page="bar"><h2>Bar &amp; widgets <small>Kavat Shell</small></h2><div class="stabs"><div class="seg local"><button class="on">Widgets</button><button>The bar</button><button>Each widget</button></div></div><div class="sgrid"><div class="col"><div class="blk"><div class="sec">Bar</div><div class="rows"><div class="row"><span>Position</span><div class="seg local"><button class="on">Top</button><button>Bottom</button></div></div><div class="row"><span>Floating</span><button class="tog on"></button></div><div class="row"><span>Density</span><div class="seg local"><button class="on">Compact</button><button>Normal</button></div></div><div class="row"><span>Show on</span><div class="sel"><span>All displays</span><span class="muted">▾</span></div></div></div></div><div class="muted hint">The rest of the bar's settings are in "The bar", and those of a widget, the clock's format or what the volume shows, in "Each widget".</div></div><div class="col"><div class="blk"><div class="sec">Widgets · drag to reorder</div><div class="lst"><div class="li"><span class="muted">⋮⋮</span><span class="">Workspaces</span><span class="sp"></span><span class="muted">Left</span><button class="tog on"></button></div><div class="li"><span class="muted">⋮⋮</span><span class="">Window title</span><span class="sp"></span><span class="muted">Left</span><button class="tog on"></button></div><div class="li"><span class="muted">⋮⋮</span><span class="">Clock and date</span><span class="sp"></span><span class="muted">Center</span><button class="tog on"></button></div><div class="li"><span class="muted">⋮⋮</span><span class="">Mode switcher</span><span class="sp"></span><span class="muted">Right, last</span><button class="tog on"></button></div><div class="li"><span class="muted">⋮⋮</span><span class="">Kavat</span><span class="sp"></span><span class="muted">Right</span><button class="tog on"></button></div><div class="li"><span class="muted">⋮⋮</span><span class="">kav updates</span><span class="sp"></span><span class="muted">Right</span><button class="tog on"></button></div><div class="li"><span class="muted">⋮⋮</span><span class="">CPU</span><span class="sp"></span><span class="muted">Right</span><button class="tog"></button></div><div class="li"><span class="muted">⋮⋮</span><span class="">RAM</span><span class="sp"></span><span class="muted">Right</span><button class="tog"></button></div><div class="li"><span class="muted">⋮⋮</span><span class="">GPU</span><span class="sp"></span><span class="muted">Right</span><button class="tog"></button></div><div class="li"><span class="muted">⋮⋮</span><span class="">Volume</span><span class="sp"></span><span class="muted">Right</span><button class="tog on"></button></div><div class="li"><span class="muted">⋮⋮</span><span class="">Network</span><span class="sp"></span><span class="muted">Right</span><button class="tog on"></button></div><div class="li"><span class="muted">⋮⋮</span><span class="">Recording indicator</span><span class="sp"></span><span class="muted">Right</span><button class="tog on"></button></div><div class="li"><span class="muted">⋮⋮</span><span class="">Tray</span><span class="sp"></span><span class="muted">Right</span><button class="tog"></button></div></div></div></div></div></div>
         <div class="spage" data-page="modes"><h2>Modes <small>switch from the bar or with Super+Shift+M</small></h2><div class="mcards"><div class="mcard" data-m="coder"><div class="mhead"><b>Coder</b><span class="sp"></span><button class="btn" data-sys="coder"><span class="if-off">Activate</span><span class="if-on">Active</span></button></div><span class="muted">Everyday mode</span><ul><li>Agent on</li><li>Network direct</li><li>Browser normal</li><li>All background services running</li></ul></div><div class="mcard" data-m="gamer"><div class="mhead"><b>Gamer</b><span class="sp"></span><button class="btn" data-sys="gamer"><span class="if-off">Activate</span><span class="if-on">Active</span></button></div><span class="muted">Everything for the game</span><ul><li>Agent off, model and voice unloaded</li><li>Containers, indexing and scheduled updates paused</li><li>Do not disturb</li><li>CPU on performance</li><li>Browser tabs suspended</li><li>Per-game profile applied</li><li>Live wallpaper paused</li><li>Animations stay on</li></ul></div><div class="mcard" data-m="incog"><div class="mhead"><b>Incognito</b><span class="sp"></span><button class="btn" data-sys="incog"><span class="if-off">Activate</span><span class="if-on">Active</span></button></div><span class="muted">Private session</span><ul><li>All traffic through the VPN</li><li>Kill switch if the VPN drops</li><li>Browser opens private windows</li><li>Normal windows hidden until you leave</li><li>Agent keeps no history</li><li>Clipboard and shell history paused</li></ul></div></div><div class="sgrid"><div class="col"><div class="blk"><div class="sec">Automation</div><div class="rows"><div class="row w"><span>Enter Gamer when a Steam game starts</span><button class="tog on"></button></div><div class="row w"><span>Return to Coder when it exits</span><button class="tog on"></button></div></div></div></div><div class="col"><div class="blk"><div class="sec">VPN for Incognito</div><div class="rows"><div class="row"><span>Provider</span><div class="sel"><span>Proton VPN</span><span class="muted">▾</span></div></div><div class="row"><span>Server</span><div class="sel"><span>Fastest</span><span class="muted">▾</span></div></div><div class="row"><span>Kill switch</span><button class="tog on"></button></div></div></div></div></div><div class="chips"><span class="btn">+ New mode</span><span class="btn" data-cfg="modes">Open in Neovim</span></div></div>
-        <div class="spage" data-page="projects"><h2>Projects <small>a whole workspace, saved and reopened</small></h2><div class="sgrid"><div class="col"><div class="blk"><div class="sec">Your projects</div><div class="lst"><div class="li"><span class="acc">★</span><span class="">kav</span><span class="sp"></span><span class="mono muted">~/Projects/kav</span><span class="badge ok">open</span></div><div class="li"><span class="muted">☆</span><span class="">willwitcher-os</span><span class="sp"></span><span class="mono muted">~/Projects/willwitcher-os</span></div><div class="li"><span class="muted">☆</span><span class="">dotfiles</span><span class="sp"></span><span class="mono muted">~/dotfiles</span></div></div><div class="chips"><span class="btn pri">+ New from the current windows</span><span class="btn">Import</span></div></div></div><div class="col"><div class="blk"><div class="sec">kav · opens</div><div class="lst"><div class="li"><span class="muted">1</span><span class="">Kitty at ~/Projects/kav</span></div><div class="li"><span class="muted">2</span><span class="">Neovim with its last session</span></div><div class="li"><span class="muted">3</span><span class="">Kavat Browser · Coder profile · 4 tabs</span></div><div class="li"><span class="muted">4</span><span class="">Layout · editor left, terminal and browser right</span></div></div></div><div class="blk"><div class="sec">Behaviour</div><div class="rows"><div class="row"><span>Mode</span><div class="sel"><span>Coder</span><span class="muted">▾</span></div></div><div class="row"><span>Save layout on close</span><button class="tog on"></button></div><div class="row"><span>Reopen at login</span><button class="tog"></button></div></div></div></div></div></div>
+        <div class="spage" data-page="projects"><h2>Projects <small>a workspace, with its tools as tabs</small></h2><div class="sgrid"><div class="col"><div class="blk"><div class="sec">Your projects</div><div class="lst"><div class="li"><span class="acc">★</span><span class="">lanequarters</span><span class="sp"></span><span class="mono muted">~/Projects/lanequarters</span><span class="badge ok">open</span></div><div class="li"><span class="muted">☆</span><span class="">kav</span><span class="sp"></span><span class="mono muted">~/Projects/kav</span></div><div class="li"><span class="muted">☆</span><span class="">willwitcher-os</span><span class="sp"></span><span class="mono muted">~/Projects/willwitcher-os</span></div></div><div class="chips"><span class="btn pri">+ New from a folder</span><span class="btn" data-scene="project">Open lanequarters</span></div></div></div><div class="col"><div class="blk"><div class="sec">lanequarters · its tabs</div><div class="lst"><div class="li"><span class="">Editor</span><span class="sp"></span><span class="mono muted">nvim .</span><span class="badge acc">pinned</span></div><div class="li"><span class="">Claude</span><span class="sp"></span><span class="mono muted">claude --continue</span><span class="badge acc">pinned</span></div><div class="li"><span class="">Actions</span><span class="sp"></span><span class="mono muted">kavat-ci</span><span class="badge acc">pinned</span></div><div class="li"><span class="">Docker</span><span class="sp"></span><span class="mono muted">lazydocker</span><span class="badge acc">pinned</span></div><div class="li"><span class="">Git</span><span class="sp"></span><span class="mono muted">lazygit</span><span class="badge muted">on demand</span></div><div class="li"><span class="">Database</span><span class="sp"></span><span class="mono muted">psql $DATABASE_URL</span><span class="badge muted">on demand</span></div><div class="li"><span class="">web</span><span class="sp"></span><span class="mono muted">pnpm dev · :3000</span><span class="badge ok">service</span></div><div class="li"><span class="">Web</span><span class="sp"></span><span class="mono muted">browser localhost:3000</span><span class="badge info">window</span></div></div><div class="chips"><span class="btn">+ Add a tool</span></div></div><div class="blk"><div class="sec">Behaviour</div><div class="rows"><div class="row"><span>Mode</span><div class="sel"><span>Coder</span><span class="muted">▾</span></div></div><div class="row"><span>Notebook</span><div class="sel"><span>lanequarters</span><span class="muted">▾</span></div></div><div class="row"><span>Reopen at login</span><button class="tog"></button></div></div></div></div></div></div>
         <div class="spage" data-page="agent"><h2>Agent &amp; voice <small>Kavat · runs on this machine</small></h2><div class="blk"><div class="sec">GPU memory budget · 4 GB of 16 GB</div><div class="budget"><i style="width:90%;background:var(--accent)">Language model · 3.6 GB</i><i style="flex:1;color:var(--muted)">free</i></div><div class="note">Voice runs on the CPU and uses about 1.6 GB of RAM, outside this budget.</div></div><div class="sgrid"><div class="col"><div class="blk"><div class="sec">Model</div><div class="rows"><div class="row"><span>Model</span><div class="sel"><span>kavat-agent · Qwen3 4B Instruct</span><span class="muted">▾</span></div></div><div class="row"><span>Runs on</span><div class="sel"><span>GPU · Radeon RX 6800</span><span class="muted">▾</span></div></div><div class="row"><span>Unload when idle</span><div class="sel"><span>Never in Coder</span><span class="muted">▾</span></div></div><div class="row"><span>Keep history</span><button class="tog on"></button></div><div class="row"><span>Network tools</span><button class="tog"></button></div></div></div><div class="blk"><div class="sec">Permissions</div><div class="rows"><div class="row"><span>Read</span><div class="sel"><span>Always allow</span><span class="muted">▾</span></div></div><div class="row"><span>Reversible</span><div class="sel"><span>Allow and log</span><span class="muted">▾</span></div></div><div class="row"><span>With snapshot</span><div class="sel"><span>Ask once</span><span class="muted">▾</span></div></div><div class="row"><span>Privileged</span><div class="sel"><span>Ask with password</span><span class="muted">▾</span></div></div></div></div><div class="blk"><div class="sec">While Kavat speaks</div><div class="rows"><div class="row"><span>Island under the bar</span><button class="tog on"></button></div><div class="row"><span>Captions</span><button class="tog on"></button></div><div class="row"><span>Lights follow the voice</span><button class="tog on"></button></div><div class="chips"><span class="btn" data-scene="voice" style="cursor:pointer">See it</span></div></div></div></div><div class="col"><div class="blk"><div class="sec">Voice · on this machine</div><div class="rows"><div class="row"><span>Enabled</span><button class="tog on"></button></div><div class="row"><span>Listen</span><div class="seg local"><button class="on">Push to talk</button><button>Wake word</button></div></div><div class="row"><span>Wake word</span><div class="sel"><span>“Hey Kavat”</span><span class="muted">▾</span></div></div><div class="row"><span>Voice</span><div class="sel"><span>Kavat (custom)</span><span class="muted">▾</span></div></div><div class="row"><span>Language</span><div class="sel"><span>English</span><span class="muted">▾</span></div></div><div class="row"><span>Runs on</span><div class="sel"><span>CPU</span><span class="muted">▾</span></div></div><div class="row"><span>Speak replies</span><div class="seg local"><button>Always</button><button class="on">Voice only</button><button>Never</button></div></div></div></div><div class="blk"><div class="sec">Recent activity</div><div class="lst"><div class="li"><span class="mono muted">14:02</span><span class="mono ">kavat-theme.apply</span><span class="sp"></span><span class="badge ok">reversible</span><span class="btn">Undo</span></div><div class="li"><span class="mono muted">13:41</span><span class="mono ">system.processes</span><span class="sp"></span><span class="badge info">read</span></div><div class="li"><span class="mono muted">13:40</span><span class="mono ">kav.install</span><span class="sp"></span><span class="badge warn">snapshot</span><span class="btn">Undo</span></div></div><div class="chips"><span class="btn">Open full log</span><span class="btn">Clear history</span></div></div></div></div></div>
         <div class="spage" data-page="skills"><h2>Skills <small>what Kavat can do with one click, one phrase or one key</small></h2><div class="sgrid"><div class="col"><div class="blk"><div class="sec">15 built in · 1 yours</div><div class="lst"><div class="li"><span class="acc">★</span><span class="">Open browser</span><span class="sp"></span><span class="keys"><span class="kbd">Super</span><span class="kbd">B</span></span><span class="badge ok">reversible</span></div><div class="li"><span class="acc">★</span><span class="">Open terminal</span><span class="sp"></span><span class="keys"><span class="kbd">Super</span><span class="kbd">Enter</span></span><span class="badge ok">reversible</span></div><div class="li"><span class="acc">★</span><span class="">Switch mode</span><span class="sp"></span><span class="keys"><span class="kbd">Super</span><span class="kbd">Shift</span><span class="kbd">M</span></span><span class="badge ok">reversible</span></div><div class="li"><span class="acc">★</span><span class="">Light / dark</span><span class="sp"></span><span class="muted">“night mode”</span><span class="badge ok">reversible</span></div><div class="li"><span class="muted">☆</span><span class="">Next wallpaper</span><span class="sp"></span><span class="muted">—</span><span class="badge ok">reversible</span></div><div class="li"><span class="muted">☆</span><span class="">Free a port</span><span class="sp"></span><span class="muted">“free port 4000”</span><span class="badge warn">asks first</span></div><div class="li"><span class="muted">☆</span><span class="">Screenshot a region</span><span class="sp"></span><span class="keys"><span class="kbd">Print</span></span><span class="badge ok">reversible</span></div><div class="li"><span class="acc">★</span><span class="">Update system</span><span class="sp"></span><span class="muted">“update everything”</span><span class="badge warn">snapshot</span></div><div class="li"><span class="acc">★</span><span class="">Start stream</span><span class="badge acc">yours</span><span class="sp"></span><span class="keys"><span class="kbd">Super</span><span class="kbd">F9</span></span><span class="badge ok">reversible</span></div></div><div class="chips"><span class="btn pri">+ New skill</span><span class="btn">Save last task as skill</span><span class="btn">Import</span></div></div></div><div class="col"><div class="blk"><div class="sec">Start stream · steps</div><div class="lst"><div class="li"><span class="muted">1</span><span class="">Open OBS</span><span class="sp"></span><span class="muted">app</span></div><div class="li"><span class="muted">2</span><span class="">Switch to Gamer mode</span><span class="sp"></span><span class="muted">mode</span></div><div class="li"><span class="muted">3</span><span class="">Turn on Do not disturb</span><span class="sp"></span><span class="muted">notifications</span></div></div><div class="chips"><span class="btn">+ Add step</span><span class="btn">Try it</span></div></div><div class="blk"><div class="sec">How it runs</div><div class="rows"><div class="row"><span>Shortcut</span><span class="keys"><span class="kbd">Super</span><span class="kbd">F9</span></span></div><div class="row"><span>Voice phrase</span><div class="sel"><span>“start stream”</span><span class="muted">▾</span></div></div><div class="row"><span>Pinned to</span><div class="seg local"><button class="on">Panel</button><button>Bar</button><button>Launcher</button></div></div><div class="row"><span>Runs by itself</span><div class="sel"><span>Never</span><span class="muted">▾</span></div></div><div class="row"><span>Asks before running</span><button class="tog"></button></div></div></div><div class="blk"><div class="sec">Needs</div><div class="lst"><div class="li"><span class="mono">obs-studio</span><span class="sp"></span><span class="ok">installed · kept by kav</span></div></div></div></div></div></div>
         <div class="spage" data-page="packages"><h2>Packages <small>kav</small></h2><div class="sgrid"><div class="col"><div class="blk"><div class="sec">Sources</div><div class="lst"><div class="li"><span class="">Arch official</span><span class="sp"></span><span class="ok">always allowed</span></div><div class="li"><span class="mono ">[kavat]</span><span class="sp"></span><span class="ok">signed · always allowed</span></div><div class="li"><span class="">AUR</span><span class="sp"></span><span class="warn">allowlist only</span></div></div></div><div class="blk"><div class="sec">Updates</div><div class="rows"><div class="row"><span>Check</span><div class="sel"><span>Daily</span><span class="muted">▾</span></div></div><div class="row"><span>Install</span><div class="sel"><span>Ask me first</span><span class="muted">▾</span></div></div><div class="row"><span>Read Arch news first</span><button class="tog on lock"></button></div></div></div><div class="blk"><div class="sec">Snapshots</div><div class="rows"><div class="row"><span>Before every change</span><button class="tog on lock"></button></div><div class="row"><span>Keep bootable</span><div class="sel"><span>Last 10</span><span class="muted">▾</span></div></div></div></div></div><div class="col"><div class="blk"><div class="sec">AUR allowlist</div><div class="lst"><div class="li"><span class="mono ">visual-studio-code-bin</span><span class="sp"></span><span class="mono muted">3f9c2ab</span><span class="ok">pinned</span></div><div class="li"><span class="mono ">vesktop-bin</span><span class="sp"></span><span class="mono muted">9c2e7f1</span><span class="ok">pinned</span></div><div class="li"><span class="mono ">spotify</span><span class="sp"></span><span class="mono muted">a81d04e</span><span class="warn">upstream changed</span><span class="btn pri">Review</span></div></div></div><div class="blk"><div class="sec">Requests</div><div class="lst"><div class="li"><span class="mono ">random-package-git</span><span class="sp"></span><span class="muted">waiting for review</span><span class="btn">Review</span></div></div><div class="chips"><span class="btn">+ Request a package</span><span class="btn">Run kav doctor</span></div></div></div></div></div>
@@ -939,6 +985,13 @@ body.lit:not(.bare) .monitor{animation:lit 1.15s ease-in-out infinite alternate}
     </div>
 
     <!-- kav TUI -->
+    <!-- a project's workspace, its rail drawn by the shell, and Kavat Guide over the tool in focus (D63, D64) -->
+    <div class="ov" id="ov-project">
+      <nav class="pj-rail glass js-pjrail"></nav>
+      <div class="pj-win glass win"><div class="pj-head"><span class="js-pjtitle"></span><span class="sp"></span><span class="muted">~/Projects/lanequarters</span></div><div class="pj-scr js-pjscr"></div>
+        <div class="pj-guide glass"><div class="pj-gh"><b class="js-pjgtitle">Guide</b><span class="sp"></span><span class="kbd">Super</span><span class="kbd">/</span></div><div class="pj-gt"><button data-gtab="keys">Keys</button><button data-gtab="do">Do</button><button data-gtab="learn">Learn</button><button data-gtab="ask">Ask</button></div><div class="pj-gb js-pjgb"></div></div>
+      </div>
+    </div>
     <div class="ov glass win" id="ov-kav">
       <div class="tui">
         <div class="ttabs"><b class="acc">kav</b><span data-ktab="dash"><u>1</u>Dashboard</span><span data-ktab="browse"><u>2</u>Browse</span><span data-ktab="updates"><u>3</u>Updates</span><span data-ktab="aur"><u>4</u>AUR</span><span data-ktab="snaps"><u>5</u>Snapshots</span><span data-ktab="doctor"><u>6</u>Doctor</span><span data-ktab="settings"><u>7</u>Settings</span><span class="sp"></span><span class="muted">willwitcher@kavat</span></div>
@@ -1131,7 +1184,7 @@ const P = {
   rose:{n:'Rosé Pine',d:['#191724','#1f1d2e','#26233a','#e0def4','#908caa','#403d52'],l:['#ede3d9','#faf4ed','#f2e9e1','#575279','#797593','#dfdad9'],a:['#ebbcba','#c4a7e7','#9ccfd8','#f6c177','#eb6f92']},
   everforest:{n:'Everforest',d:['#232a2e','#2d353b','#3d484d','#d3c6aa','#9da9a0','#475258'],l:['#efebd4','#fdf6e3','#e6e2cc','#5c6a72','#829181','#d5d0b8'],a:['#a7c080','#7fbbb3','#dbbc7f','#e69875','#d699b6']},
 };
-const S = {mopen:false,remote:false,ico:'colour',istep:'',inet:true,ttab:'proc',notices:false,calc:false,dlay:'pv',dsel:0,voice:'auto',clip:false,cap:false,rem:false,copy:false,gsel:'main',ps:'logo',cfg:'',pick:false,fsel:'img',wall:'theme',bare:false,ktab:'dash',fnd:'home',afind:false,spage:'windows',sys:'coder',scene:'desk',pal:'kavat',mode:'dark',acc:0,rad:.9,gap:.7,blur:true,oled:false};
+const S = {ptab:'git',gtab:'learn',gstep:2,guide:true,mopen:false,remote:false,ico:'colour',istep:'',inet:true,ttab:'proc',notices:false,calc:false,dlay:'pv',dsel:0,voice:'auto',clip:false,cap:false,rem:false,copy:false,gsel:'main',ps:'logo',cfg:'',pick:false,fsel:'img',wall:'theme',bare:false,ktab:'dash',fnd:'home',afind:false,spage:'windows',sys:'coder',scene:'desk',pal:'kavat',mode:'dark',acc:0,rad:.9,gap:.7,blur:true,oled:false};
 location.hash.slice(1).split('&').forEach(kv=>{const [k,v]=kv.split('=');if(k in S)S[k]=isNaN(v)?(v==='true'?true:v==='false'?false:v):+v});
 
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -1197,7 +1250,7 @@ const CFG={
   access:['~/.config/kavat/settings.toml',()=>['[accessibility]','reduce_motion = false','text_scale    = 1.0','high_contrast = false']],
   gpu:['~/.config/kavat/gpu.toml',()=>['[fan]','curve = "balanced"','','[power]','limit = "stock"','','[profiles.competitive]','fps_cap = 240','overlay = true   # MangoHud','fan     = "cool"','','[profiles.story]','fps_cap   = 60','gamescope = "2560x1440"','fan       = "quiet"']],
   sound:['~/.config/kavat/settings.toml',()=>['[sound]','output = "default"','input  = "default"','noise_suppression = true']],
-  projects:['~/.config/kavat/projects/kav.toml',()=>['name   = "kav"','folder = "~/Projects/kav"','open   = ["kitty", "nvim", "kavat-browser --profile coder"]','layout = "editor-left"','mode   = "coder"']],
+  projects:['~/.config/kavat/projects/lanequarters.toml',()=>['folder    = "~/Projects/lanequarters"','workspace = 3','mode      = "coder"','notebook  = "lanequarters"','','tabs = [','  { name = "Editor",   run = "nvim .",            pin = true },','  { name = "Claude",   run = "claude --continue", pin = true },','  { name = "Actions",  run = "kavat-ci",          pin = true },','  { name = "Docker",   run = "lazydocker",        pin = true },','  { name = "Git",      run = "lazygit" },','  { name = "Database", run = "psql $DATABASE_URL" },',']','services = [ { name = "web", run = "pnpm dev", port = 3000 } ]','windows  = [ { name = "Web", open = "browser http://localhost:3000" } ]']],
   backup:['~/.config/kavat/backup.toml',()=>['[home_snapshots]','every = "1h"','keep  = ["48h", "14d"]','# the Steam library lives in @games, outside these snapshots','','[external]','target   = "backup"','schedule = "daily"','encrypt  = true','','[config_history]','remote = ""   # set a private repository to sync']],
   privacy:['~/.config/kavat/firewall.toml',()=>['default = "ask"','','[[rule]]','app      = "steam"','allow    = true','children = true   # games launched by Steam use this rule','','[[rule]]','app   = "kavatd"','allow = false   # the agent stays offline']],
   boot:['/etc/default/grub',()=>['GRUB_TIMEOUT=3','GRUB_DEFAULT=saved','GRUB_THEME="/boot/grub/themes/kavat/theme.txt"','GRUB_GFXMODE=auto','GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"','GRUB_DISABLE_OS_PROBER=true']],
@@ -1215,8 +1268,8 @@ function apply(){
   root.style.setProperty('--blur',S.blur?'18px':'0px');root.style.setProperty('--alpha',S.blur?'86%':'100%');
   root.dataset.mode=m;
 
-  const ov={agent:'agent',themes:'themes',kav:'kav',top:'top',auth:'auth',browser:'browser',settings:'settings',editor:'editor',claude:'editor',files:'files',find:'find',notes:'notes',note:'editor',albums:'browser',launcher:'launcher'}[S.scene]||'';
-  screen_.dataset.ov=ov;screen_.dataset.afind=S.afind;
+  const ov={project:'project',agent:'agent',themes:'themes',kav:'kav',top:'top',auth:'auth',browser:'browser',settings:'settings',editor:'editor',claude:'editor',files:'files',find:'find',notes:'notes',note:'editor',albums:'browser',launcher:'launcher'}[S.scene]||'';
+  screen_.dataset.ov=ov;screen_.dataset.afind=S.afind;screen_.dataset.guide=!!S.guide;
   const sc=['login','install','grub','boot'].includes(S.scene)?S.scene:'desk';
   $$('.scene').forEach(s=>s.classList.toggle('on',s.id===sc));
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.scene===S.scene));
@@ -1273,12 +1326,12 @@ function apply(){
   $$('.kpage').forEach(x=>x.classList.toggle('on',x.dataset.k===S.ktab));
   $$('[data-spage]').forEach(b=>b.classList.toggle('on',b.dataset.spage===S.spage));
   $$('.spage').forEach(x=>x.classList.toggle('on',x.dataset.page===S.spage));
-  displays();
+  displays();project();
   $$('[data-bind]').forEach(e=>e.value=S[e.dataset.bind]);$$('[data-tog]').forEach(e=>e.classList.toggle('on',S[e.dataset.tog]));
   $('#rRad').value=S.rad;$('#rGap').value=S.gap;
   $('#tBlur').classList.toggle('on',S.blur);$('#tOled').classList.toggle('on',S.oled);
   $$('.js-theme').forEach(e=>e.textContent=`${p.n} · ${m==='dark'?'dark':'light'}`);
-  $$('.js-title').forEach(e=>e.textContent=cf?'kitty — nvim '+cf[0]:{agent:'Kavat',themes:'Appearance',kav:'kitty — kav',top:'kitty — kavat-top',auth:'Password needed',browser:'Kavat Browser',settings:'Settings',files:'kitty — yazi',notes:'kitty — nb',note:'kitty — nvim ~/Notes/kav/review-the-kav-pr.todo.md',albums:'Kavat Browser',launcher:'Launcher',claude:'kitty — nvim + claude'}[S.scene]||'kitty — nvim kav/src/resolve.rs');
+  $$('.js-title').forEach(e=>e.textContent=cf?'kitty — nvim '+cf[0]:{agent:'Kavat',themes:'Appearance',kav:'kitty — kav',top:'kitty — kavat-top',auth:'Password needed',browser:'Kavat Browser',settings:'Settings',files:'kitty — yazi',notes:'kitty — nb',note:'kitty — nvim ~/Notes/kav/review-the-kav-pr.todo.md',albums:'Kavat Browser',launcher:'Launcher',claude:'kitty — nvim + claude',project:'kitty — lanequarters'}[S.scene]||'kitty — nvim kav/src/resolve.rs');
 }
 function tick(){const d=new Date();
   $$('.js-time').forEach(e=>e.textContent=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}));
@@ -1292,6 +1345,10 @@ $('#rGap').oninput=e=>{S.gap=+e.target.value;apply()};
 document.addEventListener('input',e=>{const b=e.target.dataset&&e.target.dataset.bind;if(b){S[b]=+e.target.value;apply()}});
 document.addEventListener('click',e=>{
   const tg=e.target.closest('[data-tog]');if(tg){S[tg.dataset.tog]=!S[tg.dataset.tog];apply();return}
+  const pj=e.target.closest('[data-ptab],[data-gtab],[data-gact]');if(pj){const d=pj.dataset;
+    if(d.ptab)S.ptab=d.ptab;else if(d.gtab)S.gtab=d.gtab;
+    else if(d.gact==='next')S.gstep=Math.min(S.gstep+1,PJLESSON.length);else if(d.gact==='reset')S.gstep=0;else if(d.gact==='start')PJON.add(S.ptab);
+    apply();return}
   const cb=e.target.closest('[data-cfg]');if(cb){S.cfg=cb.dataset.cfg==='@page'?S.spage:cb.dataset.cfg;S.scene='editor';apply();return}
   const ac=e.target.closest('[data-act]');if(ac){const a=ac.dataset.act;S.cfg='';S.copy=false;S.cap=false;S.rem=false;S.clip=false;
     if(a==='browser'||a==='editor'||a==='settings')S.scene=a;
@@ -1341,6 +1398,164 @@ document.addEventListener('click',e=>{
   else if(t.id==='tOled')S.oled=!S.oled;
   apply();
 });
+
+// ---------- a project's workspace and Kavat Guide (D63, D64) ----------
+// The rail lists the project's tools: the pinned ones start with the project, the ones on demand
+// when pressed. The Guide follows the tool in focus; a lesson is checked by the state each step leaves.
+const PJI={code:'<path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/>',
+  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/>',
+  play:'<circle cx="12" cy="12" r="8"/><path d="M10 9l5 3-5 3z"/>',
+  box:'<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',
+  git:'<circle cx="7" cy="6" r="2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="9" r="2"/><path d="M7 8v8M17 11c0 4-6 3-10 5"/>',
+  db:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
+  flask:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/><path d="M7 15h10"/>',
+  globe:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>'};
+const PJ=[
+  {id:'editor',name:'Editor',icon:'code',group:'Pinned',title:'nvim src/booking/date.ts',
+   keys:[['Ctrl+P','Find a file'],['Ctrl+Shift+P','Command palette'],['Ctrl+Shift+F','Find in the project'],['F12','Go to definition'],['F2','Rename everywhere'],['Ctrl+Alt+B','Claude beside the code'],['Ctrl+`','Terminal']],
+   do:[['Send the selection to Claude','Select it, then Ctrl+Alt+K'],['Rename a function in every file','F2 on its name, type, Enter'],['Open lazygit over the code','Leader g g, or :Kavat tool lazygit']],
+   learn:[['VS Code keys in Neovim','6 min'],['Multicursor with Ctrl+D','3 min'],['Normal mode, for the curious','8 min']]},
+  {id:'claude',name:'Claude',icon:'spark',group:'Pinned',badge:['a','asks'],title:'claude --continue',
+   keys:[['Enter','Send'],['Esc','Stop what it is doing'],['Esc Esc','Go back to an earlier message'],['Shift+Tab','Change mode: plan, accept edits'],['@','Mention a file'],['/','Its commands'],['!','Run a shell command']],
+   do:[['Plan before it edits','Shift+Tab until it says plan mode'],['Pick up yesterday’s conversation','The tab starts with --continue'],['Give it what you selected in Neovim','Ctrl+Alt+K in the editor']],
+   learn:[['Plan, then edit','4 min'],['Reviewing its diffs in Neovim','5 min']]},
+  {id:'actions',name:'Actions',icon:'play',group:'Pinned',badge:['r','1 failed'],title:'kavat-ci',
+   keys:[['Enter','Log of the failed step'],['r','Rerun the failed jobs'],['o','Open the run in the browser'],['b','Pick a branch'],['w','Watch this run to the end']],
+   do:[['Know when my push is green','w on the run: a notification says how it ended'],['See why it failed','Enter: the failing step’s last lines']],
+   learn:[['Reading a failed run','3 min']]},
+  {id:'docker',name:'Docker',icon:'box',group:'Pinned',badge:['g','4 up'],title:'lazydocker',
+   keys:[['r','Restart the container'],['s','Stop it'],['d','Remove it'],['E','Open a shell inside it'],['w','Open its port in the browser'],['[ ]','Change the right panel’s tab']],
+   do:[['See why a container keeps restarting','Its Logs tab, on the right'],['Get a shell in the database','E on supabase-db']],
+   learn:[['Containers in two minutes','2 min'],['Logs, stats and a shell','4 min']]},
+  {id:'git',name:'Git',icon:'git',group:'On demand',title:'lazygit',lesson:true,
+   keys:[['Space','Stage or unstage the file'],['Enter','Stage single hunks or lines'],['a','Stage everything'],['c','Commit'],['z','Undo, from the reflog'],['P / p','Push / pull'],['s','Squash a commit into the one below'],['r','Reword a commit']],
+   do:[['Squash my last commits before pushing','4 for Commits, then s on each one to fold'],['Undo the last thing I did','z, as many times as needed'],['Start a branch','3 for Branches, then n']]},
+  {id:'db',name:'Database',icon:'db',group:'On demand',title:'psql $DATABASE_URL',
+   keys:[['\\d','List the tables'],['\\d name','Describe a table'],['\\x','Rows one field per line'],['\\e','Write the query in Neovim'],['\\q','Quit']],
+   do:[['Look at a table’s columns','\\d bookings'],['Write a long query comfortably','\\e opens Neovim; save and quit runs it']],
+   learn:[['psql for people who use a GUI','5 min']]},
+  {id:'tests',name:'Tests',icon:'flask',group:'On demand',title:'pnpm vitest',
+   keys:[['a','Rerun everything'],['f','Rerun what failed'],['p','Filter by file name'],['t','Filter by test name'],['u','Update the snapshots'],['q','Quit']],
+   do:[['Run only the booking tests','p, then type booking'],['Keep only the failing ones going','f']],
+   learn:[['Watch mode in practice','3 min']]},
+  {id:'web',name:'Web · :3000',icon:'globe',group:'Windows',title:'kavat-browser --profile-directory=lanequarters',
+   keys:[['Ctrl+Shift+K','The command console'],['Ctrl+Shift+S','Save the page to the notes'],['Ctrl+Shift+L','Read later'],['Ctrl+Shift+Z','Zen mode']],
+   do:[['Keep this page in the project’s notes','Ctrl+Shift+S: it goes to the lanequarters notebook'],['Open the same page as an app','install-app in the console']],
+   learn:[['The console in two minutes','2 min']]}];
+const PJON=new Set(['editor','claude','actions','docker','git','web']);
+const PJS={
+  editor:`<div class="t"><span class="ln">1</span><span class="k">import</span> { addDays, isWeekend } <span class="k">from</span> <span class="s">"./calendar"</span>;
+<span class="ln">2</span>
+<span class="ln">3</span><span class="k">export function</span> <span class="f">nextOpenDay</span>(from: Date, holidays: Set&lt;string&gt;): Date {
+<span class="ln">4</span>  <span class="k">let</span> day = <span class="f">addDays</span>(from, 1);
+<span class="ln">5</span>  <span class="k">while</span> (<span class="f">isWeekend</span>(day) || holidays.<span class="f">has</span>(<span class="f">iso</span>(day))) {
+<span class="ln">6</span>    day = <span class="f">addDays</span>(day, 1);
+<span class="ln">7</span>  }
+<span class="ln">8</span>  <span class="k">return</span> day;
+<span class="ln">9</span>}
+<span class="ln">10</span>
+<span class="ln">11</span><span class="c">// a Monday that is a holiday moves the booking to Tuesday</span></div><div class="pj-stl"><span class="pj-md">NORMAL</span><span>feat/booking</span><span>date.ts</span><span style="margin-left:auto">ts · Ln 5, Col 9</span></div>`,
+  claude:`<div class="t"><span class="a">&gt;</span> the weekend test in booking.spec.ts fails on a holiday Monday, fix it
+
+<span class="s">●</span> Read src/booking/date.ts
+<span class="s">●</span> The loop skips the weekend but not a holiday, so a holiday
+  Monday is returned as open. I'll pass the holiday list in.
+
+  <span class="f">Update</span>(src/booking/date.ts)   <span class="s">+4</span> <span class="e">−1</span>
+
+  Make this edit?
+  <span class="a">❯ 1. Yes</span>
+    2. Yes, and don't ask again this session
+    3. No, and tell Claude what to do differently</div>`,
+  actions:`<div class="t"><span class="c">lanequarters · all branches · live</span>
+
+ <span class="e">✗</span>  test           feat/booking   3m ago    1m12s
+ <span class="a">●</span>  build-android  main           running   01:42
+ <span class="s">✓</span>  deploy-web     main           12m ago   2m04s
+ <span class="s">✓</span>  test           main           12m ago   1m55s
+
+<span class="c">── test › vitest ──────────────────────────────</span>
+ <span class="e">FAIL</span> src/booking/booking.spec.ts
+   › next open day › skips a holiday Monday
+   Expected <span class="s">2026-12-08</span>, received <span class="e">2026-12-07</span>
+
+<span class="c">Enter log · r rerun failed · o browser · b branch</span></div>`,
+  docker:`<div class="t"><span class="a">Containers</span>                      <span class="c">Logs  Stats  Env</span>
+ <span class="s">●</span> supabase-db     running   <span class="c">10:41:02</span> ready to accept connections
+ <span class="s">●</span> supabase-auth   running   <span class="c">10:41:05</span> GET /health 200
+ <span class="s">●</span> supabase-rest   running   <span class="c">10:41:05</span> listening on :3000
+ <span class="s">●</span> api             running
+ <span class="c">○ redis           exited (0)</span>
+
+<span class="a">Images</span>
+  postgres:17   supabase/gotrue   node:22-alpine
+
+<span class="c">r restart · s stop · E shell · w browser</span></div>`,
+  git:`<div class="pj-lg"><div class="col"><section><h6>1 Status</h6>lanequarters → feat/booking</section><section class="fo"><h6>2 Files</h6><span style="color:var(--danger)"> M</span> src/booking/date.ts
+<span style="color:var(--danger)"> M</span> src/booking/booking.spec.ts</section><section><h6>3 Branches</h6><span style="color:var(--ok)">*</span> feat/booking
+  main</section><section><h6>4 Commits</h6><span class="acc">a1f3c2e</span> booking: weekend rule
+<span class="acc">9be04d1</span> booking: first pass</section></div><section><h6>Unstaged changes</h6><span class="muted">@@ -3,4 +3,4 @@</span>
+<span style="color:var(--danger)">-export function nextOpenDay(from)</span>
+<span style="color:var(--ok)">+export function nextOpenDay(from, holidays)</span>
+<span class="muted">@@ -5,3 +5,5 @@</span>
+<span style="color:var(--danger)">-  while (isWeekend(day))</span>
+<span style="color:var(--ok)">+  while (isWeekend(day) ||</span>
+<span style="color:var(--ok)">+         holidays.has(iso(day))) {</span></section></div>`,
+  db:`<div class="t">lanequarters=# <span class="a">\\d bookings</span>
+ Column     | Type        | Nullable
+------------+-------------+----------
+ id         | uuid        | not null
+ starts_at  | timestamptz | not null
+ property   | uuid        | not null
+ guest      | text        |
+
+lanequarters=# <span class="a">▍</span></div>`,
+  tests:`<div class="t"> <span class="s">✓</span> src/calendar.spec.ts (6)
+ <span class="e">✗</span> src/booking/booking.spec.ts (4) <span class="e">1 failed</span>
+
+ Test Files  <span class="e">1 failed</span> | <span class="s">1 passed</span> (2)
+      Tests  <span class="e">1 failed</span> | <span class="s">9 passed</span> (10)
+
+ <span class="c">Watching for changes. Press a, f, p, t, u or q.</span></div>`,
+  web:`<div class="t"><span class="c">localhost:3000/bookings</span>
+
+  <span class="a">Lane Quarters</span>                       Bookings · Guests · Rates
+
+  Next open day        <span class="a">Tue 8 Dec</span>
+  Arrivals this week   12
+  Cleaning windows     3 free
+
+<span class="c">The project's own browser profile: its own history, sessions and passwords.</span></div>`};
+const PJLESSON=[['Go to the Files panel','Press 2','guide focus-panel Files'],
+  ['Open date.ts','Enter on the file','guide focus-panel "Unstaged changes"'],
+  ['Stage only the second hunk','↓ to it, then Space','git diff --cached -U0 | grep -c ^@@ → 1'],
+  ['Commit it','c, type a message, Enter','git log -1 --format=%s']];
+function project(){
+  if(S.scene!=='project')return;
+  const t=PJ.find(x=>x.id===S.ptab)||PJ[0];
+  let g='',h='<div class="pj-proj"><b><span class="dot" style="background:var(--accent)"></span>lanequarters</b><small>feat/booking ↑2 · 2 tasks</small></div>';
+  PJ.forEach(x=>{if(x.group!==g){g=x.group;h+=`<div class="pj-rl">${g}</div>`}
+    h+=`<button class="pj-tab${x.id===t.id?' on':''}${PJON.has(x.id)?'':' idle'}" data-ptab="${x.id}"><svg viewBox="0 0 24 24">${PJI[x.icon]}</svg><span class="n">${x.name}</span>${x.badge?`<span class="pj-bd ${x.badge[0]}">${x.badge[1]}</span>`:''}</button>`});
+  h+='<div class="pj-rl">Services</div><div class="pj-svc"><span class="dot"></span>web · pnpm dev :3000</div><div class="pj-svc"><span class="dot"></span>supabase · 5 containers</div>'
+    +'<div class="pj-foot"><span>+ Add a tool</span><button data-tog="guide"><span class="kbd">Super</span> <span class="kbd">/</span> Guide</button></div>';
+  $('.js-pjrail').innerHTML=h;
+  $('.js-pjtitle').textContent='kitty — '+t.title;
+  $('.js-pjscr').innerHTML=PJON.has(t.id)?PJS[t.id]:`<div class="pj-wait"><div><b>${t.name}</b> is on demand and not running.<br><span style="font-family:var(--mono)">${t.title}</span><br><br><span class="btn pri" data-gact="start">Start it</span></div></div>`;
+  $('.js-pjgtitle').textContent='Guide · '+t.title.split(' ')[0];
+  const gt=S.gtab==='learn'&&!t.lesson&&!t.learn?'keys':S.gtab;
+  $$('[data-gtab]').forEach(b=>b.classList.toggle('on',b.dataset.gtab===gt));
+  let b;
+  if(gt==='keys')b=`<div class="pj-kr">${t.keys.map(k=>`<span class="kbd">${esc(k[0])}</span><span>${k[1]}</span>`).join('')}</div><div class="pj-chk">Read from the app’s own configuration, so your keys show here.</div>`;
+  else if(gt==='do')b=t.do.map(d=>`<div class="pj-rc"><b>${d[0]}</b><span>${esc(d[1])}</span></div>`).join('');
+  else if(gt==='ask')b='<p style="margin:0 0 .5em">“How do I move my last commit to another branch?”</p><div class="muted">Kavat answers from this guide and your configuration, on this machine, and offers the lesson that teaches it.</div>';
+  else if(t.lesson){const n=Math.min(S.gstep,PJLESSON.length),done=n>=PJLESSON.length;
+    b='<b>Stage part of a file</b> <span class="muted">· practice repository · 3 min</span>'
+      +PJLESSON.map((l,i)=>`<div class="pj-st ${i<n?'done':i===n?'now':''}"><i>${i<n?'✓':i+1}</i><div>${l[0]}<small>${l[1]}</small></div></div>`).join('')
+      +`<div class="pj-chk">${done?'All four checks passed. Next: Squash before you push · 3 min':'Checking: '+esc(PJLESSON[n][2])}</div>`
+      +`<div class="pj-gf"><span class="btn" data-gact="reset">Start over</span>${done?'':'<span class="btn pri" data-gact="next">Do the next step</span>'}</div>`}
+  else b=t.learn.map(l=>`<div class="pj-rc"><b>${l[0]}</b><span>${l[1]} · in a practice copy</span></div>`).join('');
+  $('.js-pjgb').innerHTML=b;
+}
 
 // ---------- voice island ----------
 // Three whiskers a side, redrawn every frame as waves that travel along them: away from the face

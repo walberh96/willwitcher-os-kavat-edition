@@ -1,6 +1,6 @@
 # Willwitcher-OS Kavat Edition — Progress
 
-Updated on 29 November 2026, 19:55 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
+Updated on 7 December 2026 · [Design document](DESIGN.md) · [Pending decisions](PENDING.md) · [Manual tests](MANUAL-TESTS.md) · [Phase 4 plan](../agent/PLAN.md)
 
 This page is kept for reading on a phone: where the work stands, what was decided without you and waits for your look, and what is next. It is brought up to date and pushed after each step.
 
@@ -10,9 +10,12 @@ This page is kept for reading on a phone: where the work stands, what was decide
 
 **Working on:** the sixth ISO passed **the whole of the tests**, 33 runs with and without an encrypted disk, and **is on the 29 GB stick**, compared byte by byte. It adds, to everything of the fifth, the last day's history (R32) and the column Part of in `kavat-top`.
 
+**Planned on 7 December 2026**, on the Mac: [how to make Kavat one system](../reports/making-kavat-one-system.md), what the shell still duplicates of Noctalia, where Kavat's own tools do not fit together, and what is built on top. Of its ten decisions, two are approved and in the design document: **D63**, a project as a workspace with its tools as tabs on a rail down the left, and **D64**, Kavat Guide on `Super+/`. The mockup draws both, scene "Project". The other eight wait in [PENDING.md](PENDING.md).
+
 **Next, in order:**
 
 1. The rest of `kavat-top`: the services and the history as tabs of it.
+2. When the work is taken up again: D63 and D64, as the report's section 8 orders them.
 
 ## What waits for you
 
@@ -24,6 +27,7 @@ These I cannot do alone; none of them stops the rest.
 - **The lights that pulse with the voice**: they need your keyboard and tower.
 - **Recording the screen**: the recorder of the design uses the graphics card.
 - **Phase 3's leftovers**: your last pass by hand, remote access tried on the PC, the six AUR packages of D44 (they need your signing key), Endgame's aliases.
+- **Eight decisions of the plan to make Kavat one system**, D58 to D62 and D65 to D67, in [PENDING.md](PENDING.md).
 
 ## Problems that need your eyes
 
